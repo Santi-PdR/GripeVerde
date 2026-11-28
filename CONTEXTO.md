@@ -2,6 +2,21 @@
 
 ## Addendum operativo actual (2026-11-13)
 
+- **Auditoría de candidata pública (posterior a `dd89228`):**
+  Créditos con cuerpo desplazable/recortado y pie fijo; filas de mods sin límite
+  de 160 y recorte fail-closed/flush/finally; reloj/avisos respetan F1, texto al
+  ancho real y separación cuando coinciden abajo a la derecha; caché de reloj
+  invalidada por identidad débil del mundo; contador de gabinete una vez por
+  apertura y causa de muerte conservada al redimensionar. Metadata limitada al
+  objetivo compilado Minecraft 1.20.1 / Forge 47.x. Instalador de artefactos no
+  retira versiones anteriores hasta verificar copia temporal y destino; exige
+  coherencia de nombre, mods.toml y manifiesto. Sin bump/publicación.
+  Primera pasada `04aa894` aprobada por CI 46178261490, incluida nueva suite
+  Java y build Forge. Seguimiento (avisos/defunción/instalador) pendiente de su
+  ejecución final. Local: 144 tests, 30 skips sin JDK, mirrors 8/8, lint 73,
+  release gate 7, instalador de release 7. Dobles/guardas, no Minecraft nativo
+  ni PowerShell ejecutado. Alcance y checklist: `docs/CANDIDATA_PUBLICA.md`.
+
 - **Mundos: arrastre real y filas parciales estables, posterior a `9a6229d`:**
   La aguja de scroll del canto derecho comparte geometría con su hitbox de
   arrastre; antes se dibujaba lejos del carril nativo y el clic se consumía.

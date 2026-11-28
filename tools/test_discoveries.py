@@ -20,6 +20,7 @@ SOURCE = PATH.read_text()
 CHROME = (ROOT / 'src/main/java/com/eternalcraft/gripeverde/client/render/DiaryChrome.java').read_text()
 
 STUBS = {
+    'com/eternalcraft/gripeverde/client/hud/WatchHud.java': 'package com.eternalcraft.gripeverde.client.hud;public class WatchHud {public static int gameToastTop(int h){return h-78;}}',
     'net/minecraft/client/gui/Font.java': '''package net.minecraft.client.gui;
 public class Font {
     public int scale = 1, calls;
@@ -28,10 +29,11 @@ public class Font {
     'net/minecraft/client/gui/GuiGraphics.java': '''package net.minecraft.client.gui;
 public class GuiGraphics {
     public java.util.List<String> text = new java.util.ArrayList<>();
+    public java.util.List<Integer> ys = new java.util.ArrayList<>();
     public java.util.List<Integer> positions = new java.util.ArrayList<>();
     public void fill(int a, int b, int c, int d, int color) {}
     public void drawString(Font f, String s, int x, int y, int color, boolean shadow) {
-        text.add(s); positions.add(x);
+        text.add(s); positions.add(x); ys.add(y);
     }
 }''',
     'net/minecraft/client/gui/screens/Screen.java': '''package net.minecraft.client.gui.screens;
@@ -191,6 +193,7 @@ public class DiscoveriesHarness {
                 mc.level = new Object(); Discoveries.discover(Discoveries.WATCH_KEY);
                 check(((Deque<?>)field("gameQueue")).size() == 1, "game discovery not queued");
                 GuiGraphics g = new GuiGraphics(); Discoveries.drawGameToast(g, 300, 200);
+                check(g.ys.get(0)==126 && g.ys.get(1)==135, "toast ignored reserved watch space");
                 check(g.text.size() == 2 && field("gameName").equals(Discoveries.nameFor(Discoveries.WATCH_KEY)), "queued game toast not drawn");
             }
             case "queue_bounds" -> {

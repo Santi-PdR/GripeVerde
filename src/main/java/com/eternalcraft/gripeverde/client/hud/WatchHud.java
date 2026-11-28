@@ -99,6 +99,15 @@ public final class WatchHud {
         g.fill(x + slipW - 12, y + 6, x + slipW - 7, y + 11, red);
     }
 
+    /** Keep the 24px discovery slip above the watch when a minimap moves it here. */
+    public static int gameToastTop(int screenH) {
+        int bottom = screenH - 22;
+        if (enabled() && corner() == 3) {
+            bottom = Math.min(bottom, screenH - SLIP_H - MARGIN - 6);
+        }
+        return bottom - 24;
+    }
+
     private static boolean enabled() {
         try {
             return ClientConfig.HUD_WATCH_ENABLED.get();

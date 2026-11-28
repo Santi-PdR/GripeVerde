@@ -53,6 +53,10 @@ jobs:
         run: python3 tools/lint_java.py
       - name: Test confirmation decision safety and lifecycle
         run: python3 tools/test_confirm_screen.py --require-java
+      - name: Test death cause preservation across GUI resize
+        run: python3 tools/test_death_resize.py --require-java
+      - name: Test artifact installer transaction safety
+        run: python3 tools/test_artifact_installer.py
       - name: Test public candidate credits, large mod lists, HUD and counters
         run: python3 tools/test_public_candidate.py --require-java
       - name: Test partial world and server row clipping and failure cleanup

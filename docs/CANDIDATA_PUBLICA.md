@@ -1,0 +1,90 @@
+# Candidata pública: revisión previa a distribuir
+
+Fecha: 2026-11-13. Objetivo soportado: **Minecraft 1.20.1, Forge 47.x**.
+GripeVerde es de cliente: se distribuye a los jugadores; no hace falta instalarlo
+en el servidor. No se ha cambiado la versión 0.401.0 ni autorizado una release
+nueva: identificar esta candidata por commit, ejecución CI y SHA-256 del JAR,
+no solo por su nombre.
+
+## Fallos corregidos en esta revisión
+
+- **Créditos:** cuerpo con recorte propio, rueda, Page Up/Page Down, Home/End e
+  indicador de desplazamiento. Cabecera y botones no se desplazan. El último
+  renglón sigue accesible en ventanas bajas; el scroll se limita tras resize.
+  Botonera ajustada al ancho y textos limitados al margen del papel.
+- **Lista de mods:** eliminada la barrera de 160 entradas. Se siguen vistiendo
+  filas al bajar en modpacks grandes. El recorte no invade la descripción ni
+  el pie; si no puede adquirirse no se repinta sin él. `flush` y liberación
+  anidada en `finally`, incluso si falla papel/texto. Se descartan referencias
+  al buscador antiguo al reconstruir la pantalla.
+- **Reloj:** respeta F1, ajusta el texto al ancho real de la tira (también con
+  GUI estrecha), invalida inmediatamente su caché al cambiar de mundo y usa
+  identidad débil, no hashCode. Horas válidas incluso con tiempo negativo.
+- **Aviso de ficha nueva:** respeta F1 sin consumir la cola pendiente; reserva
+  espacio por encima del reloj cuando el minimapa lo mueve abajo a la derecha.
+  Si no hay reloj en esa esquina, conserva su posición normal.
+- **Contador del gabinete:** cuenta una apertura por instancia de pantalla,
+  no cada `init` al redimensionar, cambiar escala o volver de una subpantalla.
+  El premio de las 25 aperturas no se obtiene redimensionando.
+- **Parte de defunción:** conserva la causa ya capturada al reconstruir la
+  misma pantalla; una muerte distinta no hereda la causa anterior. Referencia
+  débil para no retener la pantalla/el mundo.
+- **Compatibilidad declarada:** deja de anunciar soporte para versiones de
+  Minecraft posteriores a 1.20.1 o Forge de otra rama sin compilar contra ellas.
+- **Instalador de artefactos:** valida identidad/versión del JAR, copia a un
+  temporal en el mismo volumen y verifica SHA-256 antes de reemplazar. Solo
+  borra otras versiones de GripeVerde después de verificar el destino. Limpia
+  el temporal en `finally`; no conserva el aviso obsoleto de versión 0.173.0.
+
+Se mantienen los arreglos anteriores de Mundos, Multijugador, packs, formularios,
+pausa, controles, idioma y audio, con sus suites de regresión.
+
+## Evidencia automatizada
+
+- `tools/test_public_candidate.py`: clases completas de Créditos/Reloj, métodos
+  reales de filas de mods y contador. 36 tamaños con teclado/scroll/resize,
+  entradas posteriores a 160, fallos de papel/flush/scissor, F1, cambios rápidos
+  entre mundos con igual hash y separación de reloj/aviso.
+- `tools/test_death_resize.py`: captura inicial, 10 reconstrucciones, nueva
+  muerte y causa vacía con los métodos reales de captura.
+- `tools/test_discoveries.py`: guardas F1/cola y uso de la posición reservada.
+- `tools/test_artifact_installer.py`: guardas estáticas del orden de copia,
+  hash, reemplazo y retirada. No ejecuta PowerShell/Windows.
+- CI exige ejecutar las suites Java, además del build Forge y regresiones de
+  persistencia/JSON existentes. Los dobles no sustituyen el cliente nativo.
+
+Validación local actual: **144 tests, 30 omitidos por falta de JDK**; mirrors
+8/8, lint 73 archivos, release gate 7 e instalador de release 7. La ejecución
+Java y compilación real de la revisión final se registran en los addenda de
+`CONTEXTO.md`, `KNOWN_ISSUES.md` y `docs/CONTEXTO_MODMENU.md` al terminar CI.
+
+## Prueba manual obligatoria antes de distribuir
+
+No se puede certificar el resultado visual, audio real o conexión al servidor
+sin ejecutar Minecraft. Pendiente en `test-1` con el **modpack real**:
+
+- [ ] Arranque limpio: comprobar `latest.log` sin errores nuevos de GripeVerde.
+- [ ] Entrar al servidor, desconectar, reconectar y cambiar de dimensión.
+- [ ] Pantalla completa y ventana: 854×480, 1280×720, 1920×1080, escalas GUI
+      usadas por los jugadores; Créditos: rueda, Page Up/Down, Home/End y Tab.
+- [ ] Mundos/servidores: hover sin selección accidental, filas parciales,
+      favicons completos, servidor cerrado, scrollbar con arrastre fuera.
+- [ ] Lista de mods: buscar, borrar búsqueda, seleccionar/configurar, recorrer
+      más de 160 entradas si el pack las tiene; descripción y botones visibles.
+- [ ] Packs: activar/quitar, arrastrar scrollbar, aceptar, recargar recursos.
+- [ ] F1/F3: ni reloj ni ficha sobre la interfaz oculta. Con minimapa y aviso
+      simultáneos, reloj y ficha separados. Comprobar otras capas del modpack.
+- [ ] Muerte/reaparición: causa correcta antes y después de redimensionar;
+      botones habilitados en su momento; salir/confirmar conserva lógica nativa.
+- [ ] Audio: música/ambiente paran al entrar al mundo, volúmenes y silencio
+      funcionan, cambios de pantalla no duplican sonidos.
+- [ ] CEDA: con/sin CopyL según el pack; no enviar mientras se escribe ni
+      recuperar el foco con una tecla mantenida. Comprobar comandos y mensajes.
+- [ ] Cerrar/reabrir juego: opciones, mensajes, descubrimientos y memoria se
+      conservan. Repetir tras recarga de idioma/recursos.
+- [ ] Instalar con Minecraft cerrado en Windows: SHA de origen/destino igual,
+      un único `gripeverde-*.jar`, sin tocar los demás mods.
+
+**Estado:** candidata para prueba; no equivale a «todo el mod libre de errores».
+No publicar automáticamente ni sustituir la release vigente hasta completar
+esta lista y dar la autorización de publicación.

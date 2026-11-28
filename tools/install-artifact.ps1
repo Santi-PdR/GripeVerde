@@ -45,8 +45,7 @@ param(
 $ErrorActionPreference = 'Stop'
 
 function Fail([string] $message) {
-    Write-Error $message
-    exit 1
+    throw $message
 }
 
 if (-not (Test-Path -LiteralPath $ArtifactZip -PathType Leaf)) {
@@ -56,11 +55,16 @@ if (-not (Test-Path -LiteralPath $Mods -PathType Container)) {
     Fail "No existe la carpeta de mods: $Mods"
 }
 
+if ($ExpectedSha256 -and $ExpectedSha256.Trim() -notmatch '^[0-9a-fA-F]{64}$') {
+    Fail 'ExpectedSha256 debe tener exactamente 64 digitos hexadecimales.'
+}
+
 # El nombre del mod debe seguir el patron del build: gripeverde-<version>.jar
 $pattern = '^gripeverde-(?<version>\d+\.\d+\.\d+)\.jar$'
 
 $temp = Join-Path ([System.IO.Path]::GetTempPath()) ("gripeverde-install-" + [Guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $temp | Out-Null
+$staged = Join-Path $Mods ('.gripeverde-stage-' + [Guid]::NewGuid().ToString('N') + '.tmp')
 
 try {
     Expand-Archive -LiteralPath $ArtifactZip -DestinationPath $temp -Force
@@ -110,25 +114,39 @@ try {
             Fail 'mods.toml no declara modId="gripeverde"; se aborta la instalacion.'
         }
         if ($toml -notmatch ('version\s*=\s*"' + [regex]::Escape($version) + '"')) {
-            Write-Warning "mods.toml no declara la version $version; revisa el artefacto."
+            Fail "mods.toml no declara la version $version; no se instalo nada."
+        }
+        $manifestEntry = $archive.GetEntry('META-INF/MANIFEST.MF')
+        if ($null -eq $manifestEntry) { Fail 'El JAR no contiene MANIFEST.MF.' }
+        $reader = New-Object System.IO.StreamReader($manifestEntry.Open())
+        try { $manifest = $reader.ReadToEnd() } finally { $reader.Dispose() }
+        if ($manifest -notmatch ('(?m)^Implementation-Version:\s*' + [regex]::Escape($version) + '\s*$')) {
+            Fail 'La version del manifiesto no coincide con el nombre del JAR.'
         }
     } finally {
         $archive.Dispose()
     }
 
-    # Retirar solo las versiones anteriores de GripeVerde.
-    $previous = @(Get-ChildItem -LiteralPath $Mods -File -Filter 'gripeverde-*.jar')
-    foreach ($old in $previous) {
-        Remove-Item -LiteralPath $old.FullName -Force
-        Write-Host "Retirado:   $($old.Name)"
-    }
-
+    # Copiar/verificar dentro del mismo volumen antes de reemplazar o borrar.
+    # Si falta espacio o Minecraft mantiene el JAR bloqueado, los anteriores
+    # siguen en su sitio. El temporal no es .jar y Forge no lo carga.
     $destination = Join-Path $Mods $jar.Name
-    Copy-Item -LiteralPath $jar.FullName -Destination $destination -Force
+    Copy-Item -LiteralPath $jar.FullName -Destination $staged
+    $stagedHash = (Get-FileHash -LiteralPath $staged -Algorithm SHA256).Hash.ToLowerInvariant()
+    if ($stagedHash -ne $hash) { Fail 'La copia temporal no coincide; no se reemplazo ningun JAR.' }
+    Move-Item -LiteralPath $staged -Destination $destination -Force
 
     $installedHash = (Get-FileHash -LiteralPath $destination -Algorithm SHA256).Hash.ToLowerInvariant()
     if ($installedHash -ne $hash) {
-        Fail 'La copia instalada no coincide con el JAR del artefacto.'
+        Fail 'El JAR instalado no coincide; no se borraron otros JAR.'
+    }
+
+    # Retirar solo otras versiones de GripeVerde DESPUES de verificar la nueva.
+    $previous = @(Get-ChildItem -LiteralPath $Mods -File -Filter 'gripeverde-*.jar' |
+        Where-Object { $_.FullName -ne $destination })
+    foreach ($old in $previous) {
+        Remove-Item -LiteralPath $old.FullName -Force
+        Write-Host "Retirado:   $($old.Name)"
     }
 
     # La carpeta debe quedar con archivos .jar unicamente.
@@ -160,9 +178,9 @@ try {
     Write-Host ''
     Write-Host "Instalado GripeVerde $version. JAR en la carpeta: $total. Archivos que no son .jar: $nonJarLeft."
 
-    if ($version -ne '0.173.0') {
-        Write-Warning "La version instalada no es la esperada (0.173.0)."
-    }
 } finally {
+    if (Test-Path -LiteralPath $staged -PathType Leaf) {
+        Remove-Item -LiteralPath $staged -Force -ErrorAction SilentlyContinue
+    }
     Remove-Item -LiteralPath $temp -Recurse -Force -ErrorAction SilentlyContinue
 }

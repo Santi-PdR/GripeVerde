@@ -89,9 +89,9 @@ public class Marginalia{public static final String N_HINGE="hinge";public static
  P+'client/util/MotionPolicy.java': 'package com.eternalcraft.gripeverde.client.util;public class MotionPolicy{public static boolean isReduced(){return true;}}',
  P+'config/ClientConfig.java': '''package com.eternalcraft.gripeverde.config;public class ClientConfig {
  public static Bool HUD_WATCH_ENABLED=new Bool();public static Num HUD_WATCH_CORNER=new Num();
- public static class Bool{public boolean get(){return true;}}public static class Num{public int get(){return 0;}}}
+ public static class Bool{public boolean value=true;public boolean get(){return value;}}public static class Num{public int value;public int get(){return value;}}}
 ''',
- 'net/minecraftforge/fml/ModList.java': 'package net.minecraftforge.fml;public class ModList {public static ModList get(){return new ModList();}public boolean isLoaded(String id){return false;}}',
+ 'net/minecraftforge/fml/ModList.java': 'package net.minecraftforge.fml;public class ModList {public static boolean loaded;public static ModList get(){return new ModList();}public boolean isLoaded(String id){return loaded;}}',
  'net/minecraft/client/gui/components/AbstractSelectionList.java': '''package net.minecraft.client.gui.components;
 import java.util.*;public class AbstractSelectionList<T>{public List<T> kids=new ArrayList<>();public double scroll;public int getRowLeft(){return 60;}public int getRowWidth(){return 180;}public int getTop(){return 100;}public int getBottom(){return 220;}public List<T> children(){return kids;}public double getScrollAmount(){return scroll;}public T getSelected(){return null;}}
 ''',
@@ -154,6 +154,17 @@ public class PublicCandidateHarness {
   }
  }
  static void watch(){Minecraft mc=Minecraft.getInstance();
+  for(boolean map:new boolean[]{false,true})for(boolean enabled:new boolean[]{false,true})for(int corner:new int[]{0,1,2}){
+   net.minecraftforge.fml.ModList.loaded=map;
+   com.eternalcraft.gripeverde.config.ClientConfig.HUD_WATCH_ENABLED.value=enabled;
+   com.eternalcraft.gripeverde.config.ClientConfig.HUD_WATCH_CORNER.value=corner;
+   int top=WatchHud.gameToastTop(240);
+   if(map&&enabled&&corner!=2)check(top+24<=240-42-6-6,"notification overlaps watch");
+   else check(top==194,"toast reserved a nonexistent bottom-right watch");
+  }
+  net.minecraftforge.fml.ModList.loaded=false;
+  com.eternalcraft.gripeverde.config.ClientConfig.HUD_WATCH_ENABLED.value=true;
+  com.eternalcraft.gripeverde.config.ClientConfig.HUD_WATCH_CORNER.value=0;
   for(int w:new int[]{200,210,240,320,854}){
    mc.level=new Minecraft.Level();mc.level.time=Long.MAX_VALUE;mc.level.storm=true;
    GuiGraphics g=new GuiGraphics();WatchHud.render(g,w,240);g.flush();check(g.texts.size()==3,"watch did not paint");

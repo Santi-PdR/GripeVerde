@@ -71,6 +71,7 @@ public final class DeathPaper {
 
     /** v0.345.0: la causa que traia el juego, guardada antes de callarla. */
     private static String capturedCause = "";
+    private static java.lang.ref.WeakReference<Screen> causeScreen = new java.lang.ref.WeakReference<>(null);
 
     /**
      * v0.366.0: se guarda la causa del juego y se apagan TODOS sus rotulos.
@@ -82,6 +83,10 @@ public final class DeathPaper {
      * compilador reescribe solo y no depende de la ofuscacion.
      */
     private static void captureCause(Screen screen) {
+        // init fires again on GUI scale/resize. The native fields were already
+        // blanked on the first pass; re-reading them would erase the cause.
+        if (causeScreen.get() == screen) return;
+        causeScreen = new java.lang.ref.WeakReference<>(screen);
         capturedCause = "";
         java.util.List<java.lang.reflect.Field> fields = componentFields(screen);
         String titleText = "";
