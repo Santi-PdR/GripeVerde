@@ -45,6 +45,8 @@ jobs:
 
       - name: Test confirmation decision safety and lifecycle
         run: python3 tools/test_confirm_screen.py --require-java
+      - name: Test chronicle layout, modal index, search, scroll and parent return
+        run: python3 tools/test_chronicle_safety.py --require-java
       - name: Test death cause preservation across GUI resize
         run: python3 tools/test_death_resize.py --require-java
       - name: Test artifact installer transaction safety

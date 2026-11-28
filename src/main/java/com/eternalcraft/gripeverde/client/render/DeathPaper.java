@@ -41,11 +41,15 @@ public final class DeathPaper {
 
     /** Enganche desde ScreenEvent.Init.Post: solo para la pantalla de muerte. */
     public static void onInit(Screen screen) {
-        if (!(screen instanceof DeathScreen)) return;
+        restoreNativeText(screen);
+        // Do not rewrite another mod's custom death screen, or blank a screen
+        // on which our document cannot fit. Native text remains the fallback.
+        if (screen == null || screen.getClass() != DeathScreen.class) return;
         try {
             skinButtons(screen);
         } catch (Throwable ignored) {
         }
+        if (paperBounds(screen) == null) return;
         // v0.345.0: el juego escribe la causa debajo del rotulo y nuestro parte
         // la repite. Se guarda una vez y se calla la del juego, sin tocar el
         // rotulo grande ni el puntaje.
@@ -72,6 +76,20 @@ public final class DeathPaper {
     /** v0.345.0: la causa que traia el juego, guardada antes de callarla. */
     private static String capturedCause = "";
     private static java.lang.ref.WeakReference<Screen> causeScreen = new java.lang.ref.WeakReference<>(null);
+    private static final java.util.Map<java.lang.reflect.Field, net.minecraft.network.chat.Component> nativeText
+        = new java.util.HashMap<>();
+
+    private static void restoreNativeText(Screen screen) {
+        if (causeScreen.get() != screen) return;
+        nativeText.forEach((field, text) -> {
+            try {
+                field.setAccessible(true);
+                Object current = field.get(screen);
+                if (current instanceof net.minecraft.network.chat.Component component
+                        && component.getString().isEmpty()) field.set(screen, text);
+            } catch (ReflectiveOperationException ignored) { }
+        });
+    }
 
     /**
      * v0.366.0: se guarda la causa del juego y se apagan TODOS sus rotulos.
@@ -83,49 +101,39 @@ public final class DeathPaper {
      * compilador reescribe solo y no depende de la ofuscacion.
      */
     private static void captureCause(Screen screen) {
-        // init fires again on GUI scale/resize. The native fields were already
-        // blanked on the first pass; re-reading them would erase the cause.
-        if (causeScreen.get() == screen) return;
+        restoreNativeText(screen);
+        if (causeScreen.get() != screen) nativeText.clear();
         causeScreen = new java.lang.ref.WeakReference<>(screen);
         capturedCause = "";
-        java.util.List<java.lang.reflect.Field> fields = componentFields(screen);
-        String titleText = "";
-        try {
-            titleText = screen.getTitle().getString();
-        } catch (Throwable ignored) {
-        }
-        String best = "";
-        for (java.lang.reflect.Field f : fields) {
+        for (java.lang.reflect.Field field : componentFields(screen)) {
             try {
-                f.setAccessible(true);
-                Object v = f.get(screen);
-                if (!(v instanceof net.minecraft.network.chat.Component comp)) continue;
-                String t = comp.getString();
-                if (t == null || t.isBlank()) continue;
-                if (t.equals(titleText)) continue;
-                if (t.startsWith("Puntuaci\u00f3n") || t.startsWith("Score")) continue;
-                if (t.length() > best.length()) best = t;
-            } catch (Throwable ignored) {
-            }
-        }
-        capturedCause = best;
-        for (java.lang.reflect.Field f : fields) {
-            try {
-                f.setAccessible(true);
-                f.set(screen, net.minecraft.network.chat.Component.empty());
-            } catch (Throwable ignored) {
-            }
+                field.setAccessible(true);
+                Object value = field.get(screen);
+                if (!(value instanceof net.minecraft.network.chat.Component component)) continue;
+                nativeText.put(field, component);
+                // In 1.20.1 the cause is the sole final Component declared by
+                // DeathScreen; score is mutable and Screen owns the title.
+                // No language-dependent guesses or scanning mod subclasses.
+                if (field.getDeclaringClass() == DeathScreen.class
+                        && java.lang.reflect.Modifier.isFinal(field.getModifiers())) {
+                    capturedCause = component.getString();
+                }
+                field.set(screen, net.minecraft.network.chat.Component.empty());
+            } catch (ReflectiveOperationException ignored) { }
         }
     }
 
-    /** v0.366.0: los campos de texto de la pantalla, sin mirar sus nombres. */
+    /** Only vanilla death text and the inherited title, never mod fields. */
     private static java.util.List<java.lang.reflect.Field> componentFields(Screen screen) {
-        java.util.List<java.lang.reflect.Field> out = new java.util.ArrayList<>(4);
-        for (Class<?> c = screen.getClass(); c != null && c != Object.class; c = c.getSuperclass()) {
-            for (java.lang.reflect.Field f : c.getDeclaredFields()) {
-                if (java.lang.reflect.Modifier.isStatic(f.getModifiers())) continue;
-                if (f.getType() != net.minecraft.network.chat.Component.class) continue;
-                out.add(f);
+        java.util.List<java.lang.reflect.Field> out = new java.util.ArrayList<>(3);
+        for (Class<?> owner : new Class<?>[] {DeathScreen.class, Screen.class}) {
+            for (java.lang.reflect.Field field : owner.getDeclaredFields()) {
+                if (java.lang.reflect.Modifier.isStatic(field.getModifiers())
+                        || field.getType() != net.minecraft.network.chat.Component.class) continue;
+                try {
+                    field.setAccessible(true);
+                    if (owner == DeathScreen.class || field.get(screen) == screen.getTitle()) out.add(field);
+                } catch (ReflectiveOperationException ignored) { }
             }
         }
         return out;
@@ -137,22 +145,8 @@ public final class DeathPaper {
 
     /** v0.279.0: lo que el libro de la aduana escribe como causa. */
     private static String deathCause(Screen screen, boolean english) {
-        // v0.345.0: la causa ya se leyo al abrir la pantalla; el juego ya no la
-        // escribe, asi que se devuelve la guardada.
-        if (capturedCause != null && !capturedCause.isBlank()) return capturedCause;
-        try {
-            for (Class<?> c = screen.getClass(); c != null && c != Object.class; c = c.getSuperclass()) {
-                for (java.lang.reflect.Field f : c.getDeclaredFields()) {
-                    if (f.getType() != net.minecraft.network.chat.Component.class) continue;
-                    f.setAccessible(true);
-                    Object v = f.get(screen);
-                    if (v instanceof net.minecraft.network.chat.Component comp) {
-                        String text = comp.getString();
-                        if (text != null && !text.isBlank()) return text;
-                    }
-                }
-            }
-        } catch (Throwable ignored) {
+        if (causeScreen.get() == screen && capturedCause != null && !capturedCause.isBlank()) {
+            return capturedCause;
         }
         return english ? "cause not noted" : "causa sin anotar";
     }
@@ -194,49 +188,40 @@ public final class DeathPaper {
         }
     }
 
-    public static void render(GuiGraphics g, Screen screen) {
-        if (g == null || !(screen instanceof DeathScreen)) return;
-        int w = screen.width;
-        int h = screen.height;
-        if (w < 220 || h < 200) return;
+    private static int[] paperBounds(Screen screen) {
+        if (screen == null || screen.getClass() != DeathScreen.class
+                || screen.width < 220 || screen.height < 200) return null;
+        int top = 8;
+        int limit = screen.height - 40;
+        for (var child : screen.children()) {
+            if (child instanceof net.minecraft.client.gui.components.AbstractWidget widget && widget.visible) {
+                limit = Math.min(limit, widget.getY() - PAPER_GAP);
+            }
+        }
+        int room = limit - top;
+        if (room < 56) return null;
+        int pw = Math.min(PAPER_W_MAX, Math.max(180, screen.width - 48));
+        int ph = Math.min(PAPER_H, room);
+        int px = (screen.width - pw) / 2;
+        int py = top + (room - ph) / 2;
+        return new int[] {px, py, pw, ph};
+    }
 
+    public static void render(GuiGraphics g, Screen screen) {
+        if (g == null) return;
+        int[] bounds = paperBounds(screen);
+        if (bounds == null) {
+            restoreNativeText(screen);
+            return;
+        }
         Minecraft mc = Minecraft.getInstance();
         Font font = mc != null ? mc.font : null;
-        if (font == null) return;
+        if (font == null) {
+            restoreNativeText(screen);
+            return;
+        }
         boolean english = Discoveries.isEnglish();
-
-        // v0.357.0: el papel se planta en el centro, sobre el rotulo grande del
-        // juego ("Estas muerto"), la causa y el puntaje, que quedan tapados. Se
-        // mide contra la primera ficha del pie para no tocar los botones.
-        int buttonsTop = Integer.MAX_VALUE;
-        try {
-            for (var child : screen.children()) {
-                if (child instanceof DiaryButton b && b.visible) {
-                    buttonsTop = Math.min(buttonsTop, b.getY());
-                }
-            }
-        } catch (Throwable ignored) {
-        }
-        // v0.364.0: la franja que ocupa el juego con su rotulo (escala doble,
-        // desde y=60), la causa (y=85) y el puntaje (y=100). El papel se
-        // centra en el hueco libre, pero nunca deja esa franja al aire.
-        int zoneBottom = 112;
-        int top = 8;
-        int limit = buttonsTop == Integer.MAX_VALUE ? h - 40 : buttonsTop - PAPER_GAP;
-        int room = limit - top;
-        if (room < 56) {
-            room = Math.max(56, h - 16 - top);
-        }
-        int pw = Math.min(PAPER_W_MAX, Math.max(180, w - 48));
-        int ph = Math.max(56, Math.min(PAPER_H, room));
-        int px = (w - pw) / 2;
-        // v0.366.0: centrado en el hueco. Los rotulos del juego ya estan
-        // apagados, asi que no hay que empujar el papel hacia arriba; solo se
-        // deja el resguardo de que su pie no caiga por encima de la franja que
-        // ocupaban, por si algun dia no se pudieran apagar.
-        int py = top + Math.max(0, (room - ph) / 2);
-        if (py + ph < zoneBottom) py = zoneBottom - ph;
-        py = Math.max(top, Math.min(py, Math.max(top, h - 16 - ph)));
+        int px = bounds[0], py = bounds[1], pw = bounds[2], ph = bounds[3];
         // v0.364.0: el papel es translucido (243 de alfa) y el rotulo blanco del
         // juego se transparentaba debajo como un fantasma. Ademas la letra del
         // juego se dibuja en el mismo cuadro y el lienzo la tenia en cola: sin

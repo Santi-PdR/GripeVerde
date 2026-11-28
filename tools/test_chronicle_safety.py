@@ -1,0 +1,152 @@
+#!/usr/bin/env python3
+"""Execute real chronicle layout, init, pointer, search and keyboard methods.
+Layout/model/font/audio are doubles; full native rendering/resource IO not run.
+"""
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from test_language_screen import method
+
+ROOT = Path(__file__).resolve().parents[1]
+SOURCE = (ROOT / 'src/main/java/com/eternalcraft/gripeverde/client/screens/ChangelogScreen.java').read_text()
+HARNESS = r'''import java.util.*;
+public class ChronicleSafetyHarness {
+ static final int PANEL_MX=56,PANEL_TOP=34,PANEL_BOT=54,PAD_X=18,PAD_Y=30,CLOSE_W=130,CLOSE_H=28,SCROLL_SPD=28,SEARCH_W=96,SEARCH_H=12,SEARCH_MAX=24,INDEX_LINE_H=14;
+ static class Font{int scale;int splits;Font(int scale){this.scale=scale;}List<FormattedCharSequence> split(Component c,int w){splits++;return List.of(new FormattedCharSequence(c.getString()+scale));}}
+ record FormattedCharSequence(String value){}
+ record Component(String text){static Component literal(String s){return new Component(s);}static Component translatable(String s){return literal(s);}String getString(){return text;}}
+ static class SlimButton{int x,y,w,h;Runnable action;SlimButton(int x,int y,int w,int h,Component c,Runnable r){this.x=x;this.y=y;this.w=w;this.h=h;action=r;}}
+ static class Minecraft{Object screen;void setScreen(Object s){screen=s;}}
+ static class Screen{
+  int width=480,height=360;Font font=new Font(1);Minecraft minecraft=new Minecraft();List<SlimButton> buttons=new ArrayList<>();
+  void clearWidgets(){buttons.clear();}void addRenderableWidget(SlimButton b){buttons.add(b);}
+  void removed(){}boolean mouseClicked(double x,double y,int b){return false;}boolean mouseDragged(double x,double y,int b,double dx,double dy){return false;}
+  boolean mouseReleased(double x,double y,int b){return false;}boolean mouseScrolled(double x,double y,double d){return false;}boolean charTyped(char c,int mods){return false;}boolean keyPressed(int k,int scan,int mods){return false;}
+ }
+ static class GLFW{static final int GLFW_KEY_ESCAPE=256,GLFW_KEY_ENTER=257,GLFW_KEY_KP_ENTER=335,GLFW_KEY_BACKSPACE=259,GLFW_KEY_SLASH=47,
+  GLFW_KEY_UP=265,GLFW_KEY_DOWN=264,GLFW_KEY_PAGE_UP=266,GLFW_KEY_PAGE_DOWN=267,GLFW_KEY_HOME=268,GLFW_KEY_END=269;}
+ static class DiaryChrome{static boolean overAnyWidget(Object s,double x,double y){return false;}}
+ enum LT{GAP,SEPARATOR,TEXT}
+ static class Row{LT type=LT.TEXT;String text="needle text";}
+ __WRAP__
+ static class ChangelogScreen extends Screen {
+  final Screen parent;final boolean diaryMode;boolean initialized,paperSoundDone,draggingScrollbar,loadError,indexOpen,penActive,searchOpen,searchWasOpen;
+  double smoothScrollY,targetScrollY,scrollbarGrabY;int scrollY,maxScroll,openedAtScrollY,wordCount=-1,indexScroll,lastContentW=-1,rowHeightCacheW=-1,searchHitPos=-1,scrollBeforeSearch=-1;
+  Font rowHeightFont;int[] rowHeightCache=new int[0];long lastScrollSoundMs;
+  List<Row> rows=new ArrayList<>(),freshRows=new ArrayList<>();Row newVersionRow;
+  StringBuilder searchText=new StringBuilder();List<Integer> searchHits=new ArrayList<>();
+  static int lastScrollY,lastVersionsScrollY;static String lastQuery="";int freshJumps,selected=-1;
+  int[] diarySectionLabels=new int[]{1},indexRowSection={0,1,2,3,4};boolean[] indexRowIsMonth={false,false,false,false,false};
+  ChangelogScreen(Screen parent,boolean diary){this.parent=parent;this.diaryMode=diary;}
+  void loadAndParse(){for(int i=0;i<100;i++)rows.add(new Row());}
+  void jumpToFreshVersion(){freshJumps++;}void buildDiarySections(){}int rowHeight(Row row,int w){return 10*font.scale;}
+  boolean isEnglishSelected(){return false;}boolean hasShiftDown(){return false;}void scrollByWithSound(int d){scrollBy(d);}
+  int indexX(){return 100;}int indexY(){return 90;}int indexWidth(){return 180;}int indexHeight(){return 98;}
+  int indexVisibleRows(){return 5;}int indexMaxScroll(){return 10;}int indexClampedScroll(){return Math.max(0,Math.min(10,indexScroll));}int indexRowsTotal(){return 5;}
+  boolean overIndex(double x,double y){return x>=100&&x<280&&y>=90&&y<188;}
+  void jumpToDiarySection(int row){selected=row;indexOpen=false;}void toggleIndex(){indexOpen=!indexOpen;}
+  __METHODS__
+ }
+ static void check(boolean ok,String reason){if(!ok)throw new AssertionError(reason);}
+ static ChangelogScreen screen(int w,int h,boolean diary){var s=new ChangelogScreen(new Screen(),diary);s.width=w;s.height=h;s.init();return s;}
+ static void geometry(){int cases=0;
+  for(boolean diary:new boolean[]{false,true})for(int w:new int[]{240,280,320,400,480,640,854})for(int h:new int[]{180,200,220,240,300,480}){
+   var s=screen(w,h,diary);
+   int bodyBottom=s.contentY()+s.contentH(),footTop=s.panelY()+s.panelH()-20;
+   check(bodyBottom<=footTop-3,"body overlaps footer");
+   for(var b:s.buttons){check(b.x>=0&&b.y>=0&&b.x+b.w<=w&&b.y+b.h<=h,"chronicle control outside screen");
+    check(b.y>=s.panelY()+s.panelH()||b.y>s.panelY()+s.panelH()-19+SEARCH_H,"footer control overlaps search/paper");
+    for(var other:s.buttons)if(other!=b)check(!(b.x<other.x+other.w&&b.x+b.w>other.x&&b.y<other.y+other.h&&b.y+b.h>other.y),"chronicle buttons overlap");
+   }
+   s.setScrollTarget(400,true);s.init();check(s.scrollY==Math.min(400,s.maxScroll),"resize lost current reading position");check(s.freshJumps==1,"resize replayed first-open effects");cases++;
+  }
+  System.out.println("Chronicle: "+cases+" diary/technical viewport geometries passed");
+ }
+ static void scroll(){int cases=0;
+  for(int height:new int[]{1,8,20,50,90,200})for(int max:new int[]{1,10,999,Integer.MAX_VALUE})for(double fraction:new double[]{0,.25,.5,.75,1}){
+   var s=screen(480,240,false);s.height=height+(height<116?124:158);s.maxScroll=max;s.setScrollTarget(max*fraction,true);
+   int th=s.scrollbarHeight(),top=s.scrollbarTop(),travel=s.contentH()-th;
+   check(th>=0&&th<=s.contentH(),"scroll thumb outside track");double y=top+th*.3;double x=s.panelX()+s.panelW()-5;
+   int before=s.scrollY;s.mouseClicked(x,y,0);check(s.draggingScrollbar&&s.scrollY==before,"thumb grab jumped");
+   s.mouseDragged(x,y,1,0,0);check(s.scrollY==before,"right drag moved held left thumb");
+   s.mouseReleased(x,y,1);check(s.draggingScrollbar,"right release ended left drag");
+   if(travel>0){s.mouseDragged(x,999999,0,0,0);check(s.scrollY==max,"drag below track not clamped");s.mouseDragged(x,-999999,0,0,0);check(s.scrollY==0,"drag above track not clamped");}
+   s.mouseReleased(x,y,0);check(!s.draggingScrollbar,"left release did not end drag");
+   s.draggingScrollbar=true;s.removed();check(!s.draggingScrollbar,"removal retained pointer capture");cases++;
+  }
+  System.out.println("Chronicle: "+cases+" thumb/scroll/drag boundary cases passed");
+ }
+ static void searchAndModal(){var s=screen(480,360,true);s.setScrollTarget(400,true);
+  s.mouseClicked(s.searchBoxX()+1,s.panelY()+s.panelH()-18,0);check(s.searchOpen&&s.searchWasOpen&&s.scrollBeforeSearch==400,"mouse search did not remember reader position");
+  s.charTyped('n',0);s.setScrollTarget(0,true);s.keyPressed(GLFW.GLFW_KEY_ESCAPE,0,0);check(!s.searchOpen&&s.scrollY==400,"closing mouse search did not restore reading position");
+  s.indexOpen=true;s.searchOpen=true;s.searchText.append("text");int before=s.scrollY;
+  s.charTyped('a',0);s.keyPressed(GLFW.GLFW_KEY_BACKSPACE,0,0);check(s.searchText.toString().equals("text"),"modal index allowed hidden search editing");
+  s.keyPressed(GLFW.GLFW_KEY_DOWN,0,0);check(s.indexScroll==1&&s.scrollY==before,"index key scrolled background");
+  s.mouseScrolled(0,0,-1);check(s.scrollY==before&&s.indexScroll==3,"index wheel scrolled background");
+  check(s.indexRowAt(110,117,0,0,0,0)==-1,"index header selected first row");check(s.indexRowAt(110,118,0,0,0,0)>=0,"first index row missing");
+  s.mouseClicked(s.searchBoxX()+1,s.panelY()+s.panelH()-18,0);check(!s.indexOpen&&s.scrollY==before,"outside modal click activated background");
+  s.indexOpen=true;s.keyPressed(GLFW.GLFW_KEY_ESCAPE,0,0);check(!s.indexOpen&&s.searchOpen,"Escape closed underlying search before index");
+  s.setScrollTarget(355,true);s.onClose();check(s.minecraft.screen==s.parent,"close did not return to parent");
+  var technical=screen(480,360,false);technical.setScrollTarget(22,true);technical.onClose();
+  check(ChangelogScreen.lastScrollY==355&&ChangelogScreen.lastVersionsScrollY==22,"diary/version remembered positions mixed");
+ }
+ static void fonts(){WrapCache cache=new WrapCache();Font a=new Font(1),b=new Font(2);var old=cache.of(a,"text",80);check(cache.of(a,"text",80)==old&&a.splits==1,"wrap cache missed");check(cache.of(b,"text",80)!=old&&b.splits==1,"wrap cache reused different font");
+  var s=screen(480,360,false);int oldHeight=s.contentTotalH;s.font=b;s.recalcMaxScroll();check(s.contentTotalH==oldHeight*2,"height cache reused different font");}
+ public static void main(String[] args){geometry();scroll();searchAndModal();fonts();}
+}'''
+# Field used by the real recalc method.
+HARNESS = HARNESS.replace('int scrollY,maxScroll,', 'int contentTotalH,scrollY,maxScroll,')
+METHODS = ('protected void init(', 'private int panelMx(', 'private int panelX(', 'private int panelY(', 'private int panelW(',
+           'private boolean stackedFooter(', 'private int panelH(', 'private int contentX(', 'private int contentY(',
+           'private int contentW(', 'private int contentH(', 'private void ensureRowHeights(', 'private int heightAt(',
+           'private void recalcMaxScroll(', 'private void clampScroll(', 'private void setScrollTarget(',
+           'private void scrollToTopOrBottom(', 'private void scrollBy(', 'private int scrollbarHeight(',
+           'private int scrollbarTop(', 'private boolean overScrollbar(', 'private void setScrollFromMouse(',
+           'private boolean overFolio(', 'private int searchBoxX(', 'private boolean overSearchBox(',
+           'private void openSearchWithLastQuery(', 'private void closeSearch(', 'private void searchRecalc(',
+           'private void jumpToHit(', 'private int indexRowAt(', 'public boolean mouseClicked(',
+           'public boolean mouseDragged(', 'public boolean mouseReleased(', 'public boolean mouseScrolled(',
+           'public boolean charTyped(', 'public boolean keyPressed(', 'public void onClose(', 'public void removed(')
+
+
+class Wiring(unittest.TestCase):
+    def test_render_flushes_under_finally(self):
+        body = method(SOURCE, 'public void render(')
+        self.assertIn('try { g.flush(); } finally { g.disableScissor(); }', body)
+        self.assertIn('int th  = scrollbarHeight();', body)
+        self.assertIn('int ty2 = scrollbarTop();', body)
+
+    def test_ci_requires_execution(self):
+        for name in ('.github/workflows/build.yml', 'tools/ci/build.yml'):
+            self.assertIn('python3 tools/test_chronicle_safety.py --require-java', (ROOT / name).read_text())
+
+
+class Executable(unittest.TestCase):
+    def test_chronicle_methods(self):
+        if not shutil.which('javac') or not shutil.which('java'):
+            if '--require-java' in sys.argv:
+                self.fail('JDK 17 required')
+            self.skipTest('JDK unavailable; CI requires these scenarios')
+        harness = HARNESS.replace('__METHODS__', '\n'.join(method(SOURCE, sig) for sig in METHODS))
+        harness = harness.replace('__WRAP__', method(SOURCE, 'private static final class WrapCache'))
+        files = {
+            'ChronicleSafetyHarness.java': harness,
+            'com/eternalcraft/gripeverde/client/audio/UiSounds.java': 'package com.eternalcraft.gripeverde.client.audio;public class UiSounds {public static void open(){}public static void back(){}public static void scroll(){}}',
+            'com/eternalcraft/gripeverde/client/render/QuarantineSceneRenderer.java': 'package com.eternalcraft.gripeverde.client.render;public class QuarantineSceneRenderer {public static boolean hasActiveWorld(){return false;}}',
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            paths = []
+            for name, text in files.items():
+                path = Path(tmp) / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(text)
+                paths.append(str(path))
+            subprocess.run(['javac', '--release', '17', '-encoding', 'UTF-8', '-d', tmp, *paths], check=True, timeout=60)
+            subprocess.run(['java', '-cp', tmp, 'ChronicleSafetyHarness'], check=True, timeout=60)
+
+
+if __name__ == '__main__':
+    unittest.main(argv=[a for a in sys.argv if a != '--require-java'])

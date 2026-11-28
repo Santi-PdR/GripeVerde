@@ -49,15 +49,17 @@ public class ChangelogScreen extends Screen {
      * tambien al medir el alto del renglon, que hacia el mismo corte.
      */
     private static final class WrapCache {
+        private Font font;
         private String source;
         private int width = -1;
         private List<FormattedCharSequence> lines;
 
         List<FormattedCharSequence> of(Font font, String text, int available) {
-            if (this.lines != null && this.width == available && this.source == text) {
+            if (this.font == font && this.lines != null && this.width == available && this.source == text) {
                 return this.lines;
             }
             List<FormattedCharSequence> wrapped = font.split(Component.literal(text), available);
+            this.font = font;
             this.source = text;
             this.width = available;
             this.lines = wrapped;
@@ -81,7 +83,9 @@ public class ChangelogScreen extends Screen {
     private int scrollY = 0;
     private double smoothScrollY = 0.0D;
     private double targetScrollY = 0.0D;
-    private static int lastScrollY = 0;  // Remembered across reopens
+    private static int lastScrollY = 0;
+    private static int lastVersionsScrollY = 0;
+    private boolean initialized;  // Remembered across reopens
     // v0.276.0: donde estaba el lector al abrir, para dejarle una marca.
     private int openedAtScrollY = -1;
     // v0.280.0: donde estaba el lector antes de abrir la lupa.
@@ -96,6 +100,7 @@ public class ChangelogScreen extends Screen {
     private int contentTotalH = 0;
     private int lastContentW = -1;
     private boolean draggingScrollbar = false;
+    private double scrollbarGrabY;
 
     // v0.24.0: la cronica se abre donde quedo la pluma (entrada de la version instalada)
     private Row newVersionRow = null;
@@ -203,11 +208,15 @@ public class ChangelogScreen extends Screen {
             }
         }
         this.clearWidgets();
-        this.scrollY = lastScrollY;
-        this.smoothScrollY = lastScrollY;
-        this.targetScrollY = lastScrollY;
-        this.openedAtScrollY = lastScrollY;
+        this.draggingScrollbar = false;
+        double resume = this.initialized ? this.targetScrollY
+            : (this.diaryMode ? lastScrollY : lastVersionsScrollY);
+        this.scrollY = (int) Math.round(resume);
+        this.smoothScrollY = resume;
+        this.targetScrollY = resume;
+        if (!this.initialized) this.openedAtScrollY = (int) Math.round(resume);
         this.loadError = false;
+        this.wordCount = -1;
         this.rows.clear();
         this.rowHeightCacheW = -1;   // v0.184.0: la cronica cambio, alto nuevo
         this.lastContentW = -1;
@@ -216,8 +225,18 @@ public class ChangelogScreen extends Screen {
 
         loadAndParse();
         recalcMaxScroll();
-        jumpToFreshVersion();
+        if (!this.initialized) jumpToFreshVersion();
+        else {
+            this.newVersionRow = null;
+            this.freshRows.clear();
+            this.penActive = false;
+        }
         if (this.diaryMode) buildDiarySections();
+        if (this.searchText.length() > 0) {
+            searchRecalc();
+            setScrollTarget(resume, true);
+        }
+        this.initialized = true;
 
         int closeW = Math.max(84, Math.min(CLOSE_W, panelW() - 24));
         int bx = panelX() + (panelW() - closeW) / 2;
@@ -271,8 +290,8 @@ public class ChangelogScreen extends Screen {
                     ? "diary/bitacora_en.md" : "diary/bitacora_es.md")
                 : "changelog/" + lang + ".md";
             ResourceLocation loc = new ResourceLocation("gripeverde", path);
-            InputStream in = this.minecraft.getResourceManager().open(loc);
-            BufferedReader br = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8));
+            try (InputStream in = this.minecraft.getResourceManager().open(loc);
+                 BufferedReader br = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8))) {
             String line;
             while ((line = br.readLine()) != null) {
                 try {
@@ -282,7 +301,7 @@ public class ChangelogScreen extends Screen {
                     // Tolerante a lineas mal formateadas
                 }
             }
-            br.close();
+            }
             return true;
         } catch (Exception e) {
             return false;
@@ -322,6 +341,7 @@ public class ChangelogScreen extends Screen {
     // mide una vez por ancho de hoja y se guarda.
     private int[] rowHeightCache = new int[0];
     private int rowHeightCacheW = -1;
+    private Font rowHeightFont;
 
     // v0.199.0: el folio del pie se armaba y se medía en cada cuadro; ahora se
     // guarda y sólo se rehace cuando cambia la página o la fuente.
@@ -342,12 +362,13 @@ public class ChangelogScreen extends Screen {
     private int cachedFolioPanelW = -1;
 
     private void ensureRowHeights(int contentW) {
-        if (this.rowHeightCacheW == contentW && this.rowHeightCache.length == rows.size()) return;
+        if (this.rowHeightFont == this.font && this.rowHeightCacheW == contentW && this.rowHeightCache.length == rows.size()) return;
         int n = rows.size();
         int[] cache = new int[n];
         for (int i = 0; i < n; i++) cache[i] = rowHeight(rows.get(i), contentW);
         this.rowHeightCache = cache;
         this.rowHeightCacheW = contentW;
+        this.rowHeightFont = this.font;
     }
 
     private int heightAt(int index, int contentW) {
@@ -432,32 +453,48 @@ public class ChangelogScreen extends Screen {
         }
     }
 
+    private int scrollbarHeight() {
+        int height = contentH();
+        long total = (long) height + Math.max(0, maxScroll);
+        return total <= 0 ? 0 : Math.min(height, Math.max(Math.min(20, height),
+            (int) ((long) height * height / total)));
+    }
+
+    private int scrollbarTop() {
+        int travel = contentH() - scrollbarHeight();
+        return contentY() + (maxScroll <= 0 ? 0
+            : (int) ((long) travel * Math.max(0, Math.min(maxScroll, scrollY)) / maxScroll));
+    }
+
     private boolean overScrollbar(double mouseX, double mouseY) {
-        if (maxScroll <= 0) return false;
-        int px = panelX(), pw = panelW();
-        int cy = contentY(), ch = contentH();
-        int bx = px + pw - 8;
-        return mouseX >= bx - 3 && mouseX <= bx + 8 && mouseY >= cy && mouseY <= cy + ch;
+        if (maxScroll <= 0 || contentH() <= 0) return false;
+        int bx = panelX() + panelW() - 6;
+        return mouseX >= bx - 3 && mouseX < bx + 6
+            && mouseY >= contentY() && mouseY < contentY() + contentH();
     }
 
     private void setScrollFromMouse(double mouseY) {
-        if (maxScroll <= 0) return;
-        int cy = contentY(), ch = contentH();
-        int th = Math.max(20, ch * ch / (ch + maxScroll));
-        double t = (mouseY - cy - th / 2.0) / Math.max(1.0, ch - th);
-        setScrollTarget(Math.max(0.0, Math.min(1.0, t)) * maxScroll, true);
+        int travel = contentH() - scrollbarHeight();
+        if (maxScroll <= 0 || travel <= 0) return;
+        double fraction = (mouseY - contentY() - this.scrollbarGrabY) / travel;
+        setScrollTarget(Math.max(0.0, Math.min(1.0, fraction)) * maxScroll, true);
     }
 
-    /** v0.182.0: en ventanas angostas el margen fijo se comia el panel. */
     private int panelMx() { return Math.max(12, Math.min(PANEL_MX, this.width / 8)); }
     private int panelX() { return panelMx(); }
-    private int panelY() { return PANEL_TOP; }
+    private int panelY() { return this.height < 240 ? 18 : PANEL_TOP; }
     private int panelW() { return Math.max(120, this.width - panelMx() * 2); }
-    private int panelH() { return this.height - PANEL_TOP - PANEL_BOT; }
+    private boolean stackedFooter() {
+        if (!this.diaryMode || panelW() < 200) return false;
+        int closeW = Math.max(84, Math.min(CLOSE_W, panelW() - 24));
+        int closeX = panelX() + (panelW() - closeW) / 2;
+        return panelX() + 10 + 76 + 6 + 68 + 8 >= closeX;
+    }
+    private int panelH() { return Math.max(0, this.height - panelY() - PANEL_BOT - (stackedFooter() ? 24 : 0)); }
     private int contentX() { return panelX() + PAD_X; }
-    private int contentY() { return panelY() + PAD_Y + 10; }
+    private int contentY() { return panelY() + (this.height < 240 ? 28 : PAD_Y + 10); }
     private int contentW() { return Math.max(40, panelW() - PAD_X * 2 - 8); }
-    private int contentH() { return Math.max(20, panelH() - PAD_Y * 2 - 10); }
+    private int contentH() { return Math.max(0, panelH() - (this.height < 240 ? 52 : PAD_Y * 2 + 10)); }
 
     @Override
     public void tick() {
@@ -508,7 +545,8 @@ public class ChangelogScreen extends Screen {
         this.newVersionRow = rows.get(idx);
         this.arrivedFreshVersion = true;
         preparePen(idx);
-        lastScrollY = off;
+        if (this.diaryMode) lastScrollY = off;
+        else lastVersionsScrollY = off;
         setScrollTarget(off, true);
         try {
             com.eternalcraft.gripeverde.client.lore.ChroniclerMemory.setLastSeenVersion(current);
@@ -631,7 +669,7 @@ public class ChangelogScreen extends Screen {
         int px = panelX(), py = panelY(), pw = panelW(), ph = panelH();
         int cx = contentX(), cy = contentY(), cw = contentW(), ch = contentH();
 
-        if (cw != lastContentW) {
+        if (cw != lastContentW || this.rowHeightFont != this.font) {
             recalcMaxScroll();
         }
 
@@ -655,17 +693,20 @@ public class ChangelogScreen extends Screen {
         // v0.232.0: fuera el filete recto: tapaba los mordiscos del papel.
         DiaryChrome.drawCornerOrnaments(g, px, py, pw, ph);
 
-        int tw = com.eternalcraft.gripeverde.client.render.DiaryTypography.width(this.font, this.title);
+        String shownTitle = DiaryTypography.fitString(this.font, this.title.getString(), pw - 24);
+        int tw = DiaryTypography.width(this.font, shownTitle);
         int tx = (this.width - tw) / 2;
         // v0.219.0: la chapa de registro, como en el resto de las hojas; solo si
         // el titulo deja hueco a la derecha.
         if (pw >= 400 && tx + tw < px + pw - 78) {
             DiaryChrome.drawRegistryTag(g, px, py, pw, ph, "REG. XV");
         }
-        g.drawString(this.font, this.title, tx, py + 8, DiaryTheme.AMBER_FLAME, false);
+        g.drawString(this.font, shownTitle, tx, py + 8, DiaryTheme.AMBER_FLAME, false);
         g.fill(tx - 4, py + 18, tx + tw + 4, py + 19, DiaryTheme.withAlpha(DiaryTheme.BRONZE, 150));
 
+        g.flush();
         g.enableScissor(cx, cy, cx + cw, cy + ch);
+        try {
         if (this.diaryMode && !loadError) {
             drawDiaryScraps(g, cx, cy, cw, ch);
             // v0.228.0: la lampara cae en el medio; los bordes de la hoja se
@@ -790,13 +831,15 @@ public class ChangelogScreen extends Screen {
             }
         }
 
-        g.disableScissor();
+        } finally {
+            try { g.flush(); } finally { g.disableScissor(); }
+        }
 
         if (maxScroll > 0) {
             int bx2 = px + pw - 6;
             int bh  = ch;
-            int th  = Math.max(20, bh * bh / (bh + maxScroll));
-            int ty2 = cy + (bh - th) * scrollY / maxScroll;
+            int th  = scrollbarHeight();
+            int ty2 = scrollbarTop();
             g.fill(bx2, cy,  bx2 + 3, cy + bh, DiaryTheme.withAlpha(DiaryTheme.PAPER_STAINED, 110));
             g.fill(bx2, ty2, bx2 + 3, ty2 + th, DiaryTheme.withAlpha(DiaryTheme.BRONZE, 190));
 
@@ -805,7 +848,7 @@ public class ChangelogScreen extends Screen {
         // v0.28.0: el folio de la bitacora, centrado al pie del papel.
         // v0.29.0: comparte la franja con la lupa — si no hay sitio para
         // ambos, el folio se corre a la izquierda (nunca se pisan).
-        if (!loadError) {
+        if (!loadError && pw >= 360 && ch > 0) {
             int pages = Math.max(1, (int) Math.ceil((maxScroll + ch) / (double) ch));
             int cur = Math.max(1, Math.min(pages,
                 (int) Math.floor(scrollY / (double) Math.max(1, ch)) + 1));
@@ -848,21 +891,6 @@ public class ChangelogScreen extends Screen {
                 }
             } catch (Throwable ignored) {
             }
-        }
-
-        // v0.280.0: con la lupa cerrada, el lector vuelve donde estaba.
-        try {
-            if (!this.searchOpen && this.searchWasOpen) {
-                this.searchWasOpen = false;
-                if (this.scrollBeforeSearch >= 0 && this.maxScroll > 0) {
-                    int back = Math.max(0, Math.min(this.maxScroll, this.scrollBeforeSearch));
-                    this.targetScrollY = back;
-                    this.smoothScrollY = back;
-                    this.scrollY = back;
-                }
-                this.scrollBeforeSearch = -1;
-            }
-        } catch (Throwable ignored) {
         }
 
         // v0.276.0: cuanto del cuaderno se lleva leido, en un filete al pie.
@@ -930,7 +958,7 @@ public class ChangelogScreen extends Screen {
                 int fw2 = DiaryChrome.widthCached(this.font, fin);
                 int fx2 = px + (pw - fw2) / 2;
                 int fy2 = cy + ch - 12;
-                if (fy2 > cy + 6) {
+                if (fy2 > cy + 6 && fy2 >= cy + this.contentTotalH - this.scrollY + 4) {
                     g.drawString(this.font, fin, fx2, fy2,
                         DiaryTheme.withAlpha(DiaryTheme.SEPIA_MID, 170), false);
                 }
@@ -1016,6 +1044,18 @@ public class ChangelogScreen extends Screen {
         }
     }
 
+    private void closeSearch() {
+        this.searchOpen = false;
+        this.searchText.setLength(0);
+        this.searchHits.clear();
+        this.searchHitPos = -1;
+        if (this.searchWasOpen && this.scrollBeforeSearch >= 0) {
+            setScrollTarget(this.scrollBeforeSearch, true);
+        }
+        this.searchWasOpen = false;
+        this.scrollBeforeSearch = -1;
+    }
+
     /** v0.290.0: 1284 se lee mejor como 1.284 (o 1,284 en ingles). */
     private static String groupNumber(int value, boolean english) {
         try {
@@ -1069,8 +1109,8 @@ public class ChangelogScreen extends Screen {
             }
             this.countSearchW = this.font.width(this.countSearchText);
         }
-        String count = this.countSearchText;
-        int cw2 = this.countSearchW;
+        String count = empty && pw < 360 ? "" : this.countSearchText;
+        int cw2 = this.font.width(count);
         // v0.286.0: si no hay hallazgos, el contador se tiñe de rojo de aviso.
         int countInk = DiaryTheme.withAlpha(DiaryTheme.BRONZE, empty ? 90 : 190);
         if (!empty && searchHits.isEmpty()) countInk = 0xFF8E2A20;
@@ -1087,20 +1127,11 @@ public class ChangelogScreen extends Screen {
             DiaryTheme.withAlpha(DiaryTheme.BRONZE, searchOpen ? 200 : 90),
             (sx - 1) * 31 + (sy - 1) * 17 + SEARCH_W);
         boolean en = isEnglishSelected();
-        // v0.286.0: cerrada la lupa, se recuerda que hay una pregunta guardada.
-        if (!searchOpen && empty && !lastQuery.isEmpty()) {
-            String memo = (en ? "remembers: " : "recuerda: ") + lastQuery;
-            String cutMemo = DiaryChrome.fitCached(this.font, memo,
-                Math.min(120, Math.max(40, sx - px - 40)));
-            int mw = DiaryChrome.widthCached(this.font, cutMemo);
-            if (mw > 0 && sx - 10 - mw > px + 10) {
-                g.drawString(this.font, cutMemo, sx - 10 - mw, sy + 3,
-                    DiaryTheme.withAlpha(DiaryTheme.BRONZE, 140), false);
-            }
-        }
         if (empty) {
             if (!searchOpen) {
-                g.drawString(this.font, en ? "search" : "buscar", sx + 4, sy + 3,
+                String hint = !lastQuery.isEmpty()
+                    ? (en ? "search: " : "buscar: ") + lastQuery : (en ? "search" : "buscar");
+                g.drawString(this.font, DiaryChrome.fitCached(this.font, hint, SEARCH_W - 8), sx + 4, sy + 3,
                     DiaryTheme.withAlpha(DiaryTheme.SEPIA_LIGHT, 110), false);
             }
         } else {
@@ -1125,7 +1156,7 @@ public class ChangelogScreen extends Screen {
      * el folio se corre a la izquierda por culpa de la lupa.
      */
     private boolean overFolio(double mouseX, double mouseY) {
-        if (this.diaryMode && !this.loadError && this.maxScroll > 0) {
+        if (this.diaryMode && !this.loadError && panelW() >= 360 && this.maxScroll > 0) {
             int cy = panelY() + panelH() - 20;
             if (mouseY >= cy && mouseY <= cy + 18
                     && mouseX >= panelX() && mouseX <= panelX() + panelW() - 150) {
@@ -1141,7 +1172,7 @@ public class ChangelogScreen extends Screen {
 
     private boolean overSearchBox(double mouseX, double mouseY) {
         int sx = searchBoxX();
-        int sy = PANEL_TOP + panelH() - 19;
+        int sy = panelY() + panelH() - 19;
         return mouseX >= sx - 1 && mouseX <= sx + SEARCH_W + 1
             && mouseY >= sy - 1 && mouseY <= sy + SEARCH_H + 1;
     }
@@ -1386,6 +1417,7 @@ public class ChangelogScreen extends Screen {
         int seen = 0;
         for (int d : seenDays) if (d >= 0 && d < days) seen++;
         if (seen > 0) head += english ? "  ·  " + seen + " read" : "  ·  " + seen + " leidos";
+        head = DiaryTypography.fitString(this.font, head, w - 24);
         g.drawString(this.font, head, x + (w - DiaryTypography.width(this.font, head)) / 2, y + 8,
             DiaryChrome.INK_TITLE, false);
         DiaryChrome.drawInkDivider(g, x + 12, y + 22, w - 24);
@@ -1445,8 +1477,9 @@ public class ChangelogScreen extends Screen {
         int h = indexHeight();
         int x = indexX();
         int y = indexY();
-        if (mouseX < x || mouseX > x + w || mouseY < y + 24 || mouseY > y + h) return -1;
         int visible = indexVisibleRows();
+        if (mouseX < x || mouseX >= x + w || mouseY < y + 28
+                || mouseY >= y + 28 + visible * INDEX_LINE_H) return -1;
         int row = (int) ((mouseY - (y + 28)) / INDEX_LINE_H);
         if (row < 0 || row >= visible) return -1;
         int idx = row + indexClampedScroll();
@@ -1639,26 +1672,32 @@ public class ChangelogScreen extends Screen {
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        // v0.262.0: el folio del pie devuelve al principio del cuaderno.
+        if (button == 0) this.draggingScrollbar = false;
+        // The index is a modal sheet: outside clicks close it, never activate
+        // the footer, search field or scrollbar underneath.
+        if (button == 0 && this.diaryMode && this.indexOpen) {
+            if (overIndex(mouseX, mouseY)) {
+                int row = indexRowAt(mouseX, mouseY, panelX(), panelY(), panelW(), panelH());
+                if (row >= 0) jumpToDiarySection(row);
+            } else this.indexOpen = false;
+            return true;
+        }
         if (button == 0 && overFolio(mouseX, mouseY)) {
             scrollToTopOrBottom(false);
             return true;
         }
-        // v0.227.0: una fecha del indice lleva a su entrada.
-        // v0.231.0: la hoja abierta se queda el clic aunque no toque un renglon.
-        if (button == 0 && this.diaryMode && this.indexOpen && overIndex(mouseX, mouseY)) {
-            int idxRow = indexRowAt(mouseX, mouseY, panelX(), panelY(), panelW(), panelH());
-            if (idxRow >= 0) jumpToDiarySection(idxRow);
-            return true;
-        }
         // v0.29.0: tocar la lupa le da la palabra (y no propaga el gesto).
         if (button == 0 && overSearchBox(mouseX, mouseY)) {
-            searchOpen = true;
+            openSearchWithLastQuery();
             return true;
         }
         if (button == 0 && overScrollbar(mouseX, mouseY)) {
             this.draggingScrollbar = true;
-            setScrollFromMouse(mouseY);
+            int thumbTop = scrollbarTop();
+            int thumbHeight = scrollbarHeight();
+            this.scrollbarGrabY = mouseY >= thumbTop && mouseY < thumbTop + thumbHeight
+                ? mouseY - thumbTop : thumbHeight / 2.0;
+            if (mouseY < thumbTop || mouseY >= thumbTop + thumbHeight) setScrollFromMouse(mouseY);
             return true;
         }
         if (button == 0 && !DiaryChrome.overAnyWidget(this, mouseX, mouseY)) {
@@ -1670,7 +1709,7 @@ public class ChangelogScreen extends Screen {
 
     @Override
     public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
-        if (this.draggingScrollbar) {
+        if (this.draggingScrollbar && button == 0) {
             setScrollFromMouse(mouseY);
             return true;
         }
@@ -1679,7 +1718,7 @@ public class ChangelogScreen extends Screen {
 
     @Override
     public boolean mouseReleased(double mouseX, double mouseY, int button) {
-        if (this.draggingScrollbar) {
+        if (this.draggingScrollbar && button == 0) {
             this.draggingScrollbar = false;
             return true;
         }
@@ -1690,7 +1729,7 @@ public class ChangelogScreen extends Screen {
     public boolean mouseScrolled(double mouseX, double mouseY, double delta) {
         // v0.231.0: con la hoja de indice abierta, la rueda recorre las fechas.
         // El diario de detras no se mueve y el gesto no se filtra a la pantalla.
-        if (this.diaryMode && this.indexOpen && overIndex(mouseX, mouseY)) {
+        if (this.diaryMode && this.indexOpen) {
             int max = indexMaxScroll();
             if (max > 0) {
                 int before = this.indexScroll;
@@ -1726,6 +1765,7 @@ public class ChangelogScreen extends Screen {
 
     @Override
     public boolean charTyped(char codePoint, int modifiers) {
+        if (this.diaryMode && this.indexOpen) return true;
         // v0.29.0: con la lupa abierta, toda letra es pregunta.
         if (searchOpen && searchText.length() < SEARCH_MAX
                 && (Character.isLetterOrDigit(codePoint) || codePoint == ' '
@@ -1740,14 +1780,31 @@ public class ChangelogScreen extends Screen {
 
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        if (this.diaryMode && this.indexOpen) {
+            if (keyCode == GLFW.GLFW_KEY_ESCAPE) {
+                this.indexOpen = false;
+                return true;
+            }
+            int step = switch (keyCode) {
+                case GLFW.GLFW_KEY_UP -> -1;
+                case GLFW.GLFW_KEY_DOWN -> 1;
+                case GLFW.GLFW_KEY_PAGE_UP -> -indexVisibleRows();
+                case GLFW.GLFW_KEY_PAGE_DOWN -> indexVisibleRows();
+                case GLFW.GLFW_KEY_HOME -> -indexMaxScroll();
+                case GLFW.GLFW_KEY_END -> indexMaxScroll();
+                default -> 0;
+            };
+            if (step != 0) {
+                this.indexScroll = Math.max(0, Math.min(indexMaxScroll(), this.indexScroll + step));
+                return true;
+            }
+            return true;
+        }
         // v0.29.0: la lupa manda mientras esta abierta.
         if (searchOpen) {
             if (keyCode == GLFW.GLFW_KEY_ESCAPE) {
                 // La cruz la cierra y la bitacora olvida la pregunta.
-                searchOpen = false;
-                searchText.setLength(0);
-                searchHits.clear();
-                searchHitPos = -1;
+                closeSearch();
                 return true;
             }
             if (keyCode == GLFW.GLFW_KEY_ENTER || keyCode == GLFW.GLFW_KEY_KP_ENTER) {
@@ -1798,8 +1855,15 @@ public class ChangelogScreen extends Screen {
             com.eternalcraft.gripeverde.client.audio.UiSounds.back();
         } catch (Throwable ignored) {
         }
-        lastScrollY = (int)Math.round(this.targetScrollY);
-        super.onClose();
+        if (this.diaryMode) lastScrollY = (int) Math.round(this.targetScrollY);
+        else lastVersionsScrollY = (int) Math.round(this.targetScrollY);
+        if (this.minecraft != null) this.minecraft.setScreen(this.parent);
+    }
+
+    @Override
+    public void removed() {
+        this.draggingScrollbar = false;
+        super.removed();
     }
 
     // Rotating titles for the changelog screen, localized so an English client
