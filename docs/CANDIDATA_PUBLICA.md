@@ -119,9 +119,23 @@ La primera implementación de esta segunda ronda (`1313669`) aprobó
 [CI 46201353526](https://github.com/Santi-PdR/GripeVerde/actions/runs/46201353526).
 Controles/atajo (`3a913e0`) aprobados por
 [CI 46201961771](https://github.com/Santi-PdR/GripeVerde/actions/runs/46201961771).
-El último seguimiento de recursos/controles estrechos queda pendiente de CI
-antes de entregar otra candidata. Los artefactos anteriores no incluyen toda
-la ronda.
+El seguimiento final de recursos/controles estrechos **b5d5546** aprobó
+[CI 46202266245](https://github.com/Santi-PdR/GripeVerde/actions/runs/46202266245),
+incluidas las suites Java, regresiones anteriores y compilación Forge.
+
+**Candidata actual:** `GripeVerde-jar`, artefacto **15286581389**, ZIP
+**10719103 bytes**. Los artefactos anteriores no incluyen toda esta ronda.
+
+```powershell
+gh run download 46202266245 --repo Santi-PdR/GripeVerde --name GripeVerde-jar --dir .\candidata
+```
+
+No se obtuvo el JAR en este entorno por la redirección bloqueada del host de
+artefactos; no se inventa SHA-256. El instalador calcula/compara origen,
+temporal y destino, además de verificar nombre, mods.toml y manifiesto.
+Release v0.401.0 reconsultada intacta: asset 778229607, SHA-256
+`dd37d443b7307c1b3d0d09fc5befdaee6d1dd887bfca002d6e7bc3670ef0ee88`
+correspondiente a **la release anterior**, no a esta candidata.
 
 ## Prueba manual obligatoria antes de distribuir
 

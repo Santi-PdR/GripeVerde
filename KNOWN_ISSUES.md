@@ -30,7 +30,12 @@ Estado comprobado en la rama `arena/48be547c-gripeverde`:
   con teclas mantenidas. `1313669`/CI 46201353526 aprobado para diario/defunción;
   `236fdf4`/CI 46201667445 aprobado para alta/estado de botones; ampliación
   foco/atajo `3a913e0` aprobada por CI 46201961771. Último seguimiento de
-  recursos/controles estrechos pendiente de su CI final. Suites nuevas: 84 tamaños
+  recursos/controles estrechos `b5d5546` aprobado por CI 46202266245: todas
+  las suites Java, regresiones anteriores y build Forge. Artefacto final
+  `GripeVerde-jar` ID 15286581389, ZIP 10719103 bytes. La release v0.401.0
+  reconsultada sigue intacta (asset 778229607, digest dd37...ee88). Sin SHA nuevo
+  del JAR: el host de descarga de artefactos está bloqueado aquí. No confundir
+  tamaño ZIP con JAR. Instalar desde ese run, no desde la release anterior. Suites nuevas: 84 tamaños
   de diario/versiones + 120 geometrías de scrollbar, 42 tamaños de defunción,
   registro/estado/foco de botones y guardas del atajo. Dobles, no Minecraft.
   Local: 153 tests, 33 skips sin JDK; mirrors 8/8, lint 73, gate/installer 7+7.
