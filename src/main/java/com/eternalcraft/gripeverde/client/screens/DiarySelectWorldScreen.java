@@ -58,6 +58,8 @@ public class DiarySelectWorldScreen extends SelectWorldScreen {
     // a la fila de al lado.
     private java.lang.reflect.Method rowTopMethod;
     private int rowStepExact;
+    private boolean draggingWorldScroll;
+    private double worldScrollGrabOffset;
     // v0.354.0: la hoja grande alcanza a cubrir el pie de botones.
     private boolean sheetCoversFooter = false;
     // v0.370.0: canto izquierdo y ancho del pliego, para el registro ancho.
@@ -91,6 +93,7 @@ public class DiarySelectWorldScreen extends SelectWorldScreen {
 
     @Override
     protected void init() {
+        this.draggingWorldScroll = false;
         super.init();
         this.vanillaList = resolveList();
         if (!this.worldIconCachePruned) {
@@ -543,108 +546,97 @@ public class DiarySelectWorldScreen extends SelectWorldScreen {
             int x2 = this.ledgerRight();
             double scroll = 0.0;
             try { scroll = this.vanillaList.getScrollAmount(); } catch (Throwable ignored) {}
-            boolean scissored = false;
+            g.flush();
+            g.enableScissor(Math.max(0, x1), listTop, Math.min(this.width, x2), listBottom);
             try {
-                g.enableScissor(Math.max(0, x1), listTop, Math.min(this.width, x2), listBottom);
-                scissored = true;
-            } catch (Throwable ignored) {
-            }
-            // v0.372.0: cada ficha lleva la foto del mundo a la izquierda, como
-            // las hojas pegadas del archivador.
-            int numRight = this.numColumnRight();
-            int photoX = numRight + 6;
-            int photoSize = 28;
-            int dateLeft = x2 - 96;
-            int textLeft = photoX + photoSize + 8;
-            boolean withPhoto = dateLeft - textLeft >= 90;
-            if (!withPhoto) textLeft = numRight + 10;
-            int nameRight = (dateLeft > textLeft + 60 ? dateLeft - 14 : x2) - 10;
-            int textW = Math.max(40, nameRight - textLeft);
-            int dateW = Math.max(30, x2 - 10 - dateLeft);
-            this.iconsThisFrame = 0;
-            boolean english = com.eternalcraft.gripeverde.client.lore.Discoveries.isEnglish();
-            for (int i = firstVisibleRow(children.size(), scroll); i < children.size(); i++) {
-                int entryTop = rowTopAt(i, scroll);
-                if (entryTop > listBottom) break;
-                int entryBottom = entryTop + rowStep();
-                if (entryBottom < listTop) continue;
-                Object entry = children.get(i);
-                net.minecraft.world.level.storage.LevelSummary summary = summaryOf(entry);
-                if (summary == null) continue;
-                int drawTop = Math.max(entryTop, listTop);
-                int drawBottom = Math.min(entryBottom, listBottom);
-                if (drawBottom - drawTop < 12) continue;
+                // v0.372.0: cada ficha lleva la foto del mundo a la izquierda, como
+                // las hojas pegadas del archivador.
+                int numRight = this.numColumnRight();
+                int photoX = numRight + 6;
+                int photoSize = 28;
+                int dateLeft = x2 - 96;
+                int textLeft = photoX + photoSize + 8;
+                boolean withPhoto = dateLeft - textLeft >= 90;
+                if (!withPhoto) textLeft = numRight + 10;
+                int nameRight = (dateLeft > textLeft + 60 ? dateLeft - 14 : x2) - 10;
+                int textW = Math.max(40, nameRight - textLeft);
+                int dateW = Math.max(30, x2 - 10 - dateLeft);
+                this.iconsThisFrame = 0;
+                boolean english = com.eternalcraft.gripeverde.client.lore.Discoveries.isEnglish();
+                for (int i = firstVisibleRow(children.size(), scroll); i < children.size(); i++) {
+                    int entryTop = rowTopAt(i, scroll);
+                    if (entryTop > listBottom) break;
+                    int entryBottom = entryTop + rowStep() - 4;
+                    if (entryBottom < listTop) continue;
+                    Object entry = children.get(i);
+                    net.minecraft.world.level.storage.LevelSummary summary = summaryOf(entry);
+                    if (summary == null) continue;
+                    int drawTop = Math.max(entryTop, listTop);
+                    int drawBottom = Math.min(entryBottom, listBottom);
+                    if (drawBottom <= drawTop) continue;
 
-                String name = levelTitle(summary);
-                if (name.isEmpty()) continue;
-                String mode = levelGameMode(summary, english);
-                String when = levelStamp(summary);
-                String folder = levelFolder(summary);
-                if (summary.isLifecycleExperimental() && dateLeft > textLeft + 60) {
-                    g.drawString(this.font, "!", dateLeft - 10, drawTop + 4, 0xFF8C2A1E, false);
-                }
+                    String name = levelTitle(summary);
+                    if (name.isEmpty()) continue;
+                    String mode = levelGameMode(summary, english);
+                    String when = levelStamp(summary);
+                    String folder = levelFolder(summary);
+                    if (summary.isLifecycleExperimental() && dateLeft > textLeft + 60) {
+                        g.drawString(this.font, "!", dateLeft - 10, entryTop + 4, 0xFF8C2A1E, false);
+                    }
 
-                if (withPhoto && drawBottom - drawTop >= 26) {
-                    // v0.382.0: la foto iba centrada y su marco caia sobre la
-                    // raya del renglon. Sube un pixel y se ata al alto real de
-                    // la fila: nunca toca la linea de abajo.
-                    int photoTop = drawTop + Math.max(1, (drawBottom - drawTop - photoSize) / 2 - 2);
-                    if (photoTop + photoSize > drawBottom - 2) {
-                        photoTop = Math.max(drawTop + 1, drawBottom - 2 - photoSize);
-                    }
-                    net.minecraft.resources.ResourceLocation icon = worldIcon(folder);
-                    if (icon == null || !drawWorldIcon(g, folder, icon,
-                            photoX, photoTop, photoSize)) {
-                        g.fill(photoX, photoTop, photoX + photoSize, photoTop + photoSize,
-                            0x2A6B5533);
-                    }
-                    // Marco de la foto pegada.
-                    g.fill(photoX - 1, photoTop - 1, photoX + photoSize + 1, photoTop, 0x556B5533);
-                    g.fill(photoX - 1, photoTop + photoSize, photoX + photoSize + 1,
-                        photoTop + photoSize + 1, 0x556B5533);
-                    g.fill(photoX - 1, photoTop, photoX, photoTop + photoSize, 0x556B5533);
-                    g.fill(photoX + photoSize, photoTop, photoX + photoSize + 1,
-                        photoTop + photoSize, 0x556B5533);
-                }
-                // v0.370.0: el nombre a la izquierda y la fecha al otro canto
-                // del registro, separados por la raya vertical; el modo va en
-                // el segundo renglon, en sepia. Nada de fichas pegadas.
-                g.drawString(this.font, DiaryChrome.fitText(this.font, name, textW),
-                    textLeft, drawTop + 4, 0xFF1A1108, false);
-                if (!when.isEmpty() && drawBottom - drawTop >= 14) {
-                    String cutWhen = DiaryChrome.fitText(this.font, when, dateW);
-                    int ww = DiaryChrome.widthCached(this.font, cutWhen);
-                    g.drawString(this.font, cutWhen, x2 - 10 - ww, drawTop + 4, 0xFF8A6B45, false);
-                }
-                // v0.373.0: la descripcion del renglon: el modo y, si el
-                // nombre visible no es el de la carpeta, la carpeta del mundo.
-                String sub = mode;
-                long weight = 0L;
-                if (!folder.isEmpty()) {
-                    try {
-                        synchronized (WORLD_SIZES) {
-                            Long w = WORLD_SIZES.get(folder);
-                            weight = w == null ? 0L : w;
+                    if (withPhoto && rowStep() - 4 >= 26) {
+                        // Keep a constant photo size/position; the viewport clips partial rows.
+                        int photoTop = entryTop + Math.max(1, (rowStep() - 4 - photoSize) / 2 - 2);
+                        net.minecraft.resources.ResourceLocation icon = worldIcon(folder);
+                        if (icon == null || !drawWorldIcon(g, folder, icon,
+                                photoX, photoTop, photoSize)) {
+                            g.fill(photoX, photoTop, photoX + photoSize, photoTop + photoSize,
+                                0x2A6B5533);
                         }
-                    } catch (Throwable ignored) {
+                        // Marco de la foto pegada.
+                        g.fill(photoX - 1, photoTop - 1, photoX + photoSize + 1, photoTop, 0x556B5533);
+                        g.fill(photoX - 1, photoTop + photoSize, photoX + photoSize + 1,
+                            photoTop + photoSize + 1, 0x556B5533);
+                        g.fill(photoX - 1, photoTop, photoX, photoTop + photoSize, 0x556B5533);
+                        g.fill(photoX + photoSize, photoTop, photoX + photoSize + 1,
+                            photoTop + photoSize, 0x556B5533);
+                    }
+                    // v0.370.0: el nombre a la izquierda y la fecha al otro canto
+                    // del registro, separados por la raya vertical; el modo va en
+                    // el segundo renglon, en sepia. Nada de fichas pegadas.
+                    g.drawString(this.font, DiaryChrome.fitText(this.font, name, textW),
+                        textLeft, entryTop + 4, 0xFF1A1108, false);
+                    if (!when.isEmpty()) {
+                        String cutWhen = DiaryChrome.fitText(this.font, when, dateW);
+                        int ww = DiaryChrome.widthCached(this.font, cutWhen);
+                        g.drawString(this.font, cutWhen, x2 - 10 - ww, entryTop + 4, 0xFF8A6B45, false);
+                    }
+                    // v0.373.0: la descripcion del renglon: el modo y, si el
+                    // nombre visible no es el de la carpeta, la carpeta del mundo.
+                    String sub = mode;
+                    long weight = 0L;
+                    if (!folder.isEmpty()) {
+                        try {
+                            synchronized (WORLD_SIZES) {
+                                Long w = WORLD_SIZES.get(folder);
+                                weight = w == null ? 0L : w;
+                            }
+                        } catch (Throwable ignored) {
+                        }
+                    }
+                    if (weight > 0L) {
+                        String size = formatBytes(weight, english);
+                        sub = sub.isEmpty() ? size : sub + "  \u00b7  " + size;
+                    } else if (!folder.isEmpty() && !folder.equals(name)) {
+                        sub = sub.isEmpty() ? folder : sub + "  \u00b7  " + folder;
+                    }
+                    if (!sub.isEmpty()) {
+                        g.drawString(this.font, DiaryChrome.fitText(this.font, sub, textW),
+                            textLeft, entryTop + 15, 0xFF6B5533, false);
                     }
                 }
-                if (weight > 0L) {
-                    String size = formatBytes(weight, english);
-                    sub = sub.isEmpty() ? size : sub + "  \u00b7  " + size;
-                } else if (!folder.isEmpty() && !folder.equals(name)) {
-                    sub = sub.isEmpty() ? folder : sub + "  \u00b7  " + folder;
-                }
-                if (!sub.isEmpty() && drawBottom - drawTop >= 24) {
-                    g.drawString(this.font, DiaryChrome.fitText(this.font, sub, textW),
-                        textLeft, drawTop + 15, 0xFF6B5533, false);
-                }
-            }
-            if (scissored) {
-                try {
-                    g.disableScissor();
-                } catch (Throwable ignored) {
-                }
+            } finally {
+                try { g.flush(); } finally { g.disableScissor(); }
             }
         } catch (Throwable ignored) {
         }
@@ -1158,45 +1150,46 @@ public class DiarySelectWorldScreen extends SelectWorldScreen {
      * v0.339.0: el margen del listado. Tapa el canal y el tirador vanilla con
      * papel y dibuja una aguja fina, para que la hoja no quede cortada.
      */
+    private int worldScrollThumbHeight() {
+        if (this.vanillaList == null) return 0;
+        int viewH = Math.max(0, this.listBottom - this.listTop);
+        long max = Math.max(0, this.vanillaList.getMaxScroll());
+        if (viewH == 0) return 0;
+        return Math.min(viewH, Math.max(14, (int) ((long) viewH * viewH / (viewH + max))));
+    }
+
+    private int worldScrollThumbTop() {
+        if (this.vanillaList == null) return this.listTop;
+        int travel = Math.max(0, this.listBottom - this.listTop - worldScrollThumbHeight());
+        int max = this.vanillaList.getMaxScroll();
+        double fraction = max <= 0 ? 0 : Math.max(0.0, Math.min(1.0, this.vanillaList.getScrollAmount() / max));
+        return this.listTop + (int) (travel * fraction);
+    }
+
+    private boolean worldScrollRailAt(double mouseX, double mouseY) {
+        int x = ledgerRight() - 9;
+        return this.vanillaList != null && this.vanillaList.getMaxScroll() > 0
+            && this.listTop >= 0 && this.listBottom > this.listTop
+            && mouseX >= x - 3 && mouseX < x + 5
+            && mouseY >= this.listTop && mouseY < this.listBottom;
+    }
+
+    private void updateWorldScrollDrag(double mouseY) {
+        if (this.vanillaList == null || !Double.isFinite(mouseY)) return;
+        int travel = this.listBottom - this.listTop - worldScrollThumbHeight();
+        int max = this.vanillaList.getMaxScroll();
+        if (travel <= 0 || max <= 0) return;
+        double fraction = (mouseY - this.listTop - this.worldScrollGrabOffset) / travel;
+        this.vanillaList.setScrollAmount(Math.max(0.0, Math.min(1.0, fraction)) * max);
+    }
+
     private void paintScrollMargin(GuiGraphics g) {
-        if (this.vanillaList == null || this.rowRight < 0) return;
-        if (this.listBottom <= this.listTop) return;
-        // v0.370.0: la barra del juego caia en medio del registro ancho, como
-        // una raya gris partiendo la hoja. Se tapa con el papel del pliego y la
-        // aguja pasa al canto derecho del registro.
-        int paper = com.eternalcraft.gripeverde.client.render.PaperTexture.paperColor(
-            com.eternalcraft.gripeverde.client.render.PaperTexture.PaperKind.OFFICIAL);
-        int coverL = this.rowRight + 2;
-        int coverR = Math.min(this.width, this.rowRight + 18);
-        if (coverR > coverL) {
-            g.fill(coverL, this.listTop, coverR, this.listBottom,
-                com.eternalcraft.gripeverde.client.render.DiaryTheme.withAlpha(paper, 255));
-        }
-        int tx = this.ledgerRight() - 9;
-        if (tx <= coverL + 4) return;
-        int viewH = this.listBottom - this.listTop;
-        int maxScroll = 0;
-        try {
-            maxScroll = Math.max(0, this.vanillaList.getMaxScroll());
-        } catch (Throwable ignored) {
-        }
-        if (maxScroll <= 0) {
-            // Todo cabe: el carril va sin aguja.
-            g.fill(tx, this.listTop + 1, tx + 2, this.listBottom - 1, 0x336B5533);
-            return;
-        }
-        double scroll = 0.0;
-        try {
-            scroll = this.vanillaList.getScrollAmount();
-        } catch (Throwable ignored) {
-        }
-        int contentH = Math.max(1, viewH + maxScroll);
-        int thumbH = Math.min(viewH, Math.max(14, (int) ((long) viewH * viewH / contentH)));
-        double scrollFraction = Math.max(0.0, Math.min(1.0, scroll / maxScroll));
-        int thumbY = this.listTop
-            + (int) ((double) (viewH - thumbH) * scrollFraction);
-        g.fill(tx, this.listTop + 1, tx + 2, this.listBottom - 1, 0x556B5533);
-        g.fill(tx, thumbY, tx + 2, thumbY + thumbH, 0xCC3D2A18);
+        if (this.vanillaList == null || this.listBottom <= this.listTop) return;
+        int x = ledgerRight() - 9;
+        g.fill(x, this.listTop, x + 2, this.listBottom, 0x336B5533);
+        if (this.vanillaList.getMaxScroll() <= 0) return;
+        int top = worldScrollThumbTop();
+        g.fill(x, top, x + 2, top + worldScrollThumbHeight(), 0xCC3D2A18);
     }
 
     /** v0.370.0: el registro es ancho, pero la lista del juego es estrecha. */
@@ -1658,7 +1651,22 @@ public class DiarySelectWorldScreen extends SelectWorldScreen {
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         PaperButtons.syncStates();
+        if (button == 0) this.draggingWorldScroll = false;
         if (widgetAt(mouseX, mouseY)) return super.mouseClicked(mouseX, mouseY, button);
+        if (button == 0 && worldScrollRailAt(mouseX, mouseY)) {
+            int top = worldScrollThumbTop();
+            int thumbH = worldScrollThumbHeight();
+            boolean onThumb = mouseY >= top && mouseY < top + thumbH;
+            int travel = this.listBottom - this.listTop - thumbH;
+            double fraction = Math.max(0.0, Math.min(1.0,
+                this.vanillaList.getScrollAmount() / this.vanillaList.getMaxScroll()));
+            this.worldScrollGrabOffset = onThumb
+                ? mouseY - this.listTop - travel * fraction : thumbH / 2.0;
+            this.draggingWorldScroll = true;
+            focusWorldList();
+            if (!onThumb) updateWorldScrollDrag(mouseY);
+            return true;
+        }
         Object row = worldRowAt(mouseX, mouseY);
         if (row instanceof WorldSelectionList.Entry entry) {
             if (button == 0 && !summaryOf(row).isDisabled()) {
@@ -1674,6 +1682,30 @@ public class DiarySelectWorldScreen extends SelectWorldScreen {
         // blank paper, gaps or the old icon locations reach those invisible actions.
         if (this.listTop >= 0 && mouseY >= this.listTop && mouseY <= this.listBottom) return true;
         return super.mouseClicked(mouseX, mouseY, button);
+    }
+
+    @Override
+    public boolean mouseDragged(double mouseX, double mouseY, int button, double dx, double dy) {
+        if (button == 0 && this.draggingWorldScroll) {
+            updateWorldScrollDrag(mouseY);
+            return true;
+        }
+        return super.mouseDragged(mouseX, mouseY, button, dx, dy);
+    }
+
+    @Override
+    public boolean mouseReleased(double mouseX, double mouseY, int button) {
+        if (button == 0 && this.draggingWorldScroll) {
+            this.draggingWorldScroll = false;
+            return true;
+        }
+        return super.mouseReleased(mouseX, mouseY, button);
+    }
+
+    @Override
+    public void removed() {
+        this.draggingWorldScroll = false;
+        super.removed();
     }
 
     /** Keep vanilla's asynchronous world-list refresh without drawing a second UI. */

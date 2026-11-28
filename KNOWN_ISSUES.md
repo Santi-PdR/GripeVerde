@@ -9,6 +9,27 @@ que una seccion posterior lo mencione expresamente.
 
 Estado comprobado en la rama `arena/48be547c-gripeverde`:
 
+- **Mundos: arrastre real y filas parciales estables, posterior a `9a6229d`:**
+  La aguja de scroll del canto derecho comparte geometría con su hitbox de
+  arrastre; antes se dibujaba lejos del carril nativo y el clic se consumía.
+  Agarrar el tirador no salta por redondeo, pulsar el carril lo centra, arrastrar
+  fuera del panel se limita a extremos y soltar termina el gesto. Init/removed
+  y un nuevo clic primario limpian capturas viejas. No selecciona ni abre mundos.
+  Se retira la franja opaca que aún cubría el antiguo carril en mitad del papel.
+  Altura/posición del tirador comparten helpers y usan aritmética long para
+  maxScroll grande. Sin división por cero en viewport mínimo o lista sin scroll.
+  Mundos y servidores anclan nombre, detalles, fecha e icono al tope real de
+  la fila, no al borde visible: una fila parcial se recorta sin encoger/recolocar
+  la foto. El espacio de cuatro píxeles entre filas no recibe tinta. LAN también
+  conserva el anclaje. Ambas pasadas adquieren clip antes de pintar y hacen
+  flush + liberación en finally; si falla la adquisición no siguen sin recorte.
+  `test_list_interaction.py`: añade 105 geometrías del tirador (incluido MAX_INT)
+  y secuencias grab/drag/clamp/release/removal. `test_list_row_clipping.py` extrae
+  ambos métodos reales con texto diferido: 144 casos viewport/scroll, iconos,
+  LAN y fallos de adquisición/datos. Dobles, no píxeles, input SO ni red/IO real.
+  Local: 134 tests OK, 28 skips sin JDK; mirrors 8/8, lint 73, release gate 7,
+  installer 7 y diff limpio. Java/build pendientes de CI. Sin bump ni release.
+
 - **Packs: pie separado y recorte de iconos, posterior a `4fb3041`:**
   Las listas y botones vanilla se recolocan antes de vestir los controles:
   columnas adaptadas al ancho, cabecera mínima con poca altura, pie exclusivo

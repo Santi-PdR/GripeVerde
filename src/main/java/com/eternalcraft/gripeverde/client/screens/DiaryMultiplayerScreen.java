@@ -1147,192 +1147,185 @@ public class DiaryMultiplayerScreen extends JoinMultiplayerScreen {
             int listBottom = this.vanillaList.getBottom();
             double scrollAmount = 0.0;
             try { scrollAmount = this.vanillaList.getScrollAmount(); } catch (Throwable ignored) {}
-            boolean scissored = false;
+            gfx.flush();
+            gfx.enableScissor(rowLeft, listTop, rowLeft + rowWidth, listBottom);
             try {
-                gfx.enableScissor(rowLeft, listTop, rowLeft + rowWidth, listBottom);
-                scissored = true;
-            } catch (Throwable ignored) {
-            }
-            int textLeft = rowLeft + 42;
-            int textRight = rowLeft + rowWidth - 6;
-            int textW = Math.max(40, textRight - textLeft);
-            for (int i = 0; i < children.size(); i++) {
-                var entry = children.get(i);
-                ServerData sd = extractServerDataFromEntry(entry);
-                if (sd == null) {
-                    // v0.389.0: la fila de la red local es la unica que quedaba
-                    // como placa oscura del juego, en medio de filas de papel y
-                    // con la letra blanca. Se le pone el mismo papel y la misma
-                    // tinta que a la cabecera cuando la lista esta vacia.
-                    try {
-                        int entryTop = this.rowTopMethod != null
-                            ? rowTopOf(i)
-                            : vanillaListY0 + 4 - (int) scrollAmount + i * itemHeight
-                                + vanillaHeaderHeight - 2;
-                        int entryBottom = entryTop + rowStepNow();
-                        if (entryBottom >= listTop && entryTop <= listBottom) {
-                            int drawTop = Math.max(entryTop, listTop);
-                            int drawBottom = Math.min(entryBottom, listBottom);
-                            if (drawBottom - drawTop >= 12) {
-                                int bandLeft = Math.max(0, rowLeft - 9);
-                                int bandRight = Math.min(this.width, rowLeft + rowWidth + 9);
-                                gfx.fill(bandLeft, drawTop, bandRight, drawBottom, 0xFFE6D2A6);
-                                String line = com.eternalcraft.gripeverde.client.lore.Discoveries.isEnglish()
-                                    ? "searching for games on your local network"
-                                    : "buscando partidas en tu red local";
-                                String cut = DiaryChrome.fitText(this.font, line,
-                                    Math.max(40, bandRight - bandLeft - 16));
-                                gfx.drawString(this.font, cut, bandLeft + 42, drawTop + 4,
-                                    DiaryChrome.INK_SUBTITLE, false);
-                                int sepY = drawBottom - 1;
-                                gfx.fill(bandLeft, sepY, bandRight, sepY + 1, 0x20422810);
+                int textLeft = rowLeft + 42;
+                int textRight = rowLeft + rowWidth - 6;
+                int textW = Math.max(40, textRight - textLeft);
+                for (int i = 0; i < children.size(); i++) {
+                    var entry = children.get(i);
+                    ServerData sd = extractServerDataFromEntry(entry);
+                    if (sd == null) {
+                        // v0.389.0: la fila de la red local es la unica que quedaba
+                        // como placa oscura del juego, en medio de filas de papel y
+                        // con la letra blanca. Se le pone el mismo papel y la misma
+                        // tinta que a la cabecera cuando la lista esta vacia.
+                        try {
+                            int entryTop = this.rowTopMethod != null
+                                ? rowTopOf(i)
+                                : vanillaListY0 + 4 - (int) scrollAmount + i * itemHeight
+                                    + vanillaHeaderHeight - 2;
+                            int entryBottom = entryTop + rowStepNow() - 4;
+                            if (entryBottom >= listTop && entryTop <= listBottom) {
+                                int drawTop = Math.max(entryTop, listTop);
+                                int drawBottom = Math.min(entryBottom, listBottom);
+                                if (drawBottom > drawTop) {
+                                    int bandLeft = Math.max(0, rowLeft - 9);
+                                    int bandRight = Math.min(this.width, rowLeft + rowWidth + 9);
+                                    gfx.fill(bandLeft, drawTop, bandRight, drawBottom, 0xFFE6D2A6);
+                                    String line = com.eternalcraft.gripeverde.client.lore.Discoveries.isEnglish()
+                                        ? "searching for games on your local network"
+                                        : "buscando partidas en tu red local";
+                                    String cut = DiaryChrome.fitText(this.font, line,
+                                        Math.max(40, bandRight - bandLeft - 50));
+                                    gfx.drawString(this.font, cut, bandLeft + 42, entryTop + 4,
+                                        DiaryChrome.INK_SUBTITLE, false);
+                                    int sepY = entryBottom - 1;
+                                    gfx.fill(bandLeft, sepY, bandRight, sepY + 1, 0x20422810);
+                                }
                             }
+                        } catch (Throwable ignored) {
+                        }
+                        continue;
+                    }
+                    // v0.367.0: los campos de ServerData se leen de frente. Con
+                    // getField("name") y getField("ip") no se encontraba nada en el
+                    // juego real (los nombres van ofuscados) y la fila salia sin
+                    // nombre ni direccion.
+                    String name = sd.name == null ? "" : sd.name;
+                    String ip = sd.ip == null ? "" : sd.ip;
+                    if (name == null || name.isEmpty()) name = ip;
+                    if (name == null || name.isEmpty()) continue;
+                    int entryTop = this.rowTopMethod != null
+                        ? rowTopOf(i)
+                        : vanillaListY0 + 4 - (int) scrollAmount + i * itemHeight
+                            + vanillaHeaderHeight - 2;
+                    int entryBottom = entryTop + rowStepNow() - 4;
+                    if (entryBottom < listTop || entryTop > listBottom) continue;
+                    int drawTop = Math.max(entryTop, listTop);
+                    int drawBottom = Math.min(entryBottom, listBottom);
+                    if (drawBottom <= drawTop) continue;
+
+                    // v0.378.0: la ficha se dibujaba como un trozo de papel encima
+                    // de la fila que pintaba el juego, y el juego escribia DESPUES
+                    // su nombre blanco y su MOTD naranja: la fila salia a medias,
+                    // con el recuento pisando la chapa y el texto fuera del papel.
+                    // Ahora se cubre la fila entera con el papel de la hoja y la
+                    // ficha se escribe encima, sin dejar nada del vanilla a la vista.
+                    int slipTop = entryTop + 1;
+                    int slipH = Math.max(1, entryBottom - entryTop - 2);
+                    // v0.384.0: la banda cubre la ficha ENTERA -de canto a canto- y
+                    // con el mismo papel que la ficha, asi no queda un reborde mas
+                    // claro a los lados que parezca una raya junto al puesto.
+                    int bandLeft = Math.max(0, rowLeft - 9);
+                    int bandRight = Math.min(this.width, rowLeft + rowWidth + 9);
+                    gfx.fill(bandLeft, drawTop, bandRight, drawBottom, 0xFFE6D2A6);
+
+                    // v0.384.0: la fila bajo la mano se aclara y la elegida queda
+                    // marcada; ambas cosas van despues de la banda, que es la que
+                    // tapaba el resaltado del juego.
+                    int rowRight = rowLeft + rowWidth;
+                    boolean over = mouseX >= rowLeft - 9 && mouseX <= rowRight + 9
+                        && mouseY >= drawTop && mouseY < drawBottom;
+                    Object chosen = null;
+                    try {
+                        chosen = this.vanillaList.getSelected();
+                    } catch (Throwable ignored) {
+                    }
+                    if (chosen == entry) {
+                        gfx.fill(bandLeft, drawTop, bandRight, drawBottom, 0x1E6B5533);
+                    } else if (over) {
+                        gfx.fill(bandLeft, drawTop, bandRight, drawBottom, 0x22F3E7C8);
+                    }
+
+                    // v0.386.0: el filete que separa un puesto del siguiente. Se
+                    // pinta despues de la banda -que era la que lo tapaba- y con el
+                    // desvanecido a los dos lados, como antes.
+                    int sepY = entryBottom - 1;
+                    if (sepY > drawTop + 6) {
+                        int fadeExt = 12;
+                        gfx.fill(bandLeft, sepY, bandLeft + fadeExt, sepY + 1, 0x20422810);
+                        gfx.fill(bandLeft + fadeExt, sepY, bandRight - fadeExt, sepY + 1, 0x60422810);
+                        gfx.fill(bandRight - fadeExt, sepY, bandRight, sepY + 1, 0x20422810);
+                    }
+
+                    // v0.251.0: el puesto oficial lleva su lacre en el canto izquierdo.
+                    if (isPinnedServer(sd)) {
+                        int sealX = rowLeft - 9;
+                        gfx.fill(sealX, drawTop, sealX + 3, drawBottom, 0xB05C0A08);
+                        gfx.fill(sealX + 1, drawTop + 3, sealX + 2, drawTop + 7, 0x70E8DCB4);
+                    }
+                    // Asienta los fondos, resaltados y filetes antes de escribir la
+                    // imagen y la tinta; cada RenderType tiene su propio buffer.
+                    gfx.flush();
+
+                    // v0.382.0: se acabo el sello con la inicial. El puesto va con
+                    // su propia imagen (la del servidor) y, si el puesto no tiene
+                    // ninguna, con el lacre de la casa.
+                    int box = Math.min(32, Math.max(1, entryBottom - entryTop - 4));
+                    int boxX = bandLeft + 4;
+                    int boxY = entryTop + Math.max(1, (entryBottom - entryTop - box) / 2);
+                    net.minecraft.resources.ResourceLocation favicon = serverIcon(sd);
+                    if (favicon != null) {
+                        // Se escala el PNG completo; pasar `box` como tamaño de
+                        // textura recortaba una imagen 64x64 a su cuarto superior.
+                        drawServerIcon(gfx, sd, favicon, boxX, boxY, box);
+                        gfx.fill(boxX, boxY, boxX + box, boxY + 1, 0x552A1C12);
+                        gfx.fill(boxX, boxY + box - 1, boxX + box, boxY + box, 0x552A1C12);
+                        gfx.fill(boxX, boxY, boxX + 1, boxY + box, 0x552A1C12);
+                        gfx.fill(boxX + box - 1, boxY, boxX + box, boxY + box, 0x552A1C12);
+                    } else {
+                        String initial = name.isEmpty() ? "?" : name.substring(0, 1).toUpperCase();
+                        gfx.fill(boxX, boxY, boxX + box, boxY + box, 0xFF8C2A1E);
+                        int iw = this.font.width(initial);
+                        gfx.drawString(this.font, initial, boxX + (box - iw) / 2,
+                            boxY + (box - 7) / 2, 0xFFF3E7C8, false);
+                    }
+
+                    // v0.382.0: los jugadores activos, en el canto derecho de la
+                    // ficha, como el recuento de un libro de visitas.
+                    boolean english = com.eternalcraft.gripeverde.client.lore.Discoveries.isEnglish();
+                    String connection = serverConnectionLabel(sd, english);
+                    String players = sd.pinged && sd.ping >= 0 ? serverPlayers(sd) : "";
+                    String status = players.isEmpty() ? connection : players + "  ·  " + connection;
+                    status = DiaryChrome.fitText(this.font, status, Math.max(1, textW / 2));
+                    int statusW = this.font.width(status);
+                    int nameLimit = Math.max(1, textW - statusW - 10);
+                    String shownName = DiaryChrome.fitText(this.font, name, nameLimit);
+                    gfx.drawString(this.font, shownName, textLeft, slipTop + 2, 0xFF1A1108, false);
+                    gfx.drawString(this.font, status, textLeft + textW - statusW, slipTop + 2,
+                        serverConnectionColor(sd), false);
+
+                    String motd = motdText(sd);
+                    String extra = "";
+                    try {
+                        if (ip != null && com.eternalcraft.gripeverde.client.integration
+                                .RecentAddresses.list().contains(ip)) {
+                            extra = com.eternalcraft.gripeverde.client.lore.Discoveries.isEnglish()
+                                ? "  ·  known door" : "  ·  puerta conocida";
                         }
                     } catch (Throwable ignored) {
                     }
-                    continue;
-                }
-                // v0.367.0: los campos de ServerData se leen de frente. Con
-                // getField("name") y getField("ip") no se encontraba nada en el
-                // juego real (los nombres van ofuscados) y la fila salia sin
-                // nombre ni direccion.
-                String name = sd.name == null ? "" : sd.name;
-                String ip = sd.ip == null ? "" : sd.ip;
-                if (name == null || name.isEmpty()) name = ip;
-                if (name == null || name.isEmpty()) continue;
-                int entryTop = this.rowTopMethod != null
-                    ? rowTopOf(i)
-                    : vanillaListY0 + 4 - (int) scrollAmount + i * itemHeight
-                        + vanillaHeaderHeight - 2;
-                int entryBottom = entryTop + rowStepNow();
-                if (entryBottom < listTop || entryTop > listBottom) continue;
-                int drawTop = Math.max(entryTop, listTop);
-                int drawBottom = Math.min(entryBottom, listBottom);
-                if (drawBottom - drawTop < 10) continue;
-
-                // v0.378.0: la ficha se dibujaba como un trozo de papel encima
-                // de la fila que pintaba el juego, y el juego escribia DESPUES
-                // su nombre blanco y su MOTD naranja: la fila salia a medias,
-                // con el recuento pisando la chapa y el texto fuera del papel.
-                // Ahora se cubre la fila entera con el papel de la hoja y la
-                // ficha se escribe encima, sin dejar nada del vanilla a la vista.
-                int slipTop = drawTop + 1;
-                int slipH = Math.max(16, drawBottom - drawTop - 2);
-                // v0.384.0: la banda cubre la ficha ENTERA -de canto a canto- y
-                // con el mismo papel que la ficha, asi no queda un reborde mas
-                // claro a los lados que parezca una raya junto al puesto.
-                int bandLeft = Math.max(0, rowLeft - 9);
-                int bandRight = Math.min(this.width, rowLeft + rowWidth + 9);
-                gfx.fill(bandLeft, drawTop, bandRight, drawBottom, 0xFFE6D2A6);
-
-                // v0.384.0: la fila bajo la mano se aclara y la elegida queda
-                // marcada; ambas cosas van despues de la banda, que es la que
-                // tapaba el resaltado del juego.
-                int rowRight = rowLeft + rowWidth;
-                boolean over = mouseX >= rowLeft - 9 && mouseX <= rowRight + 9
-                    && mouseY >= drawTop - 1 && mouseY < drawBottom + 1;
-                Object chosen = null;
-                try {
-                    chosen = this.vanillaList.getSelected();
-                } catch (Throwable ignored) {
-                }
-                if (chosen == entry) {
-                    gfx.fill(bandLeft, drawTop, bandRight, drawBottom, 0x1E6B5533);
-                } else if (over) {
-                    gfx.fill(bandLeft, drawTop, bandRight, drawBottom, 0x22F3E7C8);
-                }
-
-                // v0.386.0: el filete que separa un puesto del siguiente. Se
-                // pinta despues de la banda -que era la que lo tapaba- y con el
-                // desvanecido a los dos lados, como antes.
-                int sepY = drawBottom - 1;
-                if (sepY > drawTop + 6) {
-                    int fadeExt = 12;
-                    gfx.fill(bandLeft, sepY, bandLeft + fadeExt, sepY + 1, 0x20422810);
-                    gfx.fill(bandLeft + fadeExt, sepY, bandRight - fadeExt, sepY + 1, 0x60422810);
-                    gfx.fill(bandRight - fadeExt, sepY, bandRight, sepY + 1, 0x20422810);
-                }
-
-                // v0.251.0: el puesto oficial lleva su lacre en el canto izquierdo.
-                if (isPinnedServer(sd)) {
-                    int sealX = rowLeft - 9;
-                    gfx.fill(sealX, drawTop, sealX + 3, drawBottom, 0xB05C0A08);
-                    gfx.fill(sealX + 1, drawTop + 3, sealX + 2, drawTop + 7, 0x70E8DCB4);
-                }
-                // Asienta los fondos, resaltados y filetes antes de escribir la
-                // imagen y la tinta; cada RenderType tiene su propio buffer.
-                gfx.flush();
-
-                // v0.382.0: se acabo el sello con la inicial. El puesto va con
-                // su propia imagen (la del servidor) y, si el puesto no tiene
-                // ninguna, con el lacre de la casa.
-                int box = Math.min(32, Math.max(16, drawBottom - drawTop - 4));
-                int boxX = bandLeft + 4;
-                int boxY = drawTop + Math.max(1, (drawBottom - drawTop - box) / 2);
-                net.minecraft.resources.ResourceLocation favicon = serverIcon(sd);
-                if (favicon != null) {
-                    // Se escala el PNG completo; pasar `box` como tamaño de
-                    // textura recortaba una imagen 64x64 a su cuarto superior.
-                    drawServerIcon(gfx, sd, favicon, boxX, boxY, box);
-                    gfx.fill(boxX, boxY, boxX + box, boxY + 1, 0x552A1C12);
-                    gfx.fill(boxX, boxY + box - 1, boxX + box, boxY + box, 0x552A1C12);
-                    gfx.fill(boxX, boxY, boxX + 1, boxY + box, 0x552A1C12);
-                    gfx.fill(boxX + box - 1, boxY, boxX + box, boxY + box, 0x552A1C12);
-                } else {
-                    String initial = name.isEmpty() ? "?" : name.substring(0, 1).toUpperCase();
-                    gfx.fill(boxX, boxY, boxX + box, boxY + box, 0xFF8C2A1E);
-                    int iw = this.font.width(initial);
-                    gfx.drawString(this.font, initial, boxX + (box - iw) / 2,
-                        boxY + (box - 7) / 2, 0xFFF3E7C8, false);
-                }
-
-                // v0.382.0: los jugadores activos, en el canto derecho de la
-                // ficha, como el recuento de un libro de visitas.
-                boolean english = com.eternalcraft.gripeverde.client.lore.Discoveries.isEnglish();
-                String connection = serverConnectionLabel(sd, english);
-                String players = sd.pinged && sd.ping >= 0 ? serverPlayers(sd) : "";
-                String status = players.isEmpty() ? connection : players + "  ·  " + connection;
-                status = DiaryChrome.fitText(this.font, status, Math.max(1, textW / 2));
-                int statusW = this.font.width(status);
-                int nameLimit = Math.max(1, textW - statusW - 10);
-                String shownName = DiaryChrome.fitText(this.font, name, nameLimit);
-                gfx.drawString(this.font, shownName, textLeft, slipTop + 2, 0xFF1A1108, false);
-                gfx.drawString(this.font, status, textLeft + textW - statusW, slipTop + 2,
-                    serverConnectionColor(sd), false);
-
-                String motd = motdText(sd);
-                String extra = "";
-                try {
-                    if (ip != null && com.eternalcraft.gripeverde.client.integration
-                            .RecentAddresses.list().contains(ip)) {
-                        extra = com.eternalcraft.gripeverde.client.lore.Discoveries.isEnglish()
-                            ? "  ·  known door" : "  ·  puerta conocida";
-                    }
-                } catch (Throwable ignored) {
-                }
-                String line2 = motd.isEmpty() ? extra.trim() : motd + extra;
-                if (!line2.isEmpty() && slipH >= 20) {
-                    // v0.380.0: la descripcion del puesto se sigue doblando por
-                    // palabras, pero ahora usa todos los renglones que caben en
-                    // la ficha -tres en el alto normal- y no se remata con
-                    // puntos suspensivos: la casa no recorta lo que el puesto
-                    // cuenta de si mismo.
-                    int room = Math.max(1, (slipH - 13) / 9);
-                    int maxLines = Math.min(3, room);
-                    java.util.List<String> wrapped = wrapToWidth(this.font, line2,
-                        Math.max(60, textW), maxLines);
-                    for (int r = 0; r < wrapped.size(); r++) {
-                        gfx.drawString(this.font, wrapped.get(r), textLeft,
-                            slipTop + 13 + r * 9, 0xFF6B5533, false);
+                    String line2 = motd.isEmpty() ? extra.trim() : motd + extra;
+                    if (!line2.isEmpty() && slipH >= 20) {
+                        // v0.380.0: la descripcion del puesto se sigue doblando por
+                        // palabras, pero ahora usa todos los renglones que caben en
+                        // la ficha -tres en el alto normal- y no se remata con
+                        // puntos suspensivos: la casa no recorta lo que el puesto
+                        // cuenta de si mismo.
+                        int room = Math.max(1, (slipH - 13) / 9);
+                        int maxLines = Math.min(3, room);
+                        java.util.List<String> wrapped = wrapToWidth(this.font, line2,
+                            Math.max(60, textW), maxLines);
+                        for (int r = 0; r < wrapped.size(); r++) {
+                            gfx.drawString(this.font, wrapped.get(r), textLeft,
+                                slipTop + 13 + r * 9, 0xFF6B5533, false);
+                        }
                     }
                 }
-            }
-            gfx.flush();
-            if (scissored) {
-                try {
-                    gfx.disableScissor();
-                } catch (Throwable ignored) {
-                }
+            } finally {
+                try { gfx.flush(); } finally { gfx.disableScissor(); }
             }
         } catch (Throwable ignored) {
         }

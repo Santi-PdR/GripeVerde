@@ -56,7 +56,8 @@ public class ListInteractionHarness {
  static class WorldSelectionList {
   static class Entry {Summary summary=new Summary();}
   List<Object> kids=new ArrayList<>();Entry selected;int selections,renders,launches;boolean fail;
-  int left=200,right=470,top=100,bottom=220;double scroll;
+  int left=200,right=470,top=100,bottom=220,max=1000;double scroll;
+  int getMaxScroll(){return max;}void setScrollAmount(double value){scroll=Math.max(0,Math.min(max,value));}
   WorldSelectionList(){for(int i=0;i<100;i++)kids.add(new Entry());}
   List<Object> children(){return kids;}Entry getSelected(){return selected;}
   void setSelected(Entry entry){selected=entry;selections++;}double getScrollAmount(){return scroll;}
@@ -66,6 +67,8 @@ public class ListInteractionHarness {
  }
  static class PaperButtons {static void syncStates(){}}
  static class Parent {
+  public boolean mouseDragged(double x,double y,int button,double dx,double dy){return false;}
+  public boolean mouseReleased(double x,double y,int button){return false;}public void removed(){}
   int parentClicks,footerActions;
   public boolean mouseClicked(double x,double y,int button){parentClicks++;if(this instanceof World w){
    if(w.widgetAt(x,y)){footerActions++;return true;}
@@ -74,7 +77,7 @@ public class ListInteractionHarness {
  }
  static class World extends Parent {
   WorldSelectionList vanillaList=new WorldSelectionList();int width=800,height=600,listTop=100,listBottom=220,rowLeft=200,rowRight=470;
-  int rowItemHeight=36,rowStepExact;Method rowTopMethod;Font font=new Font();boolean focused;
+  int rowItemHeight=36,rowStepExact;Method rowTopMethod;Font font=new Font();boolean focused,draggingWorldScroll;double worldScrollGrabOffset;
   int numColumnRight(){return ledgerLeft()+34;}int ledgerLeft(){return 10;}int ledgerRight(){return width-10;}int sheetTop(){return 70;}
   boolean widgetAt(double x,double y){return x>=300&&x<400&&y>=240&&y<260;}
   void focusWorldList(){focused=true;}
@@ -124,6 +127,30 @@ public class ListInteractionHarness {
   g=new GuiGraphics();w.drawWorldWarningTooltip(g,684,110);check(g.events.contains("tooltip"),"experimental tooltip lost");
   g=new GuiGraphics();w.drawWorldWarningTooltip(g,684,138);check(!g.events.contains("tooltip"),"warning tooltip in gap");
  }
+ static void scroll(){int cases=0;
+  for(int view:new int[]{1,8,14,15,40,120,1000})for(int max:new int[]{0,1,15,1000,Integer.MAX_VALUE})for(double fraction:new double[]{0,.3,1}){
+   World w=new World();w.listBottom=w.listTop+view;w.vanillaList.max=max;w.vanillaList.scroll=max*fraction;
+   int h=w.worldScrollThumbHeight(),y=w.worldScrollThumbTop();
+   check(h>0&&h<=view&&y>=w.listTop&&y+h<=w.listBottom,"world thumb escaped viewport/overflowed");
+   GuiGraphics g=new GuiGraphics();w.paintScrollMargin(g);for(var r:g.rectangles)check(r.x()==w.ledgerRight()-9&&r.right()==w.ledgerRight()-7,"old native scroll cover still splits ledger");
+   check(w.worldScrollRailAt(w.ledgerRight()-9,w.listTop)==(max>0),"drawn rail hitbox disagrees");cases++;
+  }
+  World w=new World();w.vanillaList.scroll=400.5;var selected=w.vanillaList.selected;
+  double x=w.ledgerRight()-9,y=w.worldScrollThumbTop()+5,before=w.vanillaList.scroll;
+  w.mouseClicked(x,y,0);check(w.draggingWorldScroll&&w.focused&&w.vanillaList.scroll==before,"thumb grab jumps");
+  w.mouseDragged(x,y,0,0,0);check(Math.abs(w.vanillaList.scroll-before)<.00001,"stationary drag jumps on rounded thumb");
+  w.mouseDragged(-500,w.listTop-1000,0,0,-1000);check(w.vanillaList.scroll==0,"drag top not clamped");
+  w.mouseDragged(-500,w.listBottom+1000,0,0,1000);check(w.vanillaList.scroll==w.vanillaList.max,"drag bottom not clamped");
+  before=w.vanillaList.scroll;w.mouseDragged(x,Double.NaN,0,0,0);check(w.vanillaList.scroll==before,"invalid drag poisoned scroll");
+  w.mouseReleased(x,y,1);check(w.draggingWorldScroll,"secondary release ended primary drag");
+  check(w.mouseReleased(x,y,0)&&!w.draggingWorldScroll,"release did not end drag");
+  check(!w.mouseDragged(x,y,0,0,0)&&w.vanillaList.scroll==before,"drag continued after release");
+  w.mouseClicked(x,w.listTop+2,0);check(w.vanillaList.scroll<before,"track click did not move thumb");
+  w.removed();check(!w.draggingWorldScroll,"removed screen retained drag");
+  w.draggingWorldScroll=true;w.mouseClicked(0,0,0);check(!w.draggingWorldScroll,"new primary press retained stale drag");
+  check(w.vanillaList.selected==selected&&w.vanillaList.selections==0&&w.vanillaList.launches==0,"scroll gesture selected/opened a world");
+  System.out.println("World scrollbar: "+cases+" geometry cases and grab/drag/clamp/release/removal cases passed");
+ }
  static void statuses(){int cases=0;
   for(boolean english:new boolean[]{false,true})for(boolean pinged:new boolean[]{false,true})for(long ping:new long[]{-2,-1,0,42,9999})for(int protocol:new int[]{762,763,764}){
    ServerData d=new ServerData();d.pinged=pinged;d.ping=ping;d.protocol=protocol;
@@ -136,7 +163,7 @@ public class ListInteractionHarness {
   check(Multiplayer.serverConnectionLabel(null,true).equals("Pinging..."),"null status failed");
   System.out.println("Server status: "+cases+" state/language cases passed");
  }
- public static void main(String[] args){for(boolean multi:new boolean[]{false,true})for(boolean fail:new boolean[]{false,true})hidden(multi,fail);pointers();paper();statuses();}
+ public static void main(String[] args){for(boolean multi:new boolean[]{false,true})for(boolean fail:new boolean[]{false,true})hidden(multi,fail);pointers();paper();scroll();statuses();}
 }
 '''
 
@@ -179,7 +206,10 @@ class Executable(unittest.TestCase):
             self.skipTest('JDK unavailable; executable scenarios required in CI')
         world_signatures = ('private Object worldRowAt(', 'public boolean mouseClicked(', 'private void renderNativeListHidden(',
                             'private void paintListPaper(', 'private Object entryAt(', 'private int rowStep(', 'private int rowTopAt(',
-                            'private int rowTopOf(', 'private int firstVisibleRow(', 'private void drawWorldWarningTooltip(')
+                            'private int rowTopOf(', 'private int firstVisibleRow(', 'private void drawWorldWarningTooltip(',
+                            'private int worldScrollThumbHeight(', 'private int worldScrollThumbTop(', 'private boolean worldScrollRailAt(',
+                            'private void updateWorldScrollDrag(', 'public boolean mouseDragged(', 'public boolean mouseReleased(',
+                            'public void removed(', 'private void paintScrollMargin(')
         multi_signatures = ('private void renderNativeListHidden(', 'private static String serverConnectionLabel(',
                             'private static int serverConnectionColor(')
         harness = HARNESS.replace('__WORLD__', '\n'.join(method(WORLD, sig) for sig in world_signatures))
