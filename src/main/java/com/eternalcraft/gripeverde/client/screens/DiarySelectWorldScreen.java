@@ -1089,10 +1089,10 @@ public class DiarySelectWorldScreen extends SelectWorldScreen {
                 g.fill(bandLeft, drawBottom - 2, bandRight, drawBottom, 0x666B5533);
             }
             g.fill(bandLeft, drawBottom - 1, bandRight, drawBottom, 0x2E6B5533);
-            if (drawBottom - drawTop >= 14) {
+            if (rowTop + 4 >= this.listTop && rowTop + 4 + this.font.lineHeight <= this.listBottom) {
                 String idx = (i + 1 < 10 ? "0" : "") + (i + 1);
                 int iw = DiaryChrome.widthCached(this.font, idx);
-                g.drawString(this.font, idx, numRight - 6 - iw, drawTop + 4, 0x8A6B45, false);
+                g.drawString(this.font, idx, numRight - 6 - iw, rowTop + 4, 0x8A6B45, false);
             }
         }
     }

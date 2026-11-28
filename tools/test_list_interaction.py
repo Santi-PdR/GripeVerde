@@ -51,7 +51,7 @@ HARNESS = r'''import java.util.*;import java.lang.reflect.*;
 import net.minecraft.client.gui.GuiGraphics;import net.minecraft.client.multiplayer.ServerData;
 import net.minecraft.network.chat.Component;import com.eternalcraft.gripeverde.client.render.DiaryChrome;
 public class ListInteractionHarness {
- static class Font {List<String> split(Component text,int width){return List.of(text.getString());}}
+ static class Font {int lineHeight=9;List<String> split(Component text,int width){return List.of(text.getString());}}
  static class Summary {boolean disabled,experimental;boolean isDisabled(){return disabled;}boolean isLifecycleExperimental(){return experimental;}}
  static class WorldSelectionList {
   static class Entry {Summary summary=new Summary();}

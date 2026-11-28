@@ -1243,7 +1243,7 @@ public class DiaryMultiplayerScreen extends JoinMultiplayerScreen {
                     // pinta despues de la banda -que era la que lo tapaba- y con el
                     // desvanecido a los dos lados, como antes.
                     int sepY = entryBottom - 1;
-                    if (sepY > drawTop + 6) {
+                    if (sepY > entryTop + 6) {
                         int fadeExt = 12;
                         gfx.fill(bandLeft, sepY, bandLeft + fadeExt, sepY + 1, 0x20422810);
                         gfx.fill(bandLeft + fadeExt, sepY, bandRight - fadeExt, sepY + 1, 0x60422810);
@@ -1254,7 +1254,7 @@ public class DiaryMultiplayerScreen extends JoinMultiplayerScreen {
                     if (isPinnedServer(sd)) {
                         int sealX = rowLeft - 9;
                         gfx.fill(sealX, drawTop, sealX + 3, drawBottom, 0xB05C0A08);
-                        gfx.fill(sealX + 1, drawTop + 3, sealX + 2, drawTop + 7, 0x70E8DCB4);
+                        gfx.fill(sealX + 1, entryTop + 3, sealX + 2, entryTop + 7, 0x70E8DCB4);
                     }
                     // Asienta los fondos, resaltados y filetes antes de escribir la
                     // imagen y la tinta; cada RenderType tiene su propio buffer.
@@ -1314,7 +1314,7 @@ public class DiaryMultiplayerScreen extends JoinMultiplayerScreen {
                         // la ficha -tres en el alto normal- y no se remata con
                         // puntos suspensivos: la casa no recorta lo que el puesto
                         // cuenta de si mismo.
-                        int room = Math.max(1, (slipH - 13) / 9);
+                        int room = Math.max(1, (entryBottom - slipTop - 13) / 9);
                         int maxLines = Math.min(3, room);
                         java.util.List<String> wrapped = wrapToWidth(this.font, line2,
                             Math.max(60, textW), maxLines);

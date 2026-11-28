@@ -110,7 +110,12 @@ public class ListRowClipHarness {
  static void lan(){Multiplayer s=new Multiplayer();s.vanillaList.scroll=20.5;s.vanillaList.kids.add(null);GuiGraphics g=new GuiGraphics();s.paintServerRowsInk(g,0,0);
   check(g.requestedTexts.stream().anyMatch(t->t.y()==88),"LAN title snapped to clipped row top");check(g.texts.isEmpty(),"offscreen LAN text leaked into viewport");check(g.clips.isEmpty(),"LAN row leaked clip");
  }
- public static void main(String[] args){sweep();for(boolean multi:new boolean[]{false,true})for(boolean acquire:new boolean[]{false,true})failure(multi,acquire);lan();}
+ static void motd(){Multiplayer s=new Multiplayer();ServerData data=new ServerData("Server 0");
+  data.motd=net.minecraft.network.chat.Component.translatable("detail ".repeat(30));s.vanillaList.kids.add(data);
+  GuiGraphics g=new GuiGraphics();s.paintServerRowsInk(g,0,0);
+  check(g.requestedTexts.stream().filter(t->t.value().startsWith("detail")).count()==2,"stable row geometry lost second MOTD line");
+ }
+ public static void main(String[] args){motd();sweep();for(boolean multi:new boolean[]{false,true})for(boolean acquire:new boolean[]{false,true})failure(multi,acquire);lan();}
 }
 '''
 
