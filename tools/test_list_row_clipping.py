@@ -89,6 +89,7 @@ public class ListRowClipHarness {
     check(t.y()==expected,"partial-row title moved to viewport instead of row: "+t.y()+" != "+expected);
    }
    int iconColor=multi?0xFF000321:0x2A6B5533;
+   for(var r:g.rectangles)if(r.color()==iconColor)check(r.right()-r.x()==28,"server/world icon cropped horizontally by viewport");
    for(var r:g.requestedFills)if(r.color()==iconColor){
     check(r.right()-r.x()==28&&r.bottom()-r.y()==28,"partial row shrank/stretched image");
     int offset=multi?2:1;

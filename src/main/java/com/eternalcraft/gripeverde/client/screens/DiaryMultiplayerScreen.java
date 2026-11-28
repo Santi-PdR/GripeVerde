@@ -1178,8 +1178,8 @@ public class DiaryMultiplayerScreen extends JoinMultiplayerScreen {
                                         ? "searching for games on your local network"
                                         : "buscando partidas en tu red local";
                                     String cut = DiaryChrome.fitText(this.font, line,
-                                        Math.max(40, bandRight - bandLeft - 50));
-                                    gfx.drawString(this.font, cut, bandLeft + 42, entryTop + 4,
+                                        Math.max(1, rowWidth - 48));
+                                    gfx.drawString(this.font, cut, rowLeft + 42, entryTop + 4,
                                         DiaryChrome.INK_SUBTITLE, false);
                                     int sepY = entryBottom - 1;
                                     gfx.fill(bandLeft, sepY, bandRight, sepY + 1, 0x20422810);
@@ -1252,7 +1252,7 @@ public class DiaryMultiplayerScreen extends JoinMultiplayerScreen {
 
                     // v0.251.0: el puesto oficial lleva su lacre en el canto izquierdo.
                     if (isPinnedServer(sd)) {
-                        int sealX = rowLeft - 9;
+                        int sealX = rowLeft;
                         gfx.fill(sealX, drawTop, sealX + 3, drawBottom, 0xB05C0A08);
                         gfx.fill(sealX + 1, entryTop + 3, sealX + 2, entryTop + 7, 0x70E8DCB4);
                     }
@@ -1264,7 +1264,7 @@ public class DiaryMultiplayerScreen extends JoinMultiplayerScreen {
                     // su propia imagen (la del servidor) y, si el puesto no tiene
                     // ninguna, con el lacre de la casa.
                     int box = Math.min(32, Math.max(1, entryBottom - entryTop - 4));
-                    int boxX = bandLeft + 4;
+                    int boxX = rowLeft + 4;
                     int boxY = entryTop + Math.max(1, (entryBottom - entryTop - box) / 2);
                     net.minecraft.resources.ResourceLocation favicon = serverIcon(sd);
                     if (favicon != null) {
