@@ -10,12 +10,14 @@ import tempfile
 import unittest
 from test_language_screen import method
 from test_pack_screen import STUBS as PACK
+from test_house_audio import CONFIG, FORGE
 
 ROOT = Path(__file__).resolve().parents[1]
 P = 'com/eternalcraft/gripeverde/'
 S = ROOT / 'src/main/java' / P
 CREDITS = (S / 'client/screens/DiaryCreditsScreen.java').read_text()
 WATCH = (S / 'client/hud/WatchHud.java').read_text()
+HOUSE = (S / 'client/screens/DiaryHouseScreen.java').read_text()
 MODS = (S / 'client/screens/DiaryModListScreen.java').read_text()
 OPTIONS = (S / 'client/screens/DiaryOptionsScreen.java').read_text()
 STUBS = {
@@ -96,6 +98,43 @@ public class Marginalia{public static final String N_HINGE="hinge";public static
 import java.util.*;public class AbstractSelectionList<T>{public List<T> kids=new ArrayList<>();public double scroll;public int getRowLeft(){return 60;}public int getRowWidth(){return 180;}public int getTop(){return 100;}public int getBottom(){return 220;}public List<T> children(){return kids;}public double getScrollAmount(){return scroll;}public T getSelected(){return null;}}
 ''',
 }
+# Full House screen shares these GUI/config doubles with Credits/Watch.
+STUBS.update({
+ 'net/minecraft/client/gui/components/AbstractWidget.java': '''package net.minecraft.client.gui.components;
+import net.minecraft.client.gui.*;import net.minecraft.network.chat.Component;
+public class AbstractWidget implements Renderable {public int x,y,width,height;public boolean visible=true;
+ public AbstractWidget(int x,int y,int w,int h){this.x=x;this.y=y;width=w;height=h;}public int getX(){return x;}public int getY(){return y;}public int getHeight(){return height;}
+ public boolean isMouseOver(double mx,double my){return mx>=x&&mx<x+width&&my>=y&&my<y+height;}public void render(GuiGraphics g,int x,int y,float t){}}
+''',
+ P+'client/widgets/DiaryButton.java': '''package com.eternalcraft.gripeverde.client.widgets;
+import net.minecraft.network.chat.Component;import net.minecraft.client.gui.components.AbstractWidget;
+public class DiaryButton extends AbstractWidget {
+ public int w,h;public Runnable action;public enum Icon{GEAR,DOOR,SCROLL}public enum Variant{PRIMARY,SECONDARY}public enum SoundProfile{OPTION_OPEN,BACK}
+ public DiaryButton(int x,int y,int w,int h,Component c,Icon i,Variant v,SoundProfile s,Runnable action){super(x,y,w,h);this.w=w;this.h=h;this.action=action;}}
+''',
+ P+'client/widgets/DiaryToggle.java': '''package com.eternalcraft.gripeverde.client.widgets;
+import java.util.function.*;import net.minecraft.network.chat.Component;import net.minecraft.client.gui.components.AbstractWidget;
+public class DiaryToggle extends AbstractWidget {public DiaryToggle(int x,int y,int w,int h,Supplier<Boolean> get,Consumer<Boolean> set,Component label,Function<Boolean,Component> fmt,Runnable r){super(x,y,w,h);}}
+''',
+ P+'client/widgets/DiarySlider.java': '''package com.eternalcraft.gripeverde.client.widgets;
+import java.util.function.*;import net.minecraft.client.gui.components.AbstractWidget;
+public class DiarySlider extends AbstractWidget {public DiarySlider(int x,int y,int w,int h,double value,Function<Double,String> label,Consumer<Double> change,boolean live,Runnable release){super(x,y,w,h);}}
+''',
+ P+'client/widgets/DiaryPointerSlider.java': '''package com.eternalcraft.gripeverde.client.widgets;public class DiaryPointerSlider {public static boolean releaseCaptured(Object s,double x,double y,int b){return false;}}''',
+ P+'config/ClientConfig.java': CONFIG,
+ 'net/minecraftforge/common/ForgeConfigSpec.java': FORGE,
+ 'net/minecraftforge/api/distmarker/Dist.java': 'package net.minecraftforge.api.distmarker;public enum Dist{CLIENT}',
+ 'net/minecraftforge/api/distmarker/OnlyIn.java': 'package net.minecraftforge.api.distmarker;public @interface OnlyIn{Dist value();}',
+})
+for audio in ('MenuMusic', 'MenuAmbience'):
+    STUBS[P+f'client/audio/{audio}.java'] = (f'package com.eternalcraft.gripeverde.client.audio;public class {audio} {{'
+        'public static float getUserVolume(){return 1;}public static void setUserVolume(float v){}public static void setUserVolumeLive(float v){}'
+        'public static void setMuted(boolean m){}public static void start(){}public static void stop(){}}')
+name = 'net/minecraft/client/gui/screens/Screen.java'
+STUBS[name] = STUBS[name].replace('public void clearWidgets(){', 'public void rebuildWidgets(){rebuild(width,height);}public boolean mouseReleased(double x,double y,int b){return false;}public void clearWidgets(){')
+name = P+'client/render/DiaryChrome.java'
+STUBS[name] = STUBS[name].replace('public static String fitText(', 'public static String fitCached(Font f,String s,int w){return shorten(f,s,w);}public static String fitText(')
+STUBS[P+'client/screens/DiaryHouseScreen.java'] = HOUSE
 HARNESS = r'''import java.util.*;import java.lang.reflect.*;
 import net.minecraft.client.*;import net.minecraft.client.gui.*;import net.minecraft.client.gui.components.*;
 import com.eternalcraft.gripeverde.client.screens.*;import com.eternalcraft.gripeverde.client.hud.WatchHud;
@@ -177,8 +216,28 @@ public class PublicCandidateHarness {
   mc.level.time=-1;mc.level=new Minecraft.Level();mc.level.time=-1;GuiGraphics negative=new GuiGraphics();WatchHud.render(negative,320,240);negative.flush();
   check(negative.texts.stream().noneMatch(t->t.value().contains(":-")),"negative world time rendered invalid minutes");
  }
+ static void house(){int cases=0;
+  for(int width:new int[]{240,280,320,360,480,854})for(int height:new int[]{180,190,200,210,220,240,280,320,324,360,480}){
+   DiaryHouseScreen s=new DiaryHouseScreen(null);s.rebuild(width,height);
+   for(var r:s.renderables){AbstractWidget a=(AbstractWidget)r;
+    check(a.width>0&&a.height>0&&a.x>=0&&a.y>=0&&a.x+a.width<=width&&a.y+a.height<=height,"house widget outside screen");
+    for(var other:s.renderables)if(other!=r){AbstractWidget b=(AbstractWidget)other;
+     check(!(a.x<b.x+b.width&&a.x+a.width>b.x&&a.y<b.y+b.height&&a.y+a.height>b.y),"house hitboxes overlap at "+height);
+    }
+   }
+   for(int mouse:new int[]{-100,0,1,2,6,7}){
+    int mx=-100,my=-100;if(mouse>=0&&mouse<s.renderables.size()){var w=(AbstractWidget)s.renderables.get(mouse);mx=w.x+2;my=w.y+2;}
+    GuiGraphics g=new GuiGraphics();s.render(g,mx,my,0);g.flush();
+    for(var t:g.texts){check(t.x()>=0&&t.x()+t.width()<=width,"house text outside screen");for(var r:s.renderables){var a=(AbstractWidget)r;
+     check(!(t.x()<a.x+a.width&&t.x()+t.width()>a.x&&t.y()<a.y+a.height&&t.y()+t.height()>a.y),"house help/header overlaps control");
+    }}
+   }
+   s.rebuild(width,height);check(s.renderables.size()==(height-24>=300?12:9),"house resize duplicated/lost controls");cases++;
+  }
+  System.out.println("House: "+cases+" compact/roomy sizes with help and resize passed");
+ }
  public static void main(String[] args)throws Exception{
-  rows();credits();watch();for(int i=0;i<25;i++){Cabinet c=new Cabinet();for(int resize=0;resize<10;resize++)c.recordCabinetOpening();}
+  rows();credits();house();watch();for(int i=0;i<25;i++){Cabinet c=new Cabinet();for(int resize=0;resize<10;resize++)c.recordCabinetOpening();}
   check(ChroniclerMemory.count==25&&Discoveries.rewards==1&&Marginalia.notes==1,"resize repeated cabinet count/reward");
  }
 }

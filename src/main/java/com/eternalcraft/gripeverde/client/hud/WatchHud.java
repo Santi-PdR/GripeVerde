@@ -86,9 +86,9 @@ public final class WatchHud {
         int ink = (Math.min(255, alpha + 20) << 24) | 0x241608;
         int soft = (Math.min(200, alpha) << 24) | 0x654025;
 
-        g.drawString(font, DiaryChrome.fitText(font, cachedLine1, slipW - 24), x + 7, y + 6, ink, false);
-        g.drawString(font, DiaryChrome.fitText(font, cachedLine2, slipW - 14), x + 7, y + 17, soft, false);
-        g.drawString(font, DiaryChrome.fitText(font, cachedLine3, slipW - 14), x + 7, y + 28, soft, false);
+        g.drawString(font, DiaryChrome.fitCached(font, cachedLine1, slipW - 24), x + 7, y + 6, ink, false);
+        g.drawString(font, DiaryChrome.fitCached(font, cachedLine2, slipW - 14), x + 7, y + 17, soft, false);
+        g.drawString(font, DiaryChrome.fitCached(font, cachedLine3, slipW - 14), x + 7, y + 28, soft, false);
 
         // El lacre: un cuadradito rojo que late una vez por minuto, sin destellos.
         // v0.296.0: con movimiento reducido el lacre se queda quieto.

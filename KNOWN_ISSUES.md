@@ -19,8 +19,10 @@ Estado comprobado en la rama `arena/48be547c-gripeverde`:
   retira versiones anteriores hasta verificar copia temporal y destino; exige
   coherencia de nombre, mods.toml y manifiesto. Sin bump/publicación.
   Primera pasada `04aa894` aprobada por CI 46178261490, incluida nueva suite
-  Java y build Forge. Seguimiento (avisos/defunción/instalador) pendiente de su
-  ejecución final. Local: 144 tests, 30 skips sin JDK, mirrors 8/8, lint 73,
+  Java y build Forge. Seguimiento `408761e` (avisos/defunción/instalador) aprobado por CI
+  46178597880. Última ampliación: La casa no superpone toggles/Esquina/ayuda
+  en altura compacta; suite con clase completa en 66 tamaños. Pendiente CI
+  de esta ampliación. Local: 144 tests, 30 skips sin JDK, mirrors 8/8, lint 73,
   release gate 7, instalador de release 7. Dobles/guardas, no Minecraft nativo
   ni PowerShell ejecutado. Alcance y checklist: `docs/CANDIDATA_PUBLICA.md`.
 

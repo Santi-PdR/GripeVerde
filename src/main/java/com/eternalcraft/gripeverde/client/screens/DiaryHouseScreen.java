@@ -48,6 +48,8 @@ public class DiaryHouseScreen extends Screen {
     private int titleY;
     private int gridTop;
     private int toggleW;
+    private boolean compactHeader;
+    private boolean showHelpStrip;
 
     private final List<AbstractWidget> widgetsWithHelp = new ArrayList<>();
     private final List<String> helps = new ArrayList<>();
@@ -77,13 +79,17 @@ public class DiaryHouseScreen extends Screen {
         this.panelH = Math.min(PANEL_MAX_H, this.height - 24);
         this.panelX = (this.width - this.panelW) / 2;
         this.panelY = (this.height - this.panelH) / 2;
-        this.titleY = this.panelY + 14;
-        this.gridTop = this.titleY + 46;
-        // v0.316.0: con la ventana baja los renglones se aprietan para que el
-        // pestillo de la esquina no aterrice sobre los botones del pie.
-        int backTop = this.panelY + this.panelH - 34;
-        this.rowStep = Math.max(18, Math.min(ROW_H,
-            (backTop - 4 - this.gridTop) / 5));
+        this.compactHeader = this.panelH < 200;
+        this.showHelpStrip = this.panelH >= 200;
+        this.titleY = this.panelY + (this.compactHeader ? 8 : 14);
+        this.gridTop = this.titleY + (this.compactHeader ? 30 : 46);
+        // Reserve footer, optional help strip and corner control before sizing
+        // the three toggle rows. Reducing the step alone made 22px hitboxes overlap.
+        int backTop = this.panelY + this.panelH - 32;
+        int cornerLimit = (this.showHelpStrip ? this.panelY + this.panelH - 46 : backTop)
+            - 6 - TOGGLE_H;
+        this.rowStep = Math.max(14, Math.min(ROW_H,
+            (cornerLimit - 4 - this.gridTop) / 3));
         this.toggleW = (this.panelW - 32 - COL_GAP) / 2;
 
         int col1 = this.panelX + 16;
@@ -140,7 +146,7 @@ public class DiaryHouseScreen extends Screen {
         }
 
         // v0.316.0: y si aun asi no cabe, el pestillo se pega al pie.
-        final int cornerY = Math.min(cursor, this.panelY + this.panelH - 34 - 28);
+        final int cornerY = Math.min(cursor, cornerLimit);
         DiaryButton corner = new DiaryButton(
             this.panelX + 16, cornerY, this.panelW - 32, TOGGLE_H,
             cornerLabel(),
@@ -224,7 +230,7 @@ public class DiaryHouseScreen extends Screen {
     private void addToggle(int x, int y, net.minecraftforge.common.ForgeConfigSpec.BooleanValue value,
                            String es, String english, String helpLine) {
         DiaryToggle toggle = new DiaryToggle(
-            x, y, this.toggleW, TOGGLE_H,
+            x, y, this.toggleW, Math.min(TOGGLE_H, this.rowStep - 2),
             value::get,
             v -> setBool(value, v),
             label(es, english),
@@ -240,16 +246,16 @@ public class DiaryHouseScreen extends Screen {
         PaperTexture.drawTornSheet(g, this.panelX, this.panelY, this.panelW, this.panelH,
             PaperTexture.PaperKind.OFFICIAL);
 
-        String title = en() ? "The house" : "La casa";
+        String title = DiaryChrome.fitCached(this.font, en() ? "The house" : "La casa", this.panelW - 32);
         int titleW = DiaryChrome.widthCached(this.font, title);
         g.drawString(this.font, title, this.width / 2 - titleW / 2, this.titleY,
             DiaryChrome.INK_TITLE, false);
-        String sub = en() ? "- what the house keeps on -" : "- lo que la casa tiene puesto -";
+        String sub = DiaryChrome.fitCached(this.font, en() ? "- what the house keeps on -" : "- lo que la casa tiene puesto -", this.panelW - 32);
         int subW = DiaryChrome.widthCached(this.font, sub);
-        g.drawString(this.font, sub, this.width / 2 - subW / 2, this.titleY + 14,
+        g.drawString(this.font, sub, this.width / 2 - subW / 2, this.titleY + (this.compactHeader ? 12 : 14),
             DiaryChrome.INK_SUBTITLE, false);
         DiaryChrome.drawInkDividerBetween(g, this.panelX + 18, this.panelX + this.panelW - 18,
-            this.titleY + 40);
+            this.gridTop - 6);
 
         super.render(g, mouseX, mouseY, partialTick);
 
@@ -265,6 +271,7 @@ public class DiaryHouseScreen extends Screen {
         // v0.316.0: la franja sobre los botones es una sola. Con el raton en
         // un pestillo la ocupa la explicacion; si no, el folio y el registro.
         // Antes el folio caia justo encima del boton Volver.
+        if (!this.showHelpStrip) return;
         int stripY = this.panelY + this.panelH - 46;
         if (helpLine != null) {
             String fitted = DiaryChrome.fitText(this.font, helpLine, Math.max(60, this.panelW - 40));
@@ -273,10 +280,13 @@ public class DiaryHouseScreen extends Screen {
                 DiaryChrome.INK_SUBTITLE, false);
         } else {
             String folio = en() ? "sheet XIX  ·  Esc back" : "hoja XIX  ·  Esc vuelve";
+            String registry = "REG. XIX";
+            int regW = DiaryChrome.widthCached(this.font, registry);
+            folio = DiaryChrome.fitCached(this.font, folio, Math.max(0, this.panelW - 32 - regW));
             int folioW = DiaryChrome.widthCached(this.font, folio);
             g.drawString(this.font, folio, this.panelX + this.panelW - 12 - folioW, stripY,
                 DiaryChrome.INK_SUBTITLE, false);
-            g.drawString(this.font, "REG. XIX", this.panelX + 12, stripY,
+            g.drawString(this.font, registry, this.panelX + 12, stripY,
                 DiaryChrome.INK_SUBTITLE, false);
         }
     }

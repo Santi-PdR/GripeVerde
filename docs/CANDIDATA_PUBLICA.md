@@ -12,6 +12,10 @@ no solo por su nombre.
   indicador de desplazamiento. Cabecera y botones no se desplazan. El último
   renglón sigue accesible en ventanas bajas; el scroll se limita tras resize.
   Botonera ajustada al ancho y textos limitados al margen del papel.
+- **La casa:** cabecera compacta y tamaño real de hitboxes según espacio,
+  reservando primero esquina/pie. No superpone toggles de 22px al bajar el paso
+  a 18px; oculta solo la franja auxiliar cuando no cabe. Textos al ancho y
+  separación del registro/folio. Conserva callbacks de audio y configuración.
 - **Lista de mods:** eliminada la barrera de 160 entradas. Se siguen vistiendo
   filas al bajar en modpacks grandes. El recorte no invade la descripción ni
   el pie; si no puede adquirirse no se repinta sin él. `flush` y liberación
@@ -41,8 +45,8 @@ pausa, controles, idioma y audio, con sus suites de regresión.
 
 ## Evidencia automatizada
 
-- `tools/test_public_candidate.py`: clases completas de Créditos/Reloj, métodos
-  reales de filas de mods y contador. 36 tamaños con teclado/scroll/resize,
+- `tools/test_public_candidate.py`: clases completas de Créditos/La casa/Reloj, métodos
+  reales de filas de mods y contador. 36 tamaños de créditos y 66 de La casa, teclado/scroll/resize,
   entradas posteriores a 160, fallos de papel/flush/scissor, F1, cambios rápidos
   entre mundos con igual hash y separación de reloj/aviso.
 - `tools/test_death_resize.py`: captura inicial, 10 reconstrucciones, nueva
