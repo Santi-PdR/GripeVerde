@@ -25,7 +25,10 @@ public final class PaperButtons {
      * hasta que hay una seleccion, y un vestido siempre encendido mandaba la
      * accion igual. Con este mapa se copia el estado en cada cuadro.
      */
-    private static final java.util.Map<DiaryButton, Button> ORIGINALS = new java.util.WeakHashMap<>();
+    // Both sides must be weak here: a native action can capture its Screen,
+    // whose child list owns the replacement. A strong value would therefore
+    // keep even a weak key (and the entire abandoned screen) reachable.
+    private static final java.util.Map<DiaryButton, java.lang.ref.WeakReference<Button>> ORIGINALS = new java.util.WeakHashMap<>();
 
     private PaperButtons() {
     }
@@ -33,9 +36,12 @@ public final class PaperButtons {
     /** v0.253.0: copia enabled/disabled del original a cada boton vestido. */
     public static void syncStates() {
         try {
-            ORIGINALS.forEach((dressed, origin) -> {
+            ORIGINALS.forEach((dressed, reference) -> {
                 try {
+                    Button origin = reference.get();
+                    if (origin == null) return;
                     dressed.active = origin.active;
+                    if (!dressed.getMessage().equals(origin.getMessage())) dressed.setMessage(origin.getMessage());
                 } catch (Throwable ignored) {
                 }
             });
@@ -74,7 +80,7 @@ public final class PaperButtons {
                 if (register(screen, dressedButton)) {
                     origin.visible = false;
                     dressedButton.active = origin.active;
-                    ORIGINALS.put(dressedButton, origin);
+                    ORIGINALS.put(dressedButton, new java.lang.ref.WeakReference<>(origin));
                     dressed.add(dressedButton);
                 }
             } catch (Throwable ignored) {
@@ -109,7 +115,7 @@ public final class PaperButtons {
                 if (register(screen, dressedButton)) {
                     origin.visible = false;
                     dressedButton.active = origin.active;
-                    ORIGINALS.put(dressedButton, origin);
+                    ORIGINALS.put(dressedButton, new java.lang.ref.WeakReference<>(origin));
                     dressed.add(dressedButton);
                 }
             } catch (Throwable ignored) {
@@ -145,29 +151,38 @@ public final class PaperButtons {
 
     /** Alta del widget sin pasar por Screen#addRenderableWidget (protegido). */
     public static boolean register(Screen screen, AbstractWidget widget) {
-        boolean ok = false;
+        if (screen == null || widget == null) return false;
+        List<Object> renderables = listField(screen, net.minecraft.client.gui.components.Renderable.class);
+        List<Object> narratables = listField(screen, net.minecraft.client.gui.narration.NarratableEntry.class);
+        if (renderables == null || narratables == null) return false;
+        @SuppressWarnings("unchecked")
+        List<Object> children = (List<Object>) (List<?>) screen.children();
+        if (children == null) return false;
+        // Registration is one transaction. Never hide the native control if
+        // only the drawing list accepted its replacement (dead mouse/keyboard).
+        boolean rendered = false, listening = false, narrated = false;
         try {
-            List<Object> renderables = listField(screen, net.minecraft.client.gui.components.Renderable.class);
-            if (renderables != null) {
-                renderables.add(widget);
-                ok = true;
-            }
-        } catch (Throwable ignored) {
-        }
-        if (!ok) return false;
-        try {
-            @SuppressWarnings("unchecked")
-            List<Object> children = (List<Object>) (List<?>) screen.children();
+            renderables.add(widget);
+            rendered = true;
             children.add(widget);
-        } catch (Throwable ignored) {
+            listening = true;
+            narratables.add(widget);
+            narrated = true;
+            return true;
+        } catch (RuntimeException ignored) {
+            if (narrated) removeIdentity(narratables, widget);
+            if (listening) removeIdentity(children, widget);
+            if (rendered) removeIdentity(renderables, widget);
+            return false;
         }
+    }
+
+    private static void removeIdentity(List<Object> list, Object widget) {
         try {
-            List<Object> narratables = listField(screen,
-                net.minecraft.client.gui.narration.NarratableEntry.class);
-            if (narratables != null) narratables.add(widget);
-        } catch (Throwable ignored) {
-        }
-        return true;
+            for (int i = list.size() - 1; i >= 0; i--) {
+                if (list.get(i) == widget) list.remove(i);
+            }
+        } catch (RuntimeException ignored) { }
     }
 
     private static List<Object> listField(Object owner, Class<?> elementType) {

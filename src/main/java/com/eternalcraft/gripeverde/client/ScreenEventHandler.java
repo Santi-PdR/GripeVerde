@@ -177,6 +177,12 @@ public class ScreenEventHandler {
         } catch (Throwable ignored) {}
     }
 
+    /** Synchronize delayed native buttons and changing labels before drawing. */
+    @SubscribeEvent
+    public static void onScreenRenderPre(ScreenEvent.Render.Pre event) {
+        com.eternalcraft.gripeverde.client.render.PaperButtons.syncStates();
+    }
+
     @SubscribeEvent
     public static void onScreenRenderPost(ScreenEvent.Render.Post event) {
         Minecraft mc = Minecraft.getInstance();
@@ -196,10 +202,6 @@ public class ScreenEventHandler {
                         event.getGuiGraphics(), 0, 0, w, h, 0x66E8DCB4, w * 31 + h * 17);
                 }
             }
-        } catch (Throwable ignored) {}
-        // v0.253.0: los botones vestidos copian el estado del original.
-        try {
-            com.eternalcraft.gripeverde.client.render.PaperButtons.syncStates();
         } catch (Throwable ignored) {}
         if (mc != null && mc.level != null) return;
         try {

@@ -53,6 +53,8 @@ jobs:
         run: python3 tools/lint_java.py
       - name: Test confirmation decision safety and lifecycle
         run: python3 tools/test_confirm_screen.py --require-java
+      - name: Test paper button registration, state, dynamic labels and weak ownership
+        run: python3 tools/test_paper_buttons.py --require-java
       - name: Test chronicle layout, modal index, search, scroll and parent return
         run: python3 tools/test_chronicle_safety.py --require-java
       - name: Test death cause preservation across GUI resize
