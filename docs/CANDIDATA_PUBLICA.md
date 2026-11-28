@@ -59,8 +59,16 @@ pausa, controles, idioma y audio, con sus suites de regresión.
 
 Validación local actual: **144 tests, 30 omitidos por falta de JDK**; mirrors
 8/8, lint 73 archivos, release gate 7 e instalador de release 7. La ejecución
-Java y compilación real de la revisión final se registran en los addenda de
-`CONTEXTO.md`, `KNOWN_ISSUES.md` y `docs/CONTEXTO_MODMENU.md` al terminar CI.
+Java y compilación Forge real final de `bb344ae` fueron aprobadas por
+[CI 46178980558](https://github.com/Santi-PdR/GripeVerde/actions/runs/46178980558).
+Artefacto **GripeVerde-jar**, ID **15277130199**, ZIP **10716925 bytes**.
+La ampliación de La casa detectó primero un doble de slider con firma errónea,
+corregido antes de esta CI aprobada. Persisten avisos de APIs deprecadas/Gradle
+ya existentes, no fallos de compilación. La descarga dentro de este entorno
+redirige a un host de artefactos bloqueado (EOF): no se obtuvo SHA-256 del JAR
+ni se ofrece un hash inventado. Descarga por Actions/`gh run download` desde el
+equipo del usuario; verificar identidad/copia con `tools/install-artifact.ps1`.
+La release v0.401.0 continúa intacta (asset 778229607).
 
 ## Prueba manual obligatoria antes de distribuir
 

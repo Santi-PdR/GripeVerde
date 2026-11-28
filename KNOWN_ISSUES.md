@@ -21,8 +21,14 @@ Estado comprobado en la rama `arena/48be547c-gripeverde`:
   Primera pasada `04aa894` aprobada por CI 46178261490, incluida nueva suite
   Java y build Forge. Seguimiento `408761e` (avisos/defunción/instalador) aprobado por CI
   46178597880. Última ampliación: La casa no superpone toggles/Esquina/ayuda
-  en altura compacta; suite con clase completa en 66 tamaños. Pendiente CI
-  de esta ampliación. Local: 144 tests, 30 skips sin JDK, mirrors 8/8, lint 73,
+  en altura compacta; suite con clase completa en 66 tamaños. `eac5bba` detectó
+  un doble de slider con Consumer<Double> en vez del DoubleConsumer real;
+  corregido en `bb344ae`. CI final 46178980558 aprobó suites Java, regresiones
+  anteriores y build Forge. Artefacto `GripeVerde-jar` ID 15277130199, ZIP
+  10716925 bytes, para test-1. No se calculó SHA del JAR en este entorno:
+  descargar artefactos redirige a un host bloqueado (EOF); no confundir tamaño
+  del ZIP con tamaño del JAR. Release v0.401.0 reconsultada intacta (asset
+  778229607). No se ejecutó Minecraft/PowerShell. Falta smoke test del modpack. Local: 144 tests, 30 skips sin JDK, mirrors 8/8, lint 73,
   release gate 7, instalador de release 7. Dobles/guardas, no Minecraft nativo
   ni PowerShell ejecutado. Alcance y checklist: `docs/CANDIDATA_PUBLICA.md`.
 
