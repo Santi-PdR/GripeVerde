@@ -118,7 +118,7 @@ public class DiaryToggle extends AbstractWidget {public DiaryToggle(int x,int y,
 ''',
  P+'client/widgets/DiarySlider.java': '''package com.eternalcraft.gripeverde.client.widgets;
 import java.util.function.*;import net.minecraft.client.gui.components.AbstractWidget;
-public class DiarySlider extends AbstractWidget {public DiarySlider(int x,int y,int w,int h,double value,Function<Double,String> label,Consumer<Double> change,boolean live,Runnable release){super(x,y,w,h);}}
+public class DiarySlider extends AbstractWidget {public DiarySlider(int x,int y,int w,int h,double value,DoubleFunction<String> label,DoubleConsumer change,boolean live,Runnable release){super(x,y,w,h);}}
 ''',
  P+'client/widgets/DiaryPointerSlider.java': '''package com.eternalcraft.gripeverde.client.widgets;public class DiaryPointerSlider {public static boolean releaseCaptured(Object s,double x,double y,int b){return false;}}''',
  P+'config/ClientConfig.java': CONFIG,
