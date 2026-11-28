@@ -17,27 +17,29 @@ SOURCE = (ROOT / f'src/main/java/{P}client/render/PaperButtons.java').read_text(
 STUBS = {
  'net/minecraft/network/chat/Component.java': 'package net.minecraft.network.chat;public record Component(String text){}',
  'net/minecraft/client/gui/components/Renderable.java': 'package net.minecraft.client.gui.components;public interface Renderable {}',
- 'net/minecraft/client/gui/components/events/GuiEventListener.java': 'package net.minecraft.client.gui.components.events;public interface GuiEventListener {}',
+ 'net/minecraft/client/gui/components/events/GuiEventListener.java': 'package net.minecraft.client.gui.components.events;public interface GuiEventListener {void setFocused(boolean focused);}',
  'net/minecraft/client/gui/narration/NarratableEntry.java': 'package net.minecraft.client.gui.narration;public interface NarratableEntry {}',
  'net/minecraft/client/gui/components/AbstractWidget.java': '''package net.minecraft.client.gui.components;
 import net.minecraft.network.chat.Component;public class AbstractWidget implements Renderable,net.minecraft.client.gui.components.events.GuiEventListener,net.minecraft.client.gui.narration.NarratableEntry {
- public int x=10,y=20,width=80,height=20;public boolean active=true,visible=true;public Component message=new Component("native");
+ public int x=10,y=20,width=80,height=20;public boolean active=true,visible=true,focused;public void setFocused(boolean b){focused=b;}public boolean isFocused(){return focused;}public Component message=new Component("native");
  public int getX(){return x;}public int getY(){return y;}public int getWidth(){return width;}public int getHeight(){return height;}public Component getMessage(){return message;}public void setMessage(Component c){message=c;}}
 ''',
- 'net/minecraft/client/gui/components/Button.java': '''package net.minecraft.client.gui.components;public class Button extends AbstractWidget {public int presses;public Runnable action=()->{};public void onPress(){presses++;action.run();}}''',
+ 'net/minecraft/client/gui/components/AbstractButton.java': 'package net.minecraft.client.gui.components;public class AbstractButton extends AbstractWidget {}',
+ 'net/minecraft/client/gui/components/Button.java': '''package net.minecraft.client.gui.components;public class Button extends AbstractButton {public int presses;public Runnable action=()->{};public void onPress(){presses++;action.run();}}''',
  P+'client/widgets/DiaryButton.java': '''package com.eternalcraft.gripeverde.client.widgets;
-import net.minecraft.network.chat.Component;import net.minecraft.client.gui.components.AbstractWidget;
-public class DiaryButton extends AbstractWidget {public enum Icon{NONE}public enum Variant{SECONDARY}public Runnable action;
+import net.minecraft.network.chat.Component;import net.minecraft.client.gui.components.AbstractButton;
+public class DiaryButton extends AbstractButton {public enum Icon{NONE}public enum Variant{SECONDARY}public Runnable action;
  public DiaryButton(int x,int y,int w,int h,Component c,Icon i,Variant v,Runnable r){this.x=x;this.y=y;this.width=w;this.height=h;message=c;action=r;}
  public void onPress(){action.run();}}
 ''',
  'net/minecraft/client/gui/screens/Screen.java': '''package net.minecraft.client.gui.screens;
 import java.util.*;import net.minecraft.client.gui.components.*;import net.minecraft.client.gui.components.events.GuiEventListener;import net.minecraft.client.gui.narration.NarratableEntry;
 public class Screen {
+ private GuiEventListener focused;public GuiEventListener getFocused(){return focused;}public void setFocused(GuiEventListener f){if(focused!=null)focused.setFocused(false);focused=f;if(f!=null)f.setFocused(true);}
  private List<Renderable> renderables=new ArrayList<>();private List<GuiEventListener> children=new ArrayList<>();private List<NarratableEntry> narratables=new ArrayList<>();
- public Screen(Button button,int immutable){renderables.add(button);children.add(button);narratables.add(button);
+ public Screen(Button button,int immutable){setFocused(button);renderables.add(button);children.add(button);narratables.add(button);
   if(immutable==1)children=Collections.unmodifiableList(children);if(immutable==2)narratables=Collections.unmodifiableList(narratables);if(immutable==3)renderables=Collections.unmodifiableList(renderables);if(immutable==4)narratables=null;}
- public List<GuiEventListener> children(){return children;}public int rendered(){return renderables.size();}public int narrated(){return narratables==null?0:narratables.size();}
+ public void addOther(AbstractWidget widget){renderables.add(widget);children.add(widget);narratables.add(widget);}public List<GuiEventListener> children(){return children;}public int rendered(){return renderables.size();}public int narrated(){return narratables==null?0:narratables.size();}
 }
 ''',
 }
@@ -56,12 +58,13 @@ public class PaperButtonsHarness {
   }
   Button original=new Button();Screen screen=new Screen(original,0);var list=PaperButtons.dressPlain(screen);
   check(list.size()==1&&!original.visible&&screen.rendered()==2&&screen.children().size()==2&&screen.narrated()==2,"complete replacement missing event/render/narration registration");
-  DiaryButton wrapped=list.get(0);check(wrapped.getX()==original.getX()&&wrapped.getWidth()==original.getWidth(),"replacement changed geometry");
+  DiaryButton wrapped=list.get(0);check(screen.getFocused()==wrapped&&wrapped.isFocused()&&!original.isFocused(),"keyboard focus left on invisible native button");check(wrapped.getX()==original.getX()&&wrapped.getWidth()==original.getWidth(),"replacement changed geometry");
   check(PaperButtons.dressAll(screen).isEmpty(),"repeat decoration created duplicates");
   original.active=false;wrapped.onPress();check(original.presses==0,"disabled origin action fired before sync");
   PaperButtons.syncStates();check(!wrapped.active,"inactive native state not mirrored");
   original.active=true;original.setMessage(new Component("updated translated action"));PaperButtons.syncStates();
   check(wrapped.active&&wrapped.getMessage().equals(original.getMessage()),"native label/state became stale");wrapped.onPress();check(original.presses==1,"replacement did not forward exactly one action");
+  AbstractWidget field=new AbstractWidget();screen.addOther(field);PaperButtons.hideNonButtons(screen);check(!field.visible&&!field.active&&wrapped.visible&&wrapped.active,"hiding non-buttons hid the paper action too");
   CustomButton custom=new CustomButton();Screen customScreen=new Screen(custom,0);check(PaperButtons.dressPlain(customScreen).isEmpty()&&custom.visible,"plain dressing replaced custom icon/state button");
   check(PaperButtons.register(null,wrapped)==false&&PaperButtons.register(screen,null)==false,"null registration accepted");
   var f=PaperButtons.class.getDeclaredField("ORIGINALS");f.setAccessible(true);Map<?,?> bindings=(Map<?,?>)f.get(null);

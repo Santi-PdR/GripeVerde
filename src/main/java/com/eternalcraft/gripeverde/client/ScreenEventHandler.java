@@ -33,7 +33,7 @@ public class ScreenEventHandler {
     private static final Logger LOG = LogManager.getLogger("GripeVerde/ScreenEventHandler");
 
     private static boolean redirecting = false;
-    private static boolean ctrlZeroLatch = false;
+    private static boolean ctrlZeroLatch = true;
     // v0.26.0: la vigilia "vuelve a sentarte" solo al regresar, no en la
     // primera apertura del arranque (ver onArriveTitle).
     private static boolean titleSeenOnce = false;
@@ -66,7 +66,10 @@ public class ScreenEventHandler {
         if (event.phase != TickEvent.Phase.END) return;
 
         Minecraft mc = Minecraft.getInstance();
-        if (mc == null) return;
+        if (mc == null) {
+            ctrlZeroLatch = true;
+            return;
+        }
         // Detener el audio del gabinete solo en el borde de entrada al mundo.
         // El cliente emite ticks durante toda la partida; repetir dos stop()
         // protegidos en cada tick no aporta nada una vez apagados los sonidos.
@@ -83,12 +86,11 @@ public class ScreenEventHandler {
         }
 
         // v0.23.0: el atajo de depuracion Ctrl+0 queda desactivado por defecto.
-        if (!debugShortcutEnabled()) {
-            ctrlZeroLatch = false;
-            return;
-        }
-        if (mc.level == null || mc.getWindow() == null) {
-            ctrlZeroLatch = false;
+        if (!debugShortcutEnabled() || mc.level == null || mc.getWindow() == null
+                || !mc.isWindowActive() || mc.getOverlay() != null || mc.screen != null) {
+            // This shortcut disconnects the world. Never fire while typing,
+            // in another window, or from a combo held across a blocked state.
+            ctrlZeroLatch = true;
             return;
         }
         long window = mc.getWindow().getWindow();

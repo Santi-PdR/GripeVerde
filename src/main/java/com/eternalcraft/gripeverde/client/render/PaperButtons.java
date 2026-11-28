@@ -33,7 +33,7 @@ public final class PaperButtons {
     private PaperButtons() {
     }
 
-    /** v0.253.0: copia enabled/disabled del original a cada boton vestido. */
+    /** Copy live native state and label before the replacements are rendered. */
     public static void syncStates() {
         try {
             ORIGINALS.forEach((dressed, reference) -> {
@@ -81,6 +81,7 @@ public final class PaperButtons {
                     origin.visible = false;
                     dressedButton.active = origin.active;
                     ORIGINALS.put(dressedButton, new java.lang.ref.WeakReference<>(origin));
+                    transferFocus(screen, origin, dressedButton);
                     dressed.add(dressedButton);
                 }
             } catch (Throwable ignored) {
@@ -116,12 +117,20 @@ public final class PaperButtons {
                     origin.visible = false;
                     dressedButton.active = origin.active;
                     ORIGINALS.put(dressedButton, new java.lang.ref.WeakReference<>(origin));
+                    transferFocus(screen, origin, dressedButton);
                     dressed.add(dressedButton);
                 }
             } catch (Throwable ignored) {
             }
         }
         return dressed;
+    }
+
+    private static void transferFocus(Screen screen, Button origin, DiaryButton replacement) {
+        if (screen.getFocused() != origin) return;
+        screen.setFocused(replacement);
+        origin.setFocused(false);
+        replacement.setFocused(true);
     }
 
     /** Oculta los widgets que no son botones (cajas de texto vanidas, etc.). */
@@ -140,7 +149,8 @@ public final class PaperButtons {
         List<AbstractWidget> out = new ArrayList<>();
         try {
             for (var child : screen.children()) {
-                if (child instanceof AbstractWidget widget && !(child instanceof Button)) {
+                if (child instanceof AbstractWidget widget
+                        && !(child instanceof net.minecraft.client.gui.components.AbstractButton)) {
                     out.add(widget);
                 }
             }

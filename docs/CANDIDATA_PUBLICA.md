@@ -43,21 +43,62 @@ no solo por su nombre.
 Se mantienen los arreglos anteriores de Mundos, Multijugador, packs, formularios,
 pausa, controles, idioma y audio, con sus suites de regresión.
 
+## Segunda ronda: navegación, defunción y controles compartidos
+
+- Diario y Versiones regresan a su padre, no saltan al título del juego. Guardan
+  scroll separado; redimensionar no vuelve a la última apertura ni repite el
+  salto/efectos de primera lectura. La lupa del ratón conserva y restaura el
+  punto de lectura igual que el atajo de teclado.
+- La barra del diario comparte geometría de dibujo/entrada; agarrar el tirador
+  no lo centra ni salta, solo el botón primario controla el gesto, y salir o
+  reconstruir la pantalla limpia la captura. Aritmética long evita overflow.
+- Índice modal: fuera se cierra consumiendo el clic; rueda/teclado no mueven el
+  diario ni editan una búsqueda tapada. El espacio sobre la primera fila no
+  selecciona un día por truncamiento de coordenadas negativas.
+- El pie reserva espacio para Versiones/Índice cuando van apilados; en estrecho
+  se omite el folio decorativo antes que solaparlo con la lupa. La consulta
+  recordada vive en el propio campo, no encima de su contador. Títulos al ancho,
+  caché sensible a fuente, cuerpo con flush/finally, recursos con try-with-resources.
+  El aviso «fin» solo se pinta si hay aire, no encima del último renglón.
+- El parte de defunción solo modifica la clase vanilla exacta. Con ventana
+  pequeña o botones que no dejan sitio, conserva/restaura los textos nativos.
+  La causa se identifica por el campo final de DeathScreen 1.20.1, sin adivinar
+  por longitud ni por los prefijos ingleses/españoles del puntaje. No borra
+  componentes pertenecientes a subclases de otros mods.
+- Los botones compartidos solo sustituyen al original si entran en las listas
+  de render, input y narración. Si falla una, se revierte el alta. Se sincronizan
+  estado y texto antes de dibujar y se transfiere el foco del original oculto.
+  El mapa global usa claves y valores débiles: el callback nativo no retiene
+  indirectamente la pantalla abandonada. Ocultar campos no oculta las acciones.
+- Ctrl+0 de depuración permanece desactivado por defecto. Aunque se habilite,
+  no se sondea en chat/menús, sin foco o con overlay, ni dispara la desconexión
+  por una combinación mantenida al regresar: hay que soltar y volver a pulsar.
+
 ## Evidencia automatizada
 
 - `tools/test_public_candidate.py`: clases completas de Créditos/La casa/Reloj, métodos
   reales de filas de mods y contador. 36 tamaños de créditos y 66 de La casa, teclado/scroll/resize,
   entradas posteriores a 160, fallos de papel/flush/scissor, F1, cambios rápidos
   entre mundos con igual hash y separación de reloj/aviso.
-- `tools/test_death_resize.py`: captura inicial, 10 reconstrucciones, nueva
-  muerte y causa vacía con los métodos reales de captura.
+- `tools/test_death_resize.py`: clase completa, 42 tamaños, 10 reconstrucciones
+  por caso compatible, puntaje localizado largo, retorno a vanilla al encoger,
+  subclase ajena, botonera sin sitio y causa vacía.
+- `tools/test_chronicle_safety.py`: métodos reales con 84 geometrías de
+  diario/versiones y 120 de scroll/grab/drag; resize, padre, posiciones por modo,
+  búsqueda, índice modal y cambio de fuente. Guardas estructurales del recorte;
+  no ejecuta el render completo del diario.
+- `tools/test_paper_buttons.py`: clase completa, fallo en las listas de input,
+  narración/render y lista ausente; rollback, foco, etiquetas/estado dinámicos,
+  acción nativa una vez, botón especializado intacto y propiedad débil.
+- `tools/test_debug_shortcut.py`: decisión real del tick con 7 estados bloqueados
+  y retorno con teclas mantenidas; arranque, flancos y fase START.
 - `tools/test_discoveries.py`: guardas F1/cola y uso de la posición reservada.
 - `tools/test_artifact_installer.py`: guardas estáticas del orden de copia,
   hash, reemplazo y retirada. No ejecuta PowerShell/Windows.
 - CI exige ejecutar las suites Java, además del build Forge y regresiones de
   persistencia/JSON existentes. Los dobles no sustituyen el cliente nativo.
 
-Validación local actual: **144 tests, 30 omitidos por falta de JDK**; mirrors
+Validación local actual: **153 tests, 33 omitidos por falta de JDK**; mirrors
 8/8, lint 73 archivos, release gate 7 e instalador de release 7. La ejecución
 Java y compilación Forge real final de `bb344ae` fueron aprobadas por
 [CI 46178980558](https://github.com/Santi-PdR/GripeVerde/actions/runs/46178980558).
@@ -69,6 +110,11 @@ redirige a un host de artefactos bloqueado (EOF): no se obtuvo SHA-256 del JAR
 ni se ofrece un hash inventado. Descarga por Actions/`gh run download` desde el
 equipo del usuario; verificar identidad/copia con `tools/install-artifact.ps1`.
 La release v0.401.0 continúa intacta (asset 778229607).
+
+La primera implementación de esta segunda ronda (`1313669`) aprobó
+[CI 46201353526](https://github.com/Santi-PdR/GripeVerde/actions/runs/46201353526).
+La ampliación final de controles/atajo queda pendiente de su ejecución CI antes
+de entregar otra candidata. Los artefactos anteriores no incluyen toda la ronda.
 
 ## Prueba manual obligatoria antes de distribuir
 
@@ -86,6 +132,10 @@ sin ejecutar Minecraft. Pendiente en `test-1` con el **modpack real**:
 - [ ] Packs: activar/quitar, arrastrar scrollbar, aceptar, recargar recursos.
 - [ ] F1/F3: ni reloj ni ficha sobre la interfaz oculta. Con minimapa y aviso
       simultáneos, reloj y ficha separados. Comprobar otras capas del modpack.
+- [ ] Diario/Versiones: volver al padre, resize conservando posición, barra sin
+      saltos, lupa ratón/teclado, índice sin clics ni scroll detrás.
+- [ ] Botón nativo con etiqueta cambiante y foco inicial: texto actualizado,
+      Tab/Enter/Espacio sobre el sustituto, sin acciones duplicadas.
 - [ ] Muerte/reaparición: causa correcta antes y después de redimensionar;
       botones habilitados en su momento; salir/confirmar conserva lógica nativa.
 - [ ] Audio: música/ambiente paran al entrar al mundo, volúmenes y silencio

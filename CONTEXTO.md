@@ -2,6 +2,30 @@
 
 ## Addendum operativo actual (2026-11-13)
 
+- **Cierre de navegación/controles (posterior a `dad3c03`):**
+  Diario/Versiones vuelven al padre real y conservan posiciones independientes;
+  resize conserva la lectura sin repetir efectos de apertura. Barra con agarre
+  sin salto, botones de arrastre correctos, clamp/overflow seguro y captura
+  limpia al salir/reiniciar. Índice modal: clic/rueda/teclas no actúan sobre el
+  fondo; la lupa por ratón conserva/restaura el punto de lectura. Pie separado
+  de controles apilados, textos/contadores sin duplicación, título y cabecera
+  ajustados, cachés por fuente y flush/finally del cuerpo. La marca de final no
+  se escribe encima del último renglón. Streams cerrados también ante error.
+  Defunción solo decora DeathScreen vanilla si cabe: restaura texto al encoger,
+  ignora subclases ajenas, identifica causa sin confundir puntajes traducidos
+  y respeta el primer control visible. Botones de papel con alta transaccional,
+  rollback si falla input/narración, estado/texto antes del render, valores
+  débiles para evitar retener pantallas y transferencia del foco de teclado.
+  Ocultar no-botones no oculta DiaryButton. Ctrl+0 de depuración sigue apagado
+  por defecto y no desconecta escribiendo, sin foco, con overlay ni al volver
+  con teclas mantenidas. `1313669`/CI 46201353526 aprobado para diario/defunción;
+  `236fdf4`/CI 46201667445 aprobado para alta/estado de botones; ampliación
+  foco/atajo pendiente de CI final. Suites nuevas: 84 tamaños
+  de diario/versiones + 120 geometrías de scrollbar, 42 tamaños de defunción,
+  registro/estado/foco de botones y guardas del atajo. Dobles, no Minecraft.
+  Local: 153 tests, 33 skips sin JDK; mirrors 8/8, lint 73, gate/installer 7+7.
+  Sin bump/publicación; falta validación nativa con el modpack del servidor.
+
 - **Auditoría de candidata pública (posterior a `dd89228`):**
   Créditos con cuerpo desplazable/recortado y pie fijo; filas de mods sin límite
   de 160 y recorte fail-closed/flush/finally; reloj/avisos respetan F1, texto al
