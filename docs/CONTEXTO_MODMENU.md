@@ -24,7 +24,12 @@ Actualizado: 2026-11-13
   installer 7 y diff limpio. Métodos Java, suites anteriores, regresiones
   Gradle y compilación real del mod aprobados en `cd47257` por
   [CI 46169596518](https://github.com/Santi-PdR/GripeVerde/actions/runs/46169596518).
-  Artefacto GripeVerde-jar ID `15273402008` para test-1. Se conserva la segunda
+  Seguimiento `fbc366c`: el favicon se dibujaba 5 px a la izquierda del clip,
+  perdiendo parte de la imagen, y la marca oficial quedaba fuera. Ambos pasan
+  al interior; la anchura completa tras recorte queda cubierta por la suite.
+  Ajuste de LAN al ancho real disponible. Todo aprobado por
+  [CI 46170286210](https://github.com/Santi-PdR/GripeVerde/actions/runs/46170286210).
+  Artefacto GripeVerde-jar ID `15273228588` para test-1. Se conserva la segunda
   línea de MOTD que cabe en una fila estándar; números de mundo y lacre del
   puesto oficial tampoco saltan al borde del viewport. Pendiente comprobación
   visual/input dentro de Minecraft. Release v0.401.0 reconsultada intacta:
