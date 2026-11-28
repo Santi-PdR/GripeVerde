@@ -236,7 +236,7 @@ public final class Discoveries {
         Minecraft mc = Minecraft.getInstance();
         if (mc == null || mc.font == null || mc.level == null) return;
         if (mc.screen != null) return;
-        if (mc.options != null && mc.options.renderDebug) return;
+        if (mc.options != null && (mc.options.renderDebug || mc.options.hideGui)) return;
         if (screenW < 220 || screenH < 160) return;
 
         long now = System.currentTimeMillis();

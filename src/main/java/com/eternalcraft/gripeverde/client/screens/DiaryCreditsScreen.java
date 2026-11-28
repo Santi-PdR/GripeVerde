@@ -21,6 +21,42 @@ public class DiaryCreditsScreen extends Screen {
 
     private final Screen lastScreen;
     private int panelX, panelY, panelW, panelH;
+    // Body only: header/footer never scroll or receive painted-over text.
+    private static final int REGISTRY_HEIGHT = 169;
+    private double registryScroll;
+
+    private int bodyTop() { return this.panelY + 68; }
+    private int bodyBottom() { return Math.max(bodyTop(), this.panelY + this.panelH - 60); }
+    private int maxRegistryScroll() { return Math.max(0, REGISTRY_HEIGHT - (bodyBottom() - bodyTop())); }
+    private void scrollRegistry(double delta) {
+        this.registryScroll = Math.max(0, Math.min(maxRegistryScroll(), this.registryScroll + delta));
+    }
+
+    @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double delta) {
+        if (mouseX >= panelX + 18 && mouseX < panelX + panelW - 18
+                && mouseY >= bodyTop() && mouseY < bodyBottom() && maxRegistryScroll() > 0) {
+            scrollRegistry(-delta * 22);
+            return true;
+        }
+        return super.mouseScrolled(mouseX, mouseY, delta);
+    }
+
+    @Override
+    public boolean keyPressed(int key, int scanCode, int modifiers) {
+        // Page Up / Page Down / Home / End; Tab and activation remain native.
+        if (maxRegistryScroll() > 0) {
+            int page = Math.max(11, bodyBottom() - bodyTop() - 11);
+            switch (key) {
+                case 266 -> { scrollRegistry(-page); return true; }
+                case 267 -> { scrollRegistry(page); return true; }
+                case 268 -> { scrollRegistry(-maxRegistryScroll()); return true; }
+                case 269 -> { scrollRegistry(maxRegistryScroll()); return true; }
+                default -> { }
+            }
+        }
+        return super.keyPressed(key, scanCode, modifiers);
+    }
 
     public DiaryCreditsScreen(Screen parent) {
         super(Component.translatable("gripeverde.options.credits.title"));
@@ -46,11 +82,12 @@ public class DiaryCreditsScreen extends Screen {
         this.panelX = (this.width - this.panelW) / 2;
         this.panelY = (this.height - this.panelH) / 2;
         this.clearWidgets();
+        scrollRegistry(0);
 
         // Ya no hay boton "Créditos" - esta pantalla ES los créditos
         // v0.296.0: la casa tiene su propia hoja con los interruptores.
-        int backW = 122;
-        int houseW = 122;
+        int backW = Math.min(122, Math.max(40, (this.panelW - 44) / 2));
+        int houseW = backW;
         int backH = 22;
         // v0.364.0: las dos fichas se apoyaban en el canto roto del pie y la
         // pareja quedaba corrida a la izquierda. Ahora suben y se centran sobre
@@ -94,7 +131,6 @@ public class DiaryCreditsScreen extends Screen {
     private int versionW = 0;
     private String noteText = "";
     private int noteW = 0;
-    private final java.util.HashMap<String, Integer> labelWidths = new java.util.HashMap<>();
 
     private void refreshTextCache() {
         String titleSrc = this.title.getString();
@@ -118,8 +154,8 @@ public class DiaryCreditsScreen extends Screen {
         this.headerFlavorW = this.font.width(this.headerFlavor);
         this.versionText = "v" + com.eternalcraft.gripeverde.GripeVerdeMod.VERSION;
         this.versionW = this.font.width(this.versionText);
-        this.noteText = en ? "Sealed under quarantine act 1897"
-            : "Sellado bajo acta de cuarentena 1897";
+        this.noteText = DiaryChrome.fitText(this.font, en ? "Sealed under quarantine act 1897"
+            : "Sellado bajo acta de cuarentena 1897", Math.max(0, this.panelW - 48));
         this.noteW = this.font.width(this.noteText);
     }
 
@@ -144,7 +180,26 @@ public class DiaryCreditsScreen extends Screen {
         int divY1 = titleY + 44;
         DiaryChrome.drawInkDividerBetween(g, panelX + 18, panelX + panelW - 18, divY1);
 
-        renderRegistryEntries(g, divY1 + 10);
+        if (bodyBottom() > bodyTop()) {
+            g.flush();
+            g.enableScissor(panelX + 18, bodyTop(), panelX + panelW - 18, bodyBottom());
+            try {
+                renderRegistryEntries(g, bodyTop() - (int) this.registryScroll);
+            } finally {
+                try {
+                    g.flush();
+                } finally {
+                    g.disableScissor();
+                }
+            }
+            if (maxRegistryScroll() > 0) {
+                int trackH = bodyBottom() - bodyTop();
+                int thumbH = Math.min(trackH, Math.max(8, trackH * trackH / REGISTRY_HEIGHT));
+                int thumbY = bodyTop() + (int) ((trackH - thumbH) * this.registryScroll / maxRegistryScroll());
+                g.fill(panelX + panelW - 20, thumbY, panelX + panelW - 18, thumbY + thumbH,
+                    DiaryTheme.withAlpha(DiaryTheme.BRONZE_DARK, 140));
+            }
+        }
 
         // v0.285.0: folio de la hoja, al pie y a la derecha.
         try {
@@ -181,7 +236,6 @@ public class DiaryCreditsScreen extends Screen {
 
     private void renderRegistryEntries(GuiGraphics g, int startY) {
         int left = panelX + 24;
-        int lineH = 11;
         int y = startY;
 
         // v0.21.25: nombres reales + descripcion que entra en el margen.
@@ -201,7 +255,7 @@ public class DiaryCreditsScreen extends Screen {
         String hour = isEnglish()
             ? "the outbreak was entered at 11:52"
             : "el brote se anoto a las 11:52";
-        hour = DiaryChrome.fitText(this.font, hour, Math.max(60, this.panelW - 32));
+        hour = DiaryChrome.fitText(this.font, hour, Math.max(0, this.panelW - 48));
         g.drawString(this.font, hour, left, y,
             DiaryTheme.withAlpha(DiaryTheme.REDCOAT_DARK, 150), false);
         y += 11;
@@ -214,7 +268,7 @@ public class DiaryCreditsScreen extends Screen {
 
         // v0.268.0: sobre que andamio se lee este cuaderno.
         String platform = "Minecraft 1.20.1  ·  Forge 47.4";
-        platform = DiaryChrome.fitText(this.font, platform, Math.max(60, this.panelW - 32));
+        platform = DiaryChrome.fitText(this.font, platform, Math.max(0, this.panelW - 48));
         int pw2 = DiaryChrome.widthCached(this.font, platform);
         g.drawString(this.font, platform, panelX + (panelW - pw2) / 2, y,
             DiaryTheme.withAlpha(DiaryTheme.SEPIA_MID, 90), false);
@@ -227,15 +281,14 @@ public class DiaryCreditsScreen extends Screen {
             String prog = isEnglish()
                 ? "files read: " + fichas + "  ·  drawer keepsakes: " + objetos
                 : "fichas leidas: " + fichas + "  ·  objetos del cajon: " + objetos;
-            prog = DiaryChrome.fitText(this.font, prog, Math.max(60, this.panelW - 32));
+            prog = DiaryChrome.fitText(this.font, prog, Math.max(0, this.panelW - 48));
             int progW = DiaryChrome.widthCached(this.font, prog);
-            if (y + 10 < this.panelY + this.panelH - 34) {
-                g.drawString(this.font, prog, panelX + (panelW - progW) / 2, y,
-                    DiaryTheme.withAlpha(DiaryTheme.SEPIA_MID, 120), false);
-                y += 10;
-            }
+            g.drawString(this.font, prog, panelX + (panelW - progW) / 2, y,
+                DiaryTheme.withAlpha(DiaryTheme.SEPIA_MID, 120), false);
         } catch (Throwable ignored) {
         }
+
+        y += 10;
 
         // Official note
         g.drawString(this.font, this.noteText, panelX + (panelW - this.noteW) / 2, y,
@@ -250,7 +303,7 @@ public class DiaryCreditsScreen extends Screen {
     private int drawSources(GuiGraphics g, int left, int y) {
         boolean en = isEnglish();
         int limit = Math.max(40, panelW - 48);
-        g.drawString(this.font, en ? "Sources of the notebook" : "Fuentes del cuaderno",
+        g.drawString(this.font, DiaryChrome.fitText(this.font, en ? "Sources of the notebook" : "Fuentes del cuaderno", limit),
             left, y, DiaryChrome.INK_TITLE, false);
         y += 12;
         String[] lines = en
@@ -273,14 +326,9 @@ public class DiaryCreditsScreen extends Screen {
     }
 
     private int drawSection(GuiGraphics g, int x, int y, String label, String value) {
-        g.drawString(this.font, label + ":", x, y, DiaryTheme.withAlpha(DiaryTheme.INK, 210), false);
-        // v0.202.0: el ancho de cada etiqueta no cambia; se mide la primera vez.
-        Integer labelW = this.labelWidths.get(label);
-        if (labelW == null) {
-            labelW = this.font.width(label + ":  ");
-            this.labelWidths.put(label, labelW);
-        }
-        g.drawString(this.font, value, x + labelW, y, DiaryTheme.INK_FADED, false);
+        // Fit label and value together: long translations cannot escape the sheet.
+        String line = DiaryChrome.fitText(this.font, label + ":  " + value, Math.max(0, panelW - 48));
+        g.drawString(this.font, line, x, y, DiaryTheme.INK_FADED, false);
         return y + 11;
     }
 

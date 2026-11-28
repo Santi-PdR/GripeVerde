@@ -47,7 +47,7 @@ public class Minecraft {
     public Language language = new Language();
     public static Minecraft getInstance() { reads++; return instance; }
     public Language getLanguageManager() { return language; }
-    public static class Options { public boolean renderDebug; }
+    public static class Options { public boolean renderDebug, hideGui; }
     public static class Language { public String selected = "en_us"; public String getSelected() { return selected; } }
 }''',
     'com/eternalcraft/gripeverde/client/screens/DiaryTitleScreen.java': '''package com.eternalcraft.gripeverde.client.screens;
@@ -204,6 +204,9 @@ public class DiscoveriesHarness {
                 mc.screen = new net.minecraft.client.gui.screens.Screen();
                 Discoveries.drawGameToast(new GuiGraphics(), 300, 200); mc.screen = null;
                 mc.options.renderDebug = true; Discoveries.drawGameToast(new GuiGraphics(), 300, 200); mc.options.renderDebug = false;
+                mc.options.hideGui = true;
+                GuiGraphics hidden = new GuiGraphics(); Discoveries.drawGameToast(hidden, 300, 200);
+                check(hidden.text.isEmpty(), "F1 did not hide game toast"); mc.options.hideGui = false;
                 Discoveries.drawGameToast(new GuiGraphics(), 219, 200);
                 Discoveries.drawGameToast(new GuiGraphics(), 300, 159);
                 check(field("gameName") == null && ((Deque<?>)field("gameQueue")).size() == 1, "hidden layout consumed queue");

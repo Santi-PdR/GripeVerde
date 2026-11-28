@@ -26,7 +26,7 @@ public final class WatchHud {
     private static final int MARGIN = 6;
 
     private static long worldSinceMs = 0L;
-    private static long lastWorldId = Long.MIN_VALUE;
+    private static java.lang.ref.WeakReference<Object> lastWorld = new java.lang.ref.WeakReference<>(null);
     private static String cachedLine1 = "";
     private static String cachedLine2 = "";
     private static String cachedLine3 = "";
@@ -40,15 +40,20 @@ public final class WatchHud {
         if (!enabled()) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc == null || mc.font == null) return;
-        if (mc.level == null || mc.player == null) return;
+        if (mc.level == null || mc.player == null) {
+            lastWorld.clear();
+            worldSinceMs = 0L;
+            cachedAtMs = -1L;
+            return;
+        }
         if (mc.screen != null) return;                 // en un menu no hay reloj
-        if (mc.options != null && mc.options.renderDebug) return; // F3 manda
+        if (mc.options != null && (mc.options.renderDebug || mc.options.hideGui)) return; // F3 manda
         if (screenW < 200 || screenH < 120) return;
 
         long now = System.currentTimeMillis();
-        long worldId = mc.level.hashCode();
-        if (worldId != lastWorldId || worldSinceMs <= 0L) {
-            lastWorldId = worldId;
+        if (lastWorld.get() != mc.level || worldSinceMs <= 0L) {
+            lastWorld = new java.lang.ref.WeakReference<>(mc.level);
+            cachedAtMs = -1L;
             worldSinceMs = now;
         }
         refresh(now, mc);
@@ -81,9 +86,9 @@ public final class WatchHud {
         int ink = (Math.min(255, alpha + 20) << 24) | 0x241608;
         int soft = (Math.min(200, alpha) << 24) | 0x654025;
 
-        g.drawString(font, cachedLine1, x + 7, y + 6, ink, false);
-        g.drawString(font, cachedLine2, x + 7, y + 17, soft, false);
-        g.drawString(font, cachedLine3, x + 7, y + 28, soft, false);
+        g.drawString(font, DiaryChrome.fitText(font, cachedLine1, slipW - 24), x + 7, y + 6, ink, false);
+        g.drawString(font, DiaryChrome.fitText(font, cachedLine2, slipW - 14), x + 7, y + 17, soft, false);
+        g.drawString(font, DiaryChrome.fitText(font, cachedLine3, slipW - 14), x + 7, y + 28, soft, false);
 
         // El lacre: un cuadradito rojo que late una vez por minuto, sin destellos.
         // v0.296.0: con movimiento reducido el lacre se queda quieto.
@@ -164,7 +169,7 @@ public final class WatchHud {
 
     /** Las tres lineas se rehacen dos veces por segundo, no en cada cuadro. */
     private static void refresh(long now, Minecraft mc) {
-        if (cachedAtMs > 0 && now - cachedAtMs < 500L) return;
+        if (cachedAtMs > 0 && now >= cachedAtMs && now - cachedAtMs < 500L) return;
         cachedAtMs = now;
         boolean en = com.eternalcraft.gripeverde.client.lore.Discoveries.isEnglish();
         java.util.Calendar cal = java.util.Calendar.getInstance();
@@ -186,7 +191,7 @@ public final class WatchHud {
         boolean storm = false;
         try {
             day = mc.level.getDayTime() / 24000L + 1L;
-            worldClock = mc.level.getDayTime() % 24000L;
+            worldClock = Math.floorMod(mc.level.getDayTime(), 24000L);
             rain = mc.level.isRaining();
             storm = mc.level.isThundering();
         } catch (Throwable ignored) {

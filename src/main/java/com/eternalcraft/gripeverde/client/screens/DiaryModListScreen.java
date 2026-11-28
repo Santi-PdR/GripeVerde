@@ -77,6 +77,7 @@ public class DiaryModListScreen extends ModListScreen {
     private net.minecraft.client.gui.components.EditBox searchBox;
 
     private void dressSearchBox() {
+        this.searchBox = null;
         boolean en = com.eternalcraft.gripeverde.client.lore.Discoveries.isEnglish();
         String hint = en ? "search a mod" : "buscar un mod";
         try {
@@ -180,75 +181,79 @@ public class DiaryModListScreen extends ModListScreen {
         } catch (Throwable ignored) {
         }
         net.minecraft.client.gui.Font font = net.minecraft.client.Minecraft.getInstance().font;
+        int clipRight = Math.min(left + width + 12, infoPanelLeft() - 6);
+        if (clipRight <= left - 12 || bottom <= top) return;
         boolean scissored = false;
         try {
-            g.enableScissor(left - 12, top - 2, left + width + 12, bottom + 2);
+            g.enableScissor(left - 12, top, clipRight, bottom);
             scissored = true;
         } catch (Throwable ignored) {
         }
-        for (int i = 0; i < count && i < 160; i++) {
-            // v0.391.0: la tira tapa el nombre blanco de Forge; si cae dos
-            // pixeles corrida, el blanco asoma por el borde. Se pregunta a la
-            // lista donde empieza la fila y, si no contesta, se sigue con la
-            // cuenta de siempre.
-            int measuredTop = com.eternalcraft.gripeverde.client.render.DiaryChrome
-                .rowTopOf(this.list, i);
-            int rowTop = measuredTop != Integer.MIN_VALUE
-                ? measuredTop
-                : top + 2 - scroll + i * this.itemHeight;
-            int rowBottom = rowTop + this.itemHeight - 2;
-            if (rowBottom < top || rowTop > bottom) continue;
-            Object entry;
-            try {
-                entry = this.list.children().get(i);
-            } catch (Throwable ignored) {
-                continue;
-            }
-            String[] info = modNameAndVersion(entry);
-            if (info == null) continue;
-            boolean chosen = entry == selected;
-            boolean hovered = mouseX >= left - 9 && mouseX <= left + width + 9
-                && mouseY >= Math.max(rowTop, top) && mouseY < Math.min(rowBottom, bottom);
+        // Never repaint without a viewport: the native rows remain usable.
+        if (!scissored) return;
+        try {
+            for (int i = 0; i < count; i++) {
+                // v0.391.0: la tira tapa el nombre blanco de Forge; si cae dos
+                // pixeles corrida, el blanco asoma por el borde. Se pregunta a la
+                // lista donde empieza la fila y, si no contesta, se sigue con la
+                // cuenta de siempre.
+                int measuredTop = com.eternalcraft.gripeverde.client.render.DiaryChrome
+                    .rowTopOf(this.list, i);
+                int rowTop = measuredTop != Integer.MIN_VALUE
+                    ? measuredTop
+                    : top + 2 - scroll + i * this.itemHeight;
+                int rowBottom = rowTop + this.itemHeight - 2;
+                if (rowBottom <= top) continue;
+                if (rowTop >= bottom) break;
+                Object entry;
+                try {
+                    entry = this.list.children().get(i);
+                } catch (Throwable ignored) {
+                    continue;
+                }
+                String[] info = modNameAndVersion(entry);
+                if (info == null) continue;
+                boolean chosen = entry == selected;
+                boolean hovered = mouseX >= left - 9 && mouseX <= left + width + 9
+                    && mouseY >= Math.max(rowTop, top) && mouseY < Math.min(rowBottom, bottom);
 
-            // v0.347.0: la tira de cada mod se salia cuatro pixeles por abajo y
-            // se encimaba con la del renglon siguiente, dejando bandas mas
-            // oscuras. Ahora ocupa exactamente su renglon, con un pixel de aire.
-            // v0.378.0: el rectangulo de la lista se metia encima de la ficha
-            // del mod. La tira se corta contra el canto de la hoja de la
-            // descripcion, nunca mas alla.
-            int slipLeft = left - 9;
-            int slipW = width + 18;
-            int hardRight = infoPanelLeft() - 6;
-            if (slipW < 40) slipW = 40;
-            if (slipLeft + slipW > hardRight) {
-                slipW = Math.max(40, hardRight - slipLeft);
-            }
-            PaperTexture.drawTornSlip(g, slipLeft, rowTop - 1,
-                slipW, this.itemHeight - 1, 0xE6D2A6, 0x422810, chosen ? 255 : 232);
-            if (chosen) {
-                g.fill(slipLeft, rowTop, slipLeft + 3, rowBottom, 0xFF8C2A1E);
-            }
-            if (hovered) {
-                g.fill(slipLeft, rowTop, slipLeft + slipW, rowBottom, 0x1CF3E7C8);
-            }
+                // v0.347.0: la tira de cada mod se salia cuatro pixeles por abajo y
+                // se encimaba con la del renglon siguiente, dejando bandas mas
+                // oscuras. Ahora ocupa exactamente su renglon, con un pixel de aire.
+                // v0.378.0: el rectangulo de la lista se metia encima de la ficha
+                // del mod. La tira se corta contra el canto de la hoja de la
+                // descripcion, nunca mas alla.
+                int slipLeft = left - 9;
+                int hardRight = infoPanelLeft() - 6;
+                int slipW = Math.min(width + 18, hardRight - slipLeft);
+                if (slipW <= 0) continue;
+                PaperTexture.drawTornSlip(g, slipLeft, rowTop - 1,
+                    slipW, this.itemHeight - 1, 0xE6D2A6, 0x422810, chosen ? 255 : 232);
+                if (chosen) {
+                    g.fill(slipLeft, rowTop, slipLeft + 3, rowBottom, 0xFF8C2A1E);
+                }
+                if (hovered) {
+                    g.fill(slipLeft, rowTop, slipLeft + slipW, rowBottom, 0x1CF3E7C8);
+                }
 
-            if (hovered) {
-                this.hoveredModDesc = modDescription(entry);
-                this.hoveredEntry = entry;
+                if (hovered) {
+                    this.hoveredModDesc = modDescription(entry);
+                    this.hoveredEntry = entry;
+                }
+                String name = ellipsizeTo(font, info[0], Math.max(0, Math.min(width - 24, slipW - 18)));
+                // v0.306.0: debajo del nombre, la version y el identificador del
+                // mod, que es lo que se busca cuando algo falla.
+                String id = modId(entry);
+                String versionSrc = id.isEmpty() ? info[1] : info[1] + "  \u00b7  " + id;
+                String version = ellipsizeTo(font, versionSrc, Math.max(0, Math.min(width - 24, slipW - 18)));
+                g.drawString(font, name, left + 3, rowTop + 2, 0xFF1A1108, false);
+                g.drawString(font, version, left + 3, rowTop + 2 + font.lineHeight, 0xFF6B5533, false);
             }
-            String name = ellipsizeTo(font, info[0], width - 24);
-            // v0.306.0: debajo del nombre, la version y el identificador del
-            // mod, que es lo que se busca cuando algo falla.
-            String id = modId(entry);
-            String versionSrc = id.isEmpty() ? info[1] : info[1] + "  \u00b7  " + id;
-            String version = ellipsizeTo(font, versionSrc, width - 24);
-            g.drawString(font, name, left + 3, rowTop + 2, 0xFF1A1108, false);
-            g.drawString(font, version, left + 3, rowTop + 2 + font.lineHeight, 0xFF6B5533, false);
-        }
-        if (scissored) {
+        } finally {
             try {
+                g.flush();
+            } finally {
                 g.disableScissor();
-            } catch (Throwable ignored) {
             }
         }
     }

@@ -96,6 +96,7 @@ public class DiaryOptionsScreen extends Screen {
 
     // v0.272.0: la hoja solo suena la primera vez que se abre, no al redimensionar.
     private boolean paperSoundDone = false;
+    private boolean cabinetCounted = false;
 
     @Override
     protected void init() {
@@ -144,17 +145,7 @@ public class DiaryOptionsScreen extends Screen {
             : TITLE_H + subtitleGap + this.font.lineHeight + titleGap;
         panelH = padTop + headerH + gridH + gapBeforeBack + backH + padBottom;
 
-        // v0.16.0: la bisagra cuenta las veces que el gabinete se abre.
-        try {
-            int opens = com.eternalcraft.gripeverde.client.lore.ChroniclerMemory.bump("cabinetOpens");
-            if (opens == 25) {
-                com.eternalcraft.gripeverde.client.lore.Discoveries.discover(
-                    com.eternalcraft.gripeverde.client.lore.Discoveries.HINGE);
-                com.eternalcraft.gripeverde.client.lore.Marginalia.queueOnce(
-                    com.eternalcraft.gripeverde.client.lore.Marginalia.N_HINGE);
-            }
-            // v0.21.26: sin sonido de madera al abrir el gabinete.
-        } catch (Throwable ignored) {}
+        recordCabinetOpening();
 
         panelX = (this.width - panelW) / 2;
         panelY = Math.max(this.height < 220 ? 4 : 8, (this.height - panelH) / 2);
@@ -221,6 +212,21 @@ public class DiaryOptionsScreen extends Screen {
             }
         } catch (Throwable ignored) {
         }
+    }
+
+    /** One physical opening, not Screen.init() calls during resize/return. */
+    private void recordCabinetOpening() {
+        if (this.cabinetCounted) return;
+        this.cabinetCounted = true;
+        try {
+            int opens = com.eternalcraft.gripeverde.client.lore.ChroniclerMemory.bump("cabinetOpens");
+            if (opens == 25) {
+                com.eternalcraft.gripeverde.client.lore.Discoveries.discover(
+                    com.eternalcraft.gripeverde.client.lore.Discoveries.HINGE);
+                com.eternalcraft.gripeverde.client.lore.Marginalia.queueOnce(
+                    com.eternalcraft.gripeverde.client.lore.Marginalia.N_HINGE);
+            }
+        } catch (Throwable ignored) {}
     }
 
     private int row(int i) {

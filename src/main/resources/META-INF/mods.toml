@@ -1,5 +1,5 @@
 modLoader="javafml"
-loaderVersion="[47,)"
+loaderVersion="[47,48)"
 license="All Rights Reserved"
 issueTrackerURL="https://github.com/Santi-PdR/GripeVerde/issues"
 
@@ -38,13 +38,13 @@ Etapa 1800x - Sobrevive a la plaga.
 [[dependencies.gripeverde]]
     modId="forge"
     mandatory=true
-    versionRange="[47,)"
+    versionRange="[47,48)"
     ordering="NONE"
     side="BOTH"
 
 [[dependencies.gripeverde]]
     modId="minecraft"
     mandatory=true
-    versionRange="[1.20.1,1.21)"
+    versionRange="[1.20.1,1.20.2)"
     ordering="NONE"
     side="BOTH"
