@@ -12,14 +12,19 @@ from test_language_screen import method
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = (ROOT / 'src/main/java/com/eternalcraft/gripeverde/client/screens/ChangelogScreen.java').read_text()
-HARNESS = r'''import java.util.*;
+HARNESS = r'''import java.util.*;import java.io.*;import java.nio.charset.StandardCharsets;
 public class ChronicleSafetyHarness {
  static final int PANEL_MX=56,PANEL_TOP=34,PANEL_BOT=54,PAD_X=18,PAD_Y=30,CLOSE_W=130,CLOSE_H=28,SCROLL_SPD=28,SEARCH_W=96,SEARCH_H=12,SEARCH_MAX=24,INDEX_LINE_H=14;
  static class Font{int scale;int splits;Font(int scale){this.scale=scale;}List<FormattedCharSequence> split(Component c,int w){splits++;return List.of(new FormattedCharSequence(c.getString()+scale));}}
  record FormattedCharSequence(String value){}
  record Component(String text){static Component literal(String s){return new Component(s);}static Component translatable(String s){return literal(s);}String getString(){return text;}}
  static class SlimButton{int x,y,w,h;Runnable action;SlimButton(int x,int y,int w,int h,Component c,Runnable r){this.x=x;this.y=y;this.w=w;this.h=h;action=r;}}
- static class Minecraft{Object screen;void setScreen(Object s){screen=s;}}
+ record ResourceLocation(String namespace,String path){}
+ static class Resources{boolean fail;int closed;
+  InputStream open(ResourceLocation location){return new InputStream(){byte[] data="first line\nsecond line\n".getBytes(StandardCharsets.UTF_8);int pos;
+   public int read()throws IOException{if(fail&&pos>=11)throw new IOException("broken resource read");return pos<data.length?data[pos++]:-1;}
+   public void close(){closed++;}};}}
+ static class Minecraft{Object screen;Resources resources=new Resources();Resources getResourceManager(){return resources;}void setScreen(Object s){screen=s;}}
  static class Screen{
   int width=480,height=360;Font font=new Font(1);Minecraft minecraft=new Minecraft();List<SlimButton> buttons=new ArrayList<>();
   void clearWidgets(){buttons.clear();}void addRenderableWidget(SlimButton b){buttons.add(b);}
@@ -41,6 +46,7 @@ public class ChronicleSafetyHarness {
   static int lastScrollY,lastVersionsScrollY;static String lastQuery="";int freshJumps,selected=-1;
   int[] diarySectionLabels=new int[]{1},indexRowSection={0,1,2,3,4};boolean[] indexRowIsMonth={false,false,false,false,false};
   ChangelogScreen(Screen parent,boolean diary){this.parent=parent;this.diaryMode=diary;}
+  static Row parseLine(String text){Row row=new Row();row.text=text;return row;}
   void loadAndParse(){for(int i=0;i<100;i++)rows.add(new Row());}
   void jumpToFreshVersion(){freshJumps++;}void buildDiarySections(){}int rowHeight(Row row,int w){return 10*font.scale;}
   boolean isEnglishSelected(){return false;}boolean hasShiftDown(){return false;}void scrollByWithSound(int d){scrollBy(d);}
@@ -55,6 +61,7 @@ public class ChronicleSafetyHarness {
  static void geometry(){int cases=0;
   for(boolean diary:new boolean[]{false,true})for(int w:new int[]{240,280,320,400,480,640,854})for(int h:new int[]{180,200,220,240,300,480}){
    var s=screen(w,h,diary);
+   if(diary&&s.panelW()>=172)check(s.buttons.size()==3,"narrow diary lost Versions/Index access");
    int bodyBottom=s.contentY()+s.contentH(),footTop=s.panelY()+s.panelH()-20;
    check(bodyBottom<=footTop-3,"body overlaps footer");
    for(var b:s.buttons){check(b.x>=0&&b.y>=0&&b.x+b.w<=w&&b.y+b.h<=h,"chronicle control outside screen");
@@ -95,11 +102,15 @@ public class ChronicleSafetyHarness {
  }
  static void fonts(){WrapCache cache=new WrapCache();Font a=new Font(1),b=new Font(2);var old=cache.of(a,"text",80);check(cache.of(a,"text",80)==old&&a.splits==1,"wrap cache missed");check(cache.of(b,"text",80)!=old&&b.splits==1,"wrap cache reused different font");
   var s=screen(480,360,false);int oldHeight=s.contentTotalH;s.font=b;s.recalcMaxScroll();check(s.contentTotalH==oldHeight*2,"height cache reused different font");}
- public static void main(String[] args){geometry();scroll();searchAndModal();fonts();}
+ static void resources(){var s=screen(480,360,false);s.rows.clear();s.minecraft.resources.fail=true;
+  check(!s.tryLoad("es_uy"),"broken document read succeeded");check(s.rows.isEmpty(),"partial localized rows polluted fallback");check(s.minecraft.resources.closed>0,"failed input leaked reader");
+  s.minecraft.resources.fail=false;check(s.tryLoad("en_us")&&s.rows.size()==2,"fallback did not commit exactly the complete document");
+ }
+ public static void main(String[] args){geometry();scroll();searchAndModal();fonts();resources();}
 }'''
 # Field used by the real recalc method.
 HARNESS = HARNESS.replace('int scrollY,maxScroll,', 'int contentTotalH,scrollY,maxScroll,')
-METHODS = ('protected void init(', 'private int panelMx(', 'private int panelX(', 'private int panelY(', 'private int panelW(',
+METHODS = ('private boolean tryLoad(', 'protected void init(', 'private int panelMx(', 'private int panelX(', 'private int panelY(', 'private int panelW(',
            'private boolean stackedFooter(', 'private int panelH(', 'private int contentX(', 'private int contentY(',
            'private int contentW(', 'private int contentH(', 'private void ensureRowHeights(', 'private int heightAt(',
            'private void recalcMaxScroll(', 'private void clampScroll(', 'private void setScrollTarget(',

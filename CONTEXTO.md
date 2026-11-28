@@ -10,7 +10,9 @@
   fondo; la lupa por ratón conserva/restaura el punto de lectura. Pie separado
   de controles apilados, textos/contadores sin duplicación, título y cabecera
   ajustados, cachés por fuente y flush/finally del cuerpo. La marca de final no
-  se escribe encima del último renglón. Streams cerrados también ante error.
+  se escribe encima del último renglón. Streams cerrados también ante error;
+  lectura atómica impide mezclar idioma parcial con fallback. Versiones/Índice
+  accesibles también en 240px de ancho con la botonera apilada.
   Defunción solo decora DeathScreen vanilla si cabe: restaura texto al encoger,
   ignora subclases ajenas, identifica causa sin confundir puntajes traducidos
   y respeta el primer control visible. Botones de papel con alta transaccional,
@@ -20,7 +22,8 @@
   por defecto y no desconecta escribiendo, sin foco, con overlay ni al volver
   con teclas mantenidas. `1313669`/CI 46201353526 aprobado para diario/defunción;
   `236fdf4`/CI 46201667445 aprobado para alta/estado de botones; ampliación
-  foco/atajo pendiente de CI final. Suites nuevas: 84 tamaños
+  foco/atajo `3a913e0` aprobada por CI 46201961771. Último seguimiento de
+  recursos/controles estrechos pendiente de su CI final. Suites nuevas: 84 tamaños
   de diario/versiones + 120 geometrías de scrollbar, 42 tamaños de defunción,
   registro/estado/foco de botones y guardas del atajo. Dobles, no Minecraft.
   Local: 153 tests, 33 skips sin JDK; mirrors 8/8, lint 73, gate/installer 7+7.

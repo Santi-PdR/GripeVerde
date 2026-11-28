@@ -59,6 +59,9 @@ pausa, controles, idioma y audio, con sus suites de regresión.
   se omite el folio decorativo antes que solaparlo con la lupa. La consulta
   recordada vive en el propio campo, no encima de su contador. Títulos al ancho,
   caché sensible a fuente, cuerpo con flush/finally, recursos con try-with-resources.
+  La lectura se confirma solo al terminar: un fallo a mitad de archivo no mezcla
+  fragmentos del idioma fallido con el fallback. Versiones/Índice siguen
+  accesibles en 240px de ancho mediante la fila apilada.
   El aviso «fin» solo se pinta si hay aire, no encima del último renglón.
 - El parte de defunción solo modifica la clase vanilla exacta. Con ventana
   pequeña o botones que no dejan sitio, conserva/restaura los textos nativos.
@@ -85,7 +88,8 @@ pausa, controles, idioma y audio, con sus suites de regresión.
   subclase ajena, botonera sin sitio y causa vacía.
 - `tools/test_chronicle_safety.py`: métodos reales con 84 geometrías de
   diario/versiones y 120 de scroll/grab/drag; resize, padre, posiciones por modo,
-  búsqueda, índice modal y cambio de fuente. Guardas estructurales del recorte;
+  búsqueda, índice modal, cambio de fuente y lectura de recursos truncada con
+  cierre/fallback sin datos parciales. Guardas estructurales del recorte;
   no ejecuta el render completo del diario.
 - `tools/test_paper_buttons.py`: clase completa, fallo en las listas de input,
   narración/render y lista ausente; rollback, foco, etiquetas/estado dinámicos,
@@ -113,8 +117,11 @@ La release v0.401.0 continúa intacta (asset 778229607).
 
 La primera implementación de esta segunda ronda (`1313669`) aprobó
 [CI 46201353526](https://github.com/Santi-PdR/GripeVerde/actions/runs/46201353526).
-La ampliación final de controles/atajo queda pendiente de su ejecución CI antes
-de entregar otra candidata. Los artefactos anteriores no incluyen toda la ronda.
+Controles/atajo (`3a913e0`) aprobados por
+[CI 46201961771](https://github.com/Santi-PdR/GripeVerde/actions/runs/46201961771).
+El último seguimiento de recursos/controles estrechos queda pendiente de CI
+antes de entregar otra candidata. Los artefactos anteriores no incluyen toda
+la ronda.
 
 ## Prueba manual obligatoria antes de distribuir
 

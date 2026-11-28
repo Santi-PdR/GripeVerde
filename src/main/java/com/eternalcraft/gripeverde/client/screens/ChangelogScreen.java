@@ -250,7 +250,7 @@ public class ChangelogScreen extends Screen {
         // v0.324.0: las dos fichas del pie se piden sitio antes de dibujarse.
         // Con la hoja angosta caian debajo del boton Volver; ahora, si no caben
         // al costado, suben un renglon en vez de perderse.
-        if (this.diaryMode && panelW() >= 200) {
+        if (this.diaryMode && panelW() >= 172) {
             boolean english = isEnglishSelected();
             int logW = 76;
             int idxW = 68;
@@ -290,18 +290,22 @@ public class ChangelogScreen extends Screen {
                     ? "diary/bitacora_en.md" : "diary/bitacora_es.md")
                 : "changelog/" + lang + ".md";
             ResourceLocation loc = new ResourceLocation("gripeverde", path);
+            List<Row> loadedRows = new ArrayList<>();
             try (InputStream in = this.minecraft.getResourceManager().open(loc);
                  BufferedReader br = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8))) {
-            String line;
-            while ((line = br.readLine()) != null) {
-                try {
-                    Row r = parseLine(line);
-                    if (r != null) rows.add(r);
-                } catch (Exception ignoredLine) {
-                    // Tolerante a lineas mal formateadas
+                String line;
+                while ((line = br.readLine()) != null) {
+                    try {
+                        Row row = parseLine(line);
+                        if (row != null) loadedRows.add(row);
+                    } catch (Exception ignoredLine) {
+                        // Individual malformed rows do not lose the document.
+                    }
                 }
             }
-            }
+            // Commit only after the stream closed successfully. A failed
+            // language/resource read must not pollute the fallback document.
+            this.rows.addAll(loadedRows);
             return true;
         } catch (Exception e) {
             return false;
@@ -485,7 +489,7 @@ public class ChangelogScreen extends Screen {
     private int panelY() { return this.height < 240 ? 18 : PANEL_TOP; }
     private int panelW() { return Math.max(120, this.width - panelMx() * 2); }
     private boolean stackedFooter() {
-        if (!this.diaryMode || panelW() < 200) return false;
+        if (!this.diaryMode || panelW() < 172) return false;
         int closeW = Math.max(84, Math.min(CLOSE_W, panelW() - 24));
         int closeX = panelX() + (panelW() - closeW) / 2;
         return panelX() + 10 + 76 + 6 + 68 + 8 >= closeX;
