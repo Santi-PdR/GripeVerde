@@ -21,7 +21,16 @@
   ambos métodos reales con texto diferido: 144 casos viewport/scroll, iconos,
   LAN y fallos de adquisición/datos. Dobles, no píxeles, input SO ni red/IO real.
   Local: 134 tests OK, 28 skips sin JDK; mirrors 8/8, lint 73, release gate 7,
-  installer 7 y diff limpio. Java/build pendientes de CI. Sin bump ni release.
+  installer 7 y diff limpio. Métodos Java, suites anteriores, regresiones
+  Gradle y compilación real del mod aprobados en `cd47257` por
+  [CI 46169596518](https://github.com/Santi-PdR/GripeVerde/actions/runs/46169596518).
+  Artefacto GripeVerde-jar ID `15273402008` para test-1. Se conserva la segunda
+  línea de MOTD que cabe en una fila estándar; números de mundo y lacre del
+  puesto oficial tampoco saltan al borde del viewport. Pendiente comprobación
+  visual/input dentro de Minecraft. Release v0.401.0 reconsultada intacta:
+  asset 778229607, 10855632 bytes, SHA-256
+  dd37d443b7307c1b3d0d09fc5befdaee6d1dd887bfca002d6e7bc3670ef0ee88.
+  Sin bump ni nueva publicación.
 
 - **Packs: pie separado y recorte de iconos, posterior a `4fb3041`:**
   Las listas y botones vanilla se recolocan antes de vestir los controles:
