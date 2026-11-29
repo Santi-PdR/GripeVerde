@@ -48,7 +48,7 @@ class CandidateDelivery(unittest.TestCase):
     def test_manual_opt_in_only_and_not_stable(self):
         job = WORKFLOW.split('  deliver-verified-candidate:', 1)[1]
         self.assertIn("github.event_name == 'workflow_dispatch' && inputs.deliver_verified_candidate == true && inputs.publish_release != true", job)
-        self.assertIn("github.event_name == 'push' && github.ref == 'refs/heads/arena/48be547c-gripeverde' && github.event.head_commit.message == '[deliver verified candidate 87f1d97]'", job)
+        self.assertIn("github.event_name == 'push' && github.ref == 'refs/heads/arena/48be547c-gripeverde' && startsWith(github.event.head_commit.message, '[deliver verified candidate 87f1d97]')", job)
         self.assertIn('--prerelease --latest=false', job)
         self.assertIn('gh release create candidate-87f1d97', job)
         self.assertNotIn('--clobber', job)
