@@ -81,7 +81,14 @@ public class LocalLibraryHarness {
  public static void main(String[] args)throws Exception{
   links();Path root=Path.of(args[0]);String mode=args[1];
   try(LocalMusicLibrary library=new LocalMusicLibrary(root)){
-   await(library);if(!mode.equals("legacy"))check(!library.snapshot().enabled(),"opt-in not default off");
+   await(library);if(!mode.equals("legacy")&&!mode.equals("invalidmode"))check(!library.snapshot().enabled(),"opt-in not default off");
+   if(mode.equals("invalidmode")||mode.equals("cleanup")){
+    check(library.snapshot().tracks().size()==1,"recoverable preference/cleanup error discarded valid library");
+    check(library.snapshot().status().equals(mode.equals("cleanup")?"cleanup_error":"storage_error"),"recoverable error not reported");
+    check(library.snapshot().mode()==(mode.equals("cleanup")?LocalMusicLibrary.Mode.MOD:LocalMusicLibrary.Mode.LOCAL),"legacy fallback not respected");
+    check(Files.readString(root.resolve("library.properties")).contains(mode.equals("cleanup")?"enabled=false":"mode=BROKEN"),"load rewrote damaged index");
+    check(Files.exists(library.trackPath(library.snapshot().tracks().get(0).id())),"recovery deleted valid song");return;
+   }
    if(mode.equals("corrupt")){check(library.snapshot().status().equals("storage_error"),"corrupt index not reported");return;}
    if(mode.equals("limits")){
     check(library.snapshot().tracks().size()==40,"valid full library did not load");
@@ -234,6 +241,18 @@ public class LocalPlaybackHarness {
    LocalMusicInstance.last.elapsed=2000;mc.engine.active.clear();LocalMenuMusic.tick(true,1);LocalMenuMusic.skip(1);
    check(LocalMenuMusic.playbackStatus().isEmpty(),"explicit skip retained stale playback error");
    LocalMenuMusic.play(snapshot.tracks().get(0).id());LocalMenuMusic.tick(true,1);check(mc.engine.active.size()==1,"explicit retry did not clear failures");
+   // A decoder failure can arrive before SoundManager retires its channel.
+   var broken=LocalMusicInstance.last;String brokenId=LocalMenuMusic.currentId();broken.elapsed=2000;
+   LocalMenuMusic.tick(true,1);
+   check(!mc.engine.active.contains(broken)&&mc.engine.active.size()==1&&!LocalMenuMusic.currentId().equals(brokenId),"active decoder failure blocked the queue");
+   // Library changes must retire a removed channel even while master/mod muted.
+   for(boolean masterMute:List.of(false,true)){
+    state.set(lib,snapshot);LocalMenuMusic.play(snapshot.tracks().get(0).id());LocalMenuMusic.tick(true,1);
+    check(mc.engine.active.size()==1,"mute regression fixture did not start");
+    state.set(lib,new LocalMusicLibrary.Snapshot(List.of(),true,false,"removed"));
+    mc.options.master=masterMute?0:1;LocalMenuMusic.tick(true,masterMute?1:0);
+    check(mc.engine.active.isEmpty(),"removed track survived muted library change");mc.options.master=1;
+   }
    LocalMenuMusic.stop();check(mc.engine.active.isEmpty()&&LocalMenuMusic.trackNumber()==0,"stop orphaned audio or reported a playing track");
   }
  }
@@ -308,7 +327,7 @@ class Executable(unittest.TestCase):
                 path.write_text(content)
                 paths.append(str(path))
             subprocess.run(['javac', '--release', '17', '-encoding', 'UTF-8', '-d', temp, *paths], check=True, timeout=60)
-            for case in ('normal', 'cancel', 'earlycancel', 'preparecancel', 'missing', 'corrupt', 'limits', 'cache', 'modes', 'legacy', 'progress'):
+            for case in ('normal', 'cancel', 'earlycancel', 'preparecancel', 'missing', 'corrupt', 'limits', 'cache', 'modes', 'legacy', 'progress', 'invalidmode', 'cleanup'):
                 with self.subTest(case=case):
                     root = work / ('music with spaces 100% ' + case)
                     (root / 'tools').mkdir(parents=True)
@@ -323,6 +342,16 @@ class Executable(unittest.TestCase):
                             entries.extend([f'{number}.id={track_id}', f'{number}.title=track {number}'])
                             (root / (track_id + '.ogg')).write_bytes(b'OggS' + bytes(100))
                         (root / 'library.properties').write_text('\n'.join(entries))
+                    if case in ('invalidmode', 'cleanup'):
+                        track_id = '00000000-0000-0000-0000-000000000001'
+                        (root / (track_id + '.ogg')).write_bytes(b'OggS' + bytes(100))
+                        (root / 'library.properties').write_text(
+                            'count=1\n0.id=' + track_id + '\n0.title=preserved\n' +
+                            ('enabled=true\nmode=BROKEN\n' if case == 'invalidmode' else 'enabled=false\n'))
+                        if case == 'cleanup':
+                            orphan = root / '00000000-0000-0000-0000-000000000099.ogg'
+                            orphan.mkdir()
+                            (orphan / 'do-not-remove').write_text('not a regular audio file')
                     if case == 'legacy':
                         (root / 'library.properties').write_text('count=0\nenabled=true\n')
                     if case == 'corrupt':

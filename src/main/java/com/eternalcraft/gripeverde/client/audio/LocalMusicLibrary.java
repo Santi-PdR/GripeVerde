@@ -157,8 +157,14 @@ public final class LocalMusicLibrary implements AutoCloseable {
                 if (Files.size(index) > 64 * 1024) throw new IOException("index too large");
                 try (InputStream input = Files.newInputStream(index)) { properties.load(input); }
             }
-            Mode mode = Mode.valueOf(properties.getProperty("mode",
-                Boolean.parseBoolean(properties.getProperty("enabled", "false")) ? "LOCAL" : "MOD"));
+            Mode mode = Boolean.parseBoolean(properties.getProperty("enabled", "false")) ? Mode.LOCAL : Mode.MOD;
+            String loadStatus = "ready";
+            try { mode = Mode.valueOf(properties.getProperty("mode", mode.name())); }
+            catch (IllegalArgumentException invalidMode) {
+                // A damaged/newer preference must not discard valid songs or
+                // turn them into orphans. Leave the index untouched until save.
+                loadStatus = "storage_error";
+            }
             int count = Integer.parseInt(properties.getProperty("count", "0"));
             if (count < 0 || count > MAX_TRACKS) throw new IOException("invalid count");
             List<Track> tracks = new ArrayList<>();
@@ -178,13 +184,14 @@ public final class LocalMusicLibrary implements AutoCloseable {
                     String name = file.getFileName().toString();
                     if (name.matches("[0-9a-f-]{36}\\.ogg")
                             && tracks.stream().noneMatch(track -> name.equals(track.id() + ".ogg"))) {
-                        Files.deleteIfExists(file);
+                        try { Files.deleteIfExists(file); }
+                        catch (IOException cleanupFailure) { loadStatus = "cleanup_error"; }
                     } else if (name.matches("import-[0-9]+") && Files.isDirectory(file, LinkOption.NOFOLLOW_LINKS)) {
                         cleanup(file);
                     }
                 }
             }
-            publish(tracks, mode, false, "ready");
+            publish(tracks, mode, false, loadStatus);
         } catch (Exception e) {
             // Never overwrite a damaged index implicitly. Explicit user actions can create a new one.
             publish(List.of(), Mode.MOD, false, "storage_error");

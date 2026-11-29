@@ -124,19 +124,21 @@ public final class LocalMenuMusic {
     public static void tick(boolean enabled, float volume) {
         Minecraft mc = Minecraft.getInstance();
         if (mc == null || mc.level != null || !enabled || paused) { stop(); return; }
+        List<Entry> tracks = playlist();
+        if (current != null && tracks.stream().noneMatch(track -> track.id().equals(currentId))) stop();
         if (volume <= 0 || mc.options.getSoundSourceVolume(SoundSource.MASTER) <= 0) {
             if (current != null) current.setDynamicVolume(0);
             return;
         }
-        List<Entry> tracks = playlist();
-        if (current != null && tracks.stream().noneMatch(track -> track.id().equals(currentId))) stop();
         if (current != null) {
             current.setDynamicVolume(volume);
             boolean active = mc.getSoundManager().isActive(current);
             observedActive |= active;
             if (active && !decodeFailed()) playbackStatus = "";
-            if (current.getElapsedMs() < 1500) return;
-            if (!current.isStopped() && active) return;
+            // Forge may retain an active channel while its asynchronous stream
+            // has already failed. Do not let that channel block the queue forever.
+            if (!decodeFailed() && current.getElapsedMs() < 1500) return;
+            if (!decodeFailed() && !current.isStopped() && active) return;
             // A decoder/device failure must not spin forever through broken files.
             if (decodeFailed() || !observedActive) {
                 failed.add(currentId);
