@@ -112,10 +112,12 @@ public final class LocalMusicLibrary implements AutoCloseable {
         worker.execute(() -> {
             try {
                 save(remaining, before.enabled());
-                publish(remaining, before.enabled(), false, "removed");
                 // Commit the index first; a failed unlink never corrupts the library.
-                Files.deleteIfExists(trackPath(id));
-            } catch (IOException e) { publish(snapshot.tracks(), snapshot.enabled(), false, "storage_error"); }
+                String result = "removed";
+                try { Files.deleteIfExists(trackPath(id)); }
+                catch (IOException e) { result = "cleanup_error"; }
+                publish(remaining, before.enabled(), false, result);
+            } catch (IOException e) { publish(before.tracks(), before.enabled(), false, "storage_error"); }
         });
     }
 
@@ -201,6 +203,9 @@ public final class LocalMusicLibrary implements AutoCloseable {
                     }
                 }
                 checkCancelled();
+                if (directorySize(staging) > MAX_WORK_BYTES || Files.size(log) > 256 * 1024) {
+                    throw new ImportFailure("too_large");
+                }
                 if (child.exitValue() != 0) throw new ImportFailure("import_failed");
             } finally { terminate(child); process = null; }
             Path audio = staging.resolve("audio.ogg");

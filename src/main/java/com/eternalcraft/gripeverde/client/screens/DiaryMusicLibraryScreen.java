@@ -170,6 +170,7 @@ public final class DiaryMusicLibraryScreen extends Screen {
             case "saving" -> text("Guardando…", "Saving…");
             case "importing" -> text("Descargando y convirtiendo…", "Downloading and converting…");
             case "imported" -> text("Añadida. Activa Local o elige una pista.", "Added. Enable Local or choose a track.");
+            case "cleanup_error" -> text("Quitada de la lista; cierra el juego para liberar el archivo.", "Removed from list; close the game to release the file.");
             case "removed" -> text("Audio eliminado.", "Audio removed.");
             case "invalid_link" -> text("Pega un enlace HTTPS válido, sin credenciales.", "Paste a valid HTTPS link without credentials.");
             case "spotify" -> text("Spotify no ofrece descarga directa. Usa otra fuente autorizada.", "Spotify does not offer direct downloads. Use another authorized source.");
