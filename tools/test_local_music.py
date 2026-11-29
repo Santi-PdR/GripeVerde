@@ -274,6 +274,8 @@ public class LocalPlaybackHarness {
    check(requested.get(null).equals(snapshot.tracks().get(2).id()),"previous before first playback did not select last");
    LocalMenuMusic.skip(1);check(requested.get(null).equals(snapshot.tracks().get(0).id()),"queued skip did not wrap to first");
    LocalMenuMusic.tick(true,0);check(mc.engine.plays==0,"zero mod gain attempted playback");
+   LocalMenuMusic.tick(true,Float.NaN);LocalMenuMusic.tick(true,Float.POSITIVE_INFINITY);
+   check(mc.engine.plays==0,"nonfinite mod gain attempted playback");
    mc.options.master=0;LocalMenuMusic.tick(true,1);check(mc.engine.plays==0,"zero master gain attempted playback");
    mc.options.master=1;LocalMenuMusic.tick(true,0.3f);var first=LocalMusicInstance.last;
    check(LocalMenuMusic.isPlaying()&&mc.engine.active.size()==1&&LocalMenuMusic.trackNumber()==1,"initial local playback");
@@ -378,6 +380,10 @@ class Wiring(unittest.TestCase):
             self.assertNotIn(forbidden, LIBRARY)
         self.assertIn('StandardCopyOption.ATOMIC_MOVE', LIBRARY)
         self.assertIn('child.descendants()', LIBRARY)
+        self.assertIn('catch (IOException unreadable) { loadStatus = "storage_error"; }', LIBRARY)
+        self.assertIn('Files.newInputStream(index, LinkOption.NOFOLLOW_LINKS)', LIBRARY)
+        self.assertIn('Files.newInputStream(titleFile, LinkOption.NOFOLLOW_LINKS)', LIBRARY)
+        self.assertIn('Files.newInputStream(file, LinkOption.NOFOLLOW_LINKS)', (ROOT / f'src/main/java/{P}LocalMusicInstance.java').read_text())
 
     def test_ci_and_menu_access(self):
         for path in ('.github/workflows/build.yml', 'tools/ci/build.yml'):

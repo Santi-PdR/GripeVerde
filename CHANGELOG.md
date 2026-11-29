@@ -1,3 +1,20 @@
+## En desarrollo — Tanda de 20 correcciones + 20 mejoras
+
+- [Registro completo numerado y evidencia](docs/TANDA_20_20.md).
+- Biblioteca: búsqueda sin tildes/mayúsculas, orden, favoritos, filtro, rename
+  transaccional, tooltips, resultados/rangos, ir a la canción y exportar títulos.
+- Audio: preferencias durables de aleatorio/repetición para Local/Mezcla,
+  reintento explícito, origen/título/tiempo y atajos que respetan los editores.
+- Herramientas: hoja Más paginada, consumo de audio cacheado y diagnósticos
+  sanitizados de proveedor. Sin cuentas ni enlaces guardados.
+- Seguridad/robustez: enlaces y archivos inválidos, manifiesto nativo,
+  DLLs no listadas, progreso sin newline, cierre con trabajo encolado,
+  ganancias no finitas y animación/scroll ante datos inválidos.
+- CI 46291038769 aprobada: Forge, Java, 80 tamaños GUI (biblioteca/herramientas/
+  rename), PowerShell y ejecutables nativos Windows extraídos del JAR.
+- Sin bump ni nueva release. Proveedores, escucha y revisión visual en el
+  modpack real siguen pendientes.
+
 ## En desarrollo — Recuperación de biblioteca y reproducción
 
 - Un error de decodificación asíncrono ya no bloquea la cola mientras Minecraft

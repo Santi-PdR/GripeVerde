@@ -8,7 +8,7 @@ no solo por su nombre.
 
 ## Candidata actual: motor musical incluido y botón opcional
 
-La build **7ce58a0** incluye dentro del JAR el motor musical para **Windows
+La build **21867e7** incluye dentro del JAR el motor musical para **Windows
 10/11 x64** (yt-dlp, FFmpeg/ffprobe y Deno). El jugador no instala herramientas
 aparte. Sustituye la implementación anterior `bc00339`, que sí las exigía.
 
@@ -17,19 +17,19 @@ Eternal**, sin duplicar callback/dibujo, sin fijar versión y sin dependencia en
 Gradle ni mods.toml. Sin el mod no aparece botón ni hueco extra. Darkest Hours
 no se incrusta: el runtime musical y la compatibilidad son cosas independientes.
 
-Código **7ce58a0fb70ec2e0f84159f3fb9cfe8adde3656f**:
-[CI 46289700041 aprobada](https://github.com/Santi-PdR/GripeVerde/actions/runs/46289700041),
+Código **21867e7f77530c0489d25c1bd0d7aefe2e1fc56b**:
+[CI 46291038769 aprobada](https://github.com/Santi-PdR/GripeVerde/actions/runs/46291038769),
 incluyendo Java/Forge, puente opcional, instalador en PowerShell 5.1/7 y prueba
 Windows de los ejecutables extraídos del JAR (sin herramientas en PATH),
 conversión a Vorbis y eval JS.
 
-- Artefacto: **GripeVerde-jar / 15321756319**, ZIP **157291618 bytes**.
-- JAR comprobado en Windows: **157410559 bytes**.
+- Artefacto: **GripeVerde-jar / 15322470685**, ZIP **157308524 bytes**.
+- JAR comprobado en Windows: **157428091 bytes**.
 - SHA-256 del **JAR**, calculado por la prueba nativa:
-  `337b37f2c522bdf7bf3f85acec98f8fab19ee42516ffc3c177ac3adc64483979`.
+  `cf5127c8c866f45c7423a7821b6a1f1acce24ea05e7f5791033f5ee005a822b6`.
 
 ```powershell
-gh run download 46289700041 --repo Santi-PdR/GripeVerde --name GripeVerde-jar --dir .\candidata-musica
+gh run download 46291038769 --repo Santi-PdR/GripeVerde --name GripeVerde-jar --dir .\candidata-musica
 ```
 
 Cerrar Minecraft antes de instalar. La release anterior no contiene estos cambios.
@@ -61,6 +61,11 @@ fuente de audio descargable por incluir estas herramientas.
 
 ## Fallos corregidos en esta revisión
 
+- **Tanda 20 + 20:** [lista numerada y evidencia](TANDA_20_20.md). Búsqueda, orden,
+  favoritos, títulos editables, aleatorio/repetición, navegación, reloj y origen,
+  estadísticas, exportación de títulos y diagnósticos seguros. Nuevas guardas de
+  archivos/enlaces, manifiestos, DLLs no verificadas, interrupción, ganancias y
+  animaciones. Hoja Más paginada y editor probados también en los 80 tamaños.
 - **Recuperación musical:** fallos del decoder retiran incluso canales todavía
   activos; quitar una pista también cierra su canal con volumen a cero. Un modo
   inválido recurre a enabled sin descartar canciones ni reescribir el índice al

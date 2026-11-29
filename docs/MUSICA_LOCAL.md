@@ -12,19 +12,19 @@ La nueva build incluye el motor dentro del JAR para **Windows 10/11 x64**; no
 necesita instalar yt-dlp, FFmpeg, ffprobe ni Deno, ni modificar PATH.
 No se cambia la versión 0.401.0 ni se publica una release automáticamente.
 
-Código **7ce58a0fb70ec2e0f84159f3fb9cfe8adde3656f**:
-[CI 46289700041 aprobada](https://github.com/Santi-PdR/GripeVerde/actions/runs/46289700041),
+Código **21867e7f77530c0489d25c1bd0d7aefe2e1fc56b**:
+[CI 46291038769 aprobada](https://github.com/Santi-PdR/GripeVerde/actions/runs/46291038769),
 incluyendo Java/Forge, puente opcional, instalador en PowerShell 5.1/7 y prueba
 Windows de los ejecutables extraídos del JAR (sin herramientas en PATH),
 conversión a Vorbis y eval JS.
 
-- Artefacto: **GripeVerde-jar / 15321756319**, ZIP **157291618 bytes**.
-- JAR comprobado en Windows: **157410559 bytes**.
+- Artefacto: **GripeVerde-jar / 15322470685**, ZIP **157308524 bytes**.
+- JAR comprobado en Windows: **157428091 bytes**.
 - SHA-256 del **JAR**, calculado por la prueba nativa:
-  `337b37f2c522bdf7bf3f85acec98f8fab19ee42516ffc3c177ac3adc64483979`.
+  `cf5127c8c866f45c7423a7821b6a1f1acce24ea05e7f5791033f5ee005a822b6`.
 
 ```powershell
-gh run download 46289700041 --repo Santi-PdR/GripeVerde --name GripeVerde-jar --dir .\candidata-musica
+gh run download 46291038769 --repo Santi-PdR/GripeVerde --name GripeVerde-jar --dir .\candidata-musica
 ```
 
 Cerrar Minecraft antes de instalar. La release anterior no contiene estos cambios.
@@ -47,13 +47,39 @@ Para instalar/verificar en `test-1`, ver [el instalador de candidata](INSTALAR_C
    prefijo `>` mientras se reproduce. Elegir una pista desde Mod activa Local;
    elegirla estando en Mezcla conserva Mezcla.
 6. `<` / `>` de la fila de transporte cambian de canción; los del pie cambian de página.
-   **Parar / Repetir** detienen la pista y la vuelven a reproducir **desde el principio**:
+   **Parar / Play** detienen la pista y la vuelven a reproducir **desde el principio**:
    no son una pausa con búsqueda temporal. Al terminar una canción pasa a la siguiente
-   en orden de importación y vuelve al inicio al terminar la lista.
+   en orden de importación y vuelve al inicio al terminar la lista, salvo que
+   actives aleatorio o repetir pista desde Más.
 7. **X** pide confirmación antes de eliminar una canción local. **Mod** usa solo
    la banda sonora original; **Local** usa solo las importadas; **Mezcla** combina
    ambas bibliotecas en una cola, sin superponer canciones. Si Local queda vacío
    permanece en silencio; Mezcla vacía vuelve a la biblioteca original.
+
+### Buscar, organizar y herramientas
+
+- **Buscar** filtra por título sin distinguir mayúsculas ni tildes. **X** junto
+  al buscador lo limpia; `Ctrl+F` lo enfoca y Escape primero limpia su texto.
+- **1.. / A-Z / N↓** alterna importación, título y recientes. Ordenar solo afecta
+  la vista: no altera la lista de reproducción guardada.
+- La estrella de cada fila guarda un favorito; la de la barra filtra favoritos.
+  El botón **…** de una fila abre el editor de nombre. Guardar modifica solo el
+  título local; Volver descarta el borrador. **X** de la fila sigue siendo borrar
+  con confirmación. Los títulos completos se pueden leer en su tooltip.
+- La cabecera distingue resultados/total y rango de página, así como origen,
+  reloj y título de lo que suena (se ajusta al ancho disponible).
+- **Más** abre una hoja paginada: aleatorio, repetir pista, ir a canción actual,
+  copiar títulos de la vista, reintentar reproducción, uso de audio y ayuda.
+  Aleatorio/repetir se guardan entre sesiones y afectan Local/Mezcla, no Mod.
+- **Espacio** reproduce/para y **Alt+izquierda/derecha** cambia de pista solo
+  fuera de los campos. Escribir no dispara el transporte.
+- La vista favorita o filtrada no limita la cola. «Ir a la pista actual» limpia
+  filtros para encontrarla. Copiar títulos no copia enlaces, rutas ni cuentas.
+- Los avisos reconocen algunos fallos de proveedor (429, privado/no disponible,
+  región y filtro de duración), sin mostrar logs privados. Los demás mantienen
+  el mensaje genérico. No se han probado proveedores reales en esta tanda.
+
+Detalle: [20 correcciones + 20 mejoras](TANDA_20_20.md).
 
 ### Progreso visible
 
@@ -72,7 +98,7 @@ campo del enlace ni las filas:
 
 El modo Mod conserva la lista original, shuffle y crossfade. En Mezcla se recorre
 una cola estable con cada canción una vez por ciclo: las cuatro del mod se
-reparten entre las locales. No se reproducen ambas fuentes simultáneamente ni se
+reparten entre las locales (con Aleatorio desactivado). No se reproducen ambas fuentes simultáneamente ni se
 busca audio externo al elegir un modo. La selección anterior `enabled=true` se
 migra a Local y `false` a Mod; el nuevo valor `mode` conserva Mezcla entre reinicios.
 
@@ -80,12 +106,12 @@ migra a Local y `false` a Mod; el nuevo valor `mode` conserva Mezcla entre reini
 
 - La rueda sobre la lista cambia de página; fuera de la lista no intercepta el
   desplazamiento. Los botones de página se desactivan al llegar a cada extremo.
-- Con el campo de enlace sin foco, **Page Up / Page Down** cambian de página y
+- Con los campos de enlace y búsqueda sin foco, **Page Up / Page Down** cambian de página y
   **Home / End** van al principio/final. No captura esas teclas mientras editas
-  el enlace ni las combinaciones con modificadores.
+  el enlace, la búsqueda ni las combinaciones con modificadores.
 - Los clics rápidos en anterior/siguiente se acumulan sobre la selección pendiente,
   sin esperar al próximo tick. Anterior antes de iniciar selecciona la última pista.
-- Parar antes de que arranque una pista conserva la selección pendiente. Repetir
+- Parar antes de que arranque una pista conserva la selección pendiente. Play
   permite reintentar también si todas las pistas habían fallado: no queda un
   bloqueo permanente ni un bucle automático infinito de reintentos.
 - Un error de reproducción no queda tapado por un aviso anterior de «añadida» o

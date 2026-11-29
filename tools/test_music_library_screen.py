@@ -79,7 +79,7 @@ public class MusicScreenHarness {
   for(int i=0;i<40;i++)tracks.add(new LocalMusicLibrary.Track("id"+i,"Very long audio title ".repeat(10)+i,i%2==0));
   int cases=0;
   for(int width:new int[]{180,200,240,280,320,360,480,854})for(int height:new int[]{160,170,180,190,200,220,240,280,360,480}){
-   LocalMenuMusic.error="";lib.state=new LocalMusicLibrary.Snapshot(tracks,true,false,"ready");DiaryMusicLibraryScreen screen=new DiaryMusicLibraryScreen(parent);screen.rebuild(width,height);
+   lib.random=false;lib.repeat=false;LocalMenuMusic.error="";lib.state=new LocalMusicLibrary.Snapshot(tracks,true,false,"ready");DiaryMusicLibraryScreen screen=new DiaryMusicLibraryScreen(parent);screen.rebuild(width,height);
    for(var render:screen.renderables){AbstractWidget a=(AbstractWidget)render;
     check(a.width>0&&a.height>0&&a.x>=0&&a.y>=0&&a.x+a.width<=width&&a.y+a.height<=height,"music control outside viewport "+width+"x"+height);
     for(var other:screen.renderables)if(other!=render){AbstractWidget b=(AbstractWidget)other;
@@ -150,6 +150,10 @@ public class MusicScreenHarness {
    lib.state=new LocalMusicLibrary.Snapshot(List.of(),false,false,"ready");screen.tick();check((int)field(screen,"page")==0,"empty list retained invalid page");
    check(!((DiaryButton)field(screen,"pagePrevious")).active&&!((DiaryButton)field(screen,"pageNext")).active,"empty library retained page actions");
    lib.state=new LocalMusicLibrary.Snapshot(tracks,true,false,"ready");screen.tick();
+   for(var widget:List.copyOf(screen.renderables))if(widget instanceof DiaryButton button&&button.y==sy+60&&button.message.getString().equals("☆"))button.action.run();
+   check(((List<?>)field(screen,"displayed")).size()==20,"favorite-only view ignored flags");
+   for(var widget:List.copyOf(screen.renderables))if(widget instanceof DiaryButton button&&button.y==sy+60&&button.message.getString().equals("★"))button.action.run();
+   check(((List<?>)field(screen,"displayed")).size()==40,"favorite filter did not restore all songs");
    DiaryTextField search=(DiaryTextField)field(screen,"search");
    screen.keyPressed(70,0,2);check(search.isFocused()&&!((DiaryTextField)field(screen,"link")).isFocused(),"Ctrl+F did not focus search");
    search.setValue("39");screen.tick();check(((List<?>)field(screen,"displayed")).size()==1,"search did not filter to one title");
@@ -170,6 +174,11 @@ public class MusicScreenHarness {
      for(var other:tools.renderables)if(other!=widget){var b=(AbstractWidget)other;check(!(a.x<b.x+b.width&&a.x+a.width>b.x&&a.y<b.y+b.height&&a.y+a.height>b.y),"tools overlap");}}
     invoke(tools,"changePage",1);
    }
+   @SuppressWarnings("unchecked") var actions=(List<DiaryMusicToolsScreen.Action>)field(tools,"actions");
+   actions.get(0).run().run();check(lib.shuffle(),"shuffle action did not update preference");
+   actions.get(1).run().run();check(lib.repeatOne(),"repeat action did not update preference");
+   actions.get(3).run().run();check(Minecraft.instance.keyboardHandler.clipboard.contains("Very long audio title")&&!Minecraft.instance.keyboardHandler.clipboard.contains("https://"),"copy action omitted titles or leaked links");
+   LocalMenuMusic.paused=true;LocalMenuMusic.error="playback_error";actions.get(4).run().run();check(!LocalMenuMusic.paused&&LocalMenuMusic.error.isEmpty(),"retry action did not recover");
    String[] renamed={null};var editor=new DiaryMusicToolsScreen(screen,Component.literal("Rename"),"old",value->renamed[0]=value);editor.rebuild(width,height);
    DiaryTextField titleField=(DiaryTextField)field(editor,"field");titleField.setValue("new draft");editor.rebuild(width,height);
    check(((DiaryTextField)field(editor,"field")).getValue().equals("new draft"),"rename resize lost draft");

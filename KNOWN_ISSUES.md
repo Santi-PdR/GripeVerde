@@ -9,6 +9,17 @@ que una seccion posterior lo mencione expresamente.
 
 Estado comprobado en la rama `arena/48be547c-gripeverde`:
 
+- **Tanda solicitada de 20 correcciones + 20 mejoras:** registro completo en
+  docs/TANDA_20_20.md. Búsqueda/orden, favoritos, rename transaccional, preferencias
+  de aleatorio/repetición en Local/Mezcla, cabecera origen/título/reloj, consumo
+  cacheado, exportar títulos, reintento, atajos y diagnósticos sanitizados. Hoja
+  Más paginada y editor mantienen geometría compacta. Guardas de filesystem,
+  manifiestos/DLLs, interrupción, progreso final, cancelación, ganancias y motion.
+  CI 46291038769 (21867e7) aprobó Forge/Java, 80 tamaños, PowerShell y runtime
+  Windows real. Helper fijado a artefacto 15322470685 / JAR 157428091 bytes,
+  SHA-256 cf5127c8c866f45c7423a7821b6a1f1acce24ea05e7f5791033f5ee005a822b6.
+  Audio/proveedores/píxeles en el modpack pendientes; release pública intacta.
+
 - **Auditoría de continuidad — estabilidad de biblioteca y cola:** corregidos
   canales todavía activos tras fallar el decoder y retirada de pistas eliminadas
   incluso con el volumen a cero. Índices con modo inválido conservan canciones

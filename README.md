@@ -56,6 +56,10 @@ powershell -ExecutionPolicy Bypass -File .\tools\install-latest.ps1
 
 El instalador consulta el último release y verifica el tamaño, el SHA-256 publicado por GitHub, el ID del mod y la versión declarada en `MANIFEST.MF` y `mods.toml` antes de instalar. Comprueba el archivo instalado y recién entonces retira los JAR anteriores de GripeVerde y la carpeta heredada de respaldos. No crea copias de respaldo. La ruta predeterminada es `D:\Minecraft\SKLauncher\sklauncher-data-v4\instances\test-1\mods`; si usás otra, ajustá `$mods` al principio del script.
 
+Detalle de la candidata en desarrollo: [20 correcciones y 20 mejoras](docs/TANDA_20_20.md),
+con búsqueda, favoritos, títulos editables, aleatorio/repetición y guardas nuevas.
+No están en la release pública anterior; usar el [instalador de candidata](docs/INSTALAR_CANDIDATA.md).
+
 ## Primeros pasos
 
 - **Portada**: arriba a la derecha están las lentes del Diario, el Parte y La casa, además de Mods y Ajustes.
