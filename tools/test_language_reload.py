@@ -17,6 +17,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SOURCE = (ROOT / 'src/main/java/com/eternalcraft/gripeverde/client/screens/DiaryLanguageScreen.java').read_text()
 PREFIX = 'com/eternalcraft/gripeverde/'
 STUBS = {
+    'net/minecraft/Util.java': 'package net.minecraft;public class Util{public static long now=10000;public static long getMillis(){return now;}}',
     'org/lwjgl/glfw/GLFW.java': '''package org.lwjgl.glfw;
 public class GLFW {public static final int GLFW_KEY_ENTER=257,GLFW_KEY_KP_ENTER=335,GLFW_KEY_ESCAPE=256,GLFW_KEY_BACKSPACE=259;}''',
     PREFIX+'client/audio/UiSounds.java': '''package com.eternalcraft.gripeverde.client.audio;
@@ -31,7 +32,7 @@ for _name in ('MenuAmbience', 'MenuMusic'):
         public static int recoveries;public static boolean fail;
         public static void recoverAfterResourceReload(){recoveries++;if(fail)throw new IllegalStateException("audio failure");}
     }''')
-HARNESS = r'''import java.util.*;
+HARNESS = r'''import java.util.*;import net.minecraft.Util;
 import java.util.concurrent.*;
 import com.eternalcraft.gripeverde.client.audio.MenuAmbience;
 import com.eternalcraft.gripeverde.client.audio.MenuMusic;
@@ -53,6 +54,7 @@ public class LanguageReloadHarness extends Parent {
     LanguageList languageList=new LanguageList();Minecraft minecraft=new Minecraft();
     Font font=new Font();DiaryButton unicodeButton=new DiaryButton();
     int toggles;
+    boolean selectFirstMatchingLanguage(String q){return true;}
     LanguageReloadHarness(){minecraft.screen=this;unicodeButton.action=()->toggles++;}
     static class Options {String languageCode="en_us";int saves;void save(){saves++;}}
     static class LanguageManager {String selected="en_us";int sets;String getSelected(){return selected;}void setSelected(String code){selected=code;sets++;}}

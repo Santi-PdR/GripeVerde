@@ -7,6 +7,7 @@ import com.eternalcraft.gripeverde.client.render.FlagRenderer;
 import com.eternalcraft.gripeverde.client.render.PaperTexture;
 import com.eternalcraft.gripeverde.client.util.SmoothScroll;
 import com.eternalcraft.gripeverde.client.widgets.DiaryButton;
+import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Options;
 import net.minecraft.client.gui.Font;
@@ -255,7 +256,7 @@ public class DiaryLanguageScreen extends Screen {
 
     private void drawSearchBuffer(GuiGraphics g) {
         if (!this.languageReloadFailed
-                && (this.searchBuffer.isEmpty() || System.currentTimeMillis() > this.searchBufferUntilMs)) return;
+                && (this.searchBuffer.isEmpty() || Util.getMillis() >= this.searchBufferUntilMs)) return;
         boolean english = com.eternalcraft.gripeverde.client.lore.Discoveries.isEnglish();
         String msg = this.languageReloadFailed
             ? (english ? "Reload failed; Done retries" : "Fallo al recargar; Listo reintenta")
@@ -296,15 +297,18 @@ public class DiaryLanguageScreen extends Screen {
     @Override
     public boolean charTyped(char codePoint, int modifiers) {
         if (this.applyingLanguage) return true;
+        if ((modifiers & (2 | 4 | 8)) != 0) return super.charTyped(codePoint, modifiers);
         char needle = Character.toLowerCase(codePoint);
         if (!Character.isLetterOrDigit(needle) && needle != '_' && needle != '-') {
             return super.charTyped(codePoint, modifiers);
         }
-        long now = System.currentTimeMillis();
-        if (now > this.searchBufferUntilMs) {
+        long now = Util.getMillis();
+        if (now >= this.searchBufferUntilMs) {
             this.searchBuffer = "";
         }
-        this.searchBuffer += Character.toLowerCase(codePoint);
+        // Bound type-ahead state even when the same prefix is held/repeated.
+        if (this.searchBuffer.length() >= 64) this.searchBuffer = "";
+        this.searchBuffer += needle;
         this.searchBufferUntilMs = now + 1500L;
         if (selectFirstMatchingLanguage(this.searchBuffer)) {
             UiSounds.playClick();
@@ -321,8 +325,10 @@ public class DiaryLanguageScreen extends Screen {
     }
 
     private boolean selectFirstMatchingLanguage(String query) {
+        if (query == null || query.isBlank() || this.languageList == null) return false;
         String q = query.toLowerCase(java.util.Locale.ROOT);
         for (LanguageEntry entry : this.languageEntries) {
+            if (entry.fogTongue || entry.info == null) continue;
             String name = entry.info.toComponent().getString().toLowerCase(java.util.Locale.ROOT);
             String code = entry.code.toLowerCase(java.util.Locale.ROOT);
             if (name.startsWith(q) || code.startsWith(q) || name.contains(q)) {
@@ -338,8 +344,11 @@ public class DiaryLanguageScreen extends Screen {
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
         if (this.applyingLanguage) return true;
         if (keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_BACKSPACE && !this.searchBuffer.isEmpty()) {
-            this.searchBuffer = this.searchBuffer.substring(0, this.searchBuffer.length() - 1);
-            this.searchBufferUntilMs = System.currentTimeMillis() + 1500L;
+            long now = Util.getMillis();
+            this.searchBuffer = now >= this.searchBufferUntilMs ? ""
+                : this.searchBuffer.substring(0, this.searchBuffer.offsetByCodePoints(this.searchBuffer.length(), -1));
+            this.searchBufferUntilMs = now + 1500L;
+            if (!this.searchBuffer.isEmpty()) selectFirstMatchingLanguage(this.searchBuffer);
             return true;
         }
         if (keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER
@@ -513,6 +522,7 @@ public class DiaryLanguageScreen extends Screen {
 
         @Override
         public boolean mouseScrolled(double mouseX, double mouseY, double delta) {
+            if (!this.isMouseOver(mouseX, mouseY)) return false;
             boolean moved = DiaryLanguageScreen.this.smoothScroll.wheel(this, delta, LIST_ITEM_H * 3.4D);
             if (moved) {
                 UiSounds.scroll();
@@ -532,7 +542,8 @@ public class DiaryLanguageScreen extends Screen {
         private final String code;
         private final LanguageInfo info;
         private final boolean fogTongue;
-        private long lastClickMs = 0L;
+        private long lastClickMs;
+        private boolean hasClicked;
         // v0.188.0: la etiqueta y su ancho se arman una vez, no en cada cuadro.
         private final String labelIdle;
         private final String labelPending;
@@ -580,7 +591,7 @@ public class DiaryLanguageScreen extends Screen {
                 String name = com.eternalcraft.gripeverde.client.lore.Discoveries.isEnglish()
                     ? "Tongue of the Fog" : "Lengua de la Niebla";
                 int pulse = com.eternalcraft.gripeverde.client.render.QuarantineSceneRenderer.hasActiveWorld()
-                    ? 90 : 90 + (int)(Math.sin(System.currentTimeMillis() / 600.0) * 40);
+                    ? 90 : 90 + (int)(Math.sin(Util.getMillis() / 600.0) * 40);
                 int w2 = DiaryChrome.widthCached(DiaryLanguageScreen.this.font, name);
                 g.drawString(DiaryLanguageScreen.this.font, name,
                     left + FLAG_SLOT + (rowWidth - FLAG_SLOT - w2) / 2,
@@ -683,10 +694,7 @@ public class DiaryLanguageScreen extends Screen {
                     } catch (Throwable ignored) {}
                     return true;
                 }
-                long now = System.currentTimeMillis();
-                boolean doubleClick = Objects.equals(DiaryLanguageScreen.this.pendingLanguageCode, this.code)
-                    && now - this.lastClickMs < 420L;
-                this.lastClickMs = now;
+                boolean doubleClick = this.registerClick(Util.getMillis());
                 DiaryLanguageScreen.this.pendingLanguageCode = this.code;
                 DiaryLanguageScreen.this.languageList.setSelected(this);
                 UiSounds.playClick();
@@ -696,6 +704,15 @@ public class DiaryLanguageScreen extends Screen {
                 return true;
             }
             return false;
+        }
+
+        private boolean registerClick(long now) {
+            boolean doubleClick = this.hasClicked
+                && Objects.equals(DiaryLanguageScreen.this.pendingLanguageCode, this.code)
+                && now - this.lastClickMs >= 0L && now - this.lastClickMs < 420L;
+            this.lastClickMs = now;
+            this.hasClicked = true;
+            return doubleClick;
         }
 
         @Override

@@ -9,6 +9,15 @@ que una seccion posterior lo mencione expresamente.
 
 Estado comprobado en la rama `arena/48be547c-gripeverde`:
 
+- **Navegación de despachos e idiomas:** Tab sin trampa de campos, Enter
+  numérico y rueda acotada; captura de tecla sin contaminar texto y cancelada
+  al editar/desasignar/reconstruir. Resize preserva ranura, foco, borrador,
+  cursor y selección. Hoja adaptada a ventanas compactas. Idiomas usa búsqueda
+  monotónica/acotada, Backspace coherente con selección/expiración y filas
+  sintéticas seguras; doble clic requiere un primer clic válido. Nuevas
+  regresiones de métodos reales/dobles; local parcial sin JDK, CI pendiente.
+  Helper mantiene la anterior candidata verificada hasta aprobar esta build.
+
 - **Auditoría transversal de controles y sesión:** toggles sincronizan estado
   externo/narración y ajustan valores largos; barras validan geometría/progreso,
   etiqueta y marca final. HUD/avisos usan reloj monotónico (hora civil real

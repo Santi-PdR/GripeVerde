@@ -1,3 +1,26 @@
+## En desarrollo — Navegación de despachos y búsqueda de idiomas
+
+- Despachos: Tab vuelve al recorrido normal de widgets (permite llegar a Volver
+  y a las flechas); Enter numérico también pasa al siguiente campo. RePag/AvPag
+  sin modificadores y rueda solo en la zona de filas, nunca sobre el pie/fondo.
+  Deltas cero/no finitos y bordes externos de fila no activan acciones.
+- Asignar una tecla quita el foco del editor: la pulsación y su evento de texto
+  no contaminan el mensaje. Editar otra fila, borrar una asignación o reconstruir
+  la pantalla cancela la captura pendiente. Botones laterales no pasan páginas.
+- Redimensionar conserva la ranura lógica que se estaba editando, borrador,
+  cursor y selección, ajustando la página al nuevo número de filas. La hoja ya
+  no exige un mínimo mayor que la ventana en tamaños compactos soportados.
+- Idiomas: búsqueda rápida con reloj monotónico, límite de 64 unidades UTF-16,
+  atajos con modificadores no usados como texto y Backspace actualiza la
+  selección sin revivir consultas expiradas ni cortar pares Unicode. Filas
+  sintéticas sin idioma se omiten de forma segura. Rueda limitada a la lista.
+- Doble clic de idioma con estado explícito de primer clic y ventana 0..419 ms;
+  no aplica con el primer clic si el reloj tiene origen negativo o vuelve atrás.
+- Regresiones ejecutables de métodos reales con dobles: 60 combinaciones de
+  ventana/puente opcional, selección al redimensionar, captura/foco, bordes y
+  búsqueda. Local sin JDK: validación parcial; CI Java/Forge/Windows pendiente.
+  Sin bump ni release; prueba visual/nativa dentro de Minecraft pendiente.
+
 ## En desarrollo — Controles, HUD y estados de sesión
 
 - Toggles: estado externo actualizado al dibujar y narrar; nulos controlados,

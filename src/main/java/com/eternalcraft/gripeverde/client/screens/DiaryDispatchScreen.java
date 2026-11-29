@@ -11,6 +11,7 @@ import com.eternalcraft.gripeverde.client.widgets.DiaryTextField;
 import com.eternalcraft.gripeverde.client.widgets.SlimButton;
 
 import net.minecraft.Util;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
@@ -80,6 +81,9 @@ public class DiaryDispatchScreen extends Screen {
     private int footerBtnY;
     private int footerBtnH;
 
+    private int resizeAnchorSlot = -1;
+    private DiaryTextField.EditingState resizeEditingState;
+    private boolean restoreFieldFocus;
     private int awaitingSlot = -1;
     private int hoveredSlot = -1;
     private long lastEditMs;
@@ -100,6 +104,24 @@ public class DiaryDispatchScreen extends Screen {
     private boolean paperSoundDone = false;
 
     @Override
+    public void resize(Minecraft minecraft, int width, int height) {
+        int focused = this.fields.indexOf(this.getFocused());
+        this.restoreFieldFocus = focused >= 0;
+        this.resizeAnchorSlot = focused >= 0 ? this.rowSlots.get(focused) : this.page * this.perPage;
+        if (focused >= 0) {
+            DiaryTextField field = this.fields.get(focused);
+            this.resizeEditingState = field.snapshotEditingState();
+        }
+        try {
+            super.resize(minecraft, width, height);
+        } finally {
+            this.resizeAnchorSlot = -1;
+            this.restoreFieldFocus = false;
+            this.resizeEditingState = null;
+        }
+    }
+
+    @Override
     protected void init() {
         // v0.272.0: la hoja se abre con ruido de papel, una vez por apertura.
         if (!this.paperSoundDone) {
@@ -110,8 +132,9 @@ public class DiaryDispatchScreen extends Screen {
             }
         }
         DispatchLibrary.ensureLoaded();
-        this.panelW = Math.min(PANEL_MAX_W, Math.max(260, this.width - 24));
-        this.panelH = Math.min(PANEL_MAX_H, Math.max(190, this.height - 24));
+        this.awaitingSlot = -1;
+        this.panelW = Math.min(PANEL_MAX_W, Math.max(1, this.width - 24));
+        this.panelH = Math.min(PANEL_MAX_H, Math.max(1, this.height - 24));
         this.panelX = (this.width - this.panelW) / 2;
         this.panelY = (this.height - this.panelH) / 2;
 
@@ -121,7 +144,8 @@ public class DiaryDispatchScreen extends Screen {
         int fit = Math.max(1, (rowsBottom - this.rowsTop) / ROW_STEP);
         this.perPage = Math.min(DispatchLibrary.SLOT_COUNT, Math.min(12, fit));
         this.pageCount = (DispatchLibrary.SLOT_COUNT + this.perPage - 1) / this.perPage;
-        if (this.page >= this.pageCount) this.page = 0;
+        if (this.resizeAnchorSlot >= 0) this.page = this.resizeAnchorSlot / this.perPage;
+        this.page = Math.max(0, Math.min(this.page, this.pageCount - 1));
 
         this.keyW = Math.max(64, Math.min(96, this.panelW / 5));
         this.fieldX = this.panelX + GUTTER + 6;
@@ -157,7 +181,12 @@ public class DiaryDispatchScreen extends Screen {
                     break;
                 }
             }
+            int restored = this.rowSlots.indexOf(this.resizeAnchorSlot);
+            if (this.restoreFieldFocus && restored >= 0) target = this.fields.get(restored);
             this.setInitialFocus(target);
+            if (this.restoreFieldFocus && restored >= 0) {
+                target.restoreEditingState(this.resizeEditingState);
+            }
         }
 
         // v0.240.0: el pie se ordena en tres lineas -ayuda, recuento y botones-;
@@ -292,23 +321,19 @@ public class DiaryDispatchScreen extends Screen {
 
     /** Fila visible bajo el puntero, como indice de la lista de campos. */
     private int rowAt(double mouseX, double mouseY) {
-        if (mouseX < this.keyX || mouseX > this.keyX + this.keyW) return -1;
-        int offset = (int) mouseY - this.rowsTop;
-        if (offset < 0) return -1;
-        int row = offset / ROW_STEP;
-        if (row < 0 || row >= this.fields.size()) return -1;
-        if (offset % ROW_STEP > ROW_H) return -1;
-        return row;
+        return rowIn(mouseX, mouseY, this.keyX, this.keyW);
     }
 
-    /** v0.267.0: fila bajo el puntero cuando apunta al renglon de texto. */
     private int fieldRowAt(double mouseX, double mouseY) {
-        if (mouseX < this.fieldX || mouseX > this.fieldX + this.fieldW) return -1;
-        int offset = (int) mouseY - this.rowsTop;
-        if (offset < 0) return -1;
-        int row = offset / ROW_STEP;
-        if (row < 0 || row >= this.fields.size()) return -1;
-        if (offset % ROW_STEP > ROW_H) return -1;
+        return rowIn(mouseX, mouseY, this.fieldX, this.fieldW);
+    }
+
+    private int rowIn(double mouseX, double mouseY, int left, int width) {
+        if (!Double.isFinite(mouseX) || !Double.isFinite(mouseY)
+                || mouseX < left || mouseX >= left + width || mouseY < this.rowsTop) return -1;
+        double offset = mouseY - this.rowsTop;
+        int row = (int) (offset / ROW_STEP);
+        if (row < 0 || row >= this.fields.size() || offset - row * ROW_STEP >= ROW_H) return -1;
         return row;
     }
 
@@ -321,7 +346,7 @@ public class DiaryDispatchScreen extends Screen {
     /** v0.185.0: pasar de pagina sin apuntar al rotulo. */
     private void turnPage(int delta) {
         if (this.pageCount <= 1) return;
-        this.page = Math.floorMod(this.page + delta, this.pageCount);
+        this.page = (int) Math.floorMod((long) this.page + delta, this.pageCount);
         this.awaitingSlot = -1;
         this.rebuildWidgets();
         // v0.277.0: en la hoja nueva, el cursor busca la primera ranura vacia.
@@ -335,7 +360,10 @@ public class DiaryDispatchScreen extends Screen {
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double delta) {
-        if (this.pageCount > 1) {
+        if (this.pageCount > 1 && Double.isFinite(delta) && delta != 0
+                && Double.isFinite(mouseX) && Double.isFinite(mouseY)
+                && mouseX >= this.panelX && mouseX < this.panelX + this.panelW
+                && mouseY >= this.rowsTop && mouseY < this.footerDivY) {
             this.turnPage(delta < 0 ? 1 : -1);
             return true;
         }
@@ -344,13 +372,14 @@ public class DiaryDispatchScreen extends Screen {
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        if (this.overToggle(mouseX, mouseY)) {
+        if ((button == 0 || button == 1) && this.overToggle(mouseX, mouseY)) {
             this.turnPage(button == 1 ? -1 : 1);
             return true;
         }
         // v0.267.0: clic derecho sobre el renglon escrito vacia la voz (deja la
         // tecla como estaba). Antes habia que borrar letra por letra.
         int overField = this.fieldRowAt(mouseX, mouseY);
+        if (overField >= 0) this.awaitingSlot = -1;
         if (button == 1 && overField >= 0) {
             int slot = this.rowSlots.get(overField);
             if (!DispatchLibrary.message(slot).isBlank()) {
@@ -367,9 +396,11 @@ public class DiaryDispatchScreen extends Screen {
             int slot = this.rowSlots.get(row);
             if (button == 1) {
                 DispatchLibrary.setKey(slot, DispatchLibrary.UNBOUND);
+                this.awaitingSlot = -1;
                 this.setSaveStatus("gripeverde.dispatch.slot.cleared");
             } else if (button == 0) {
                 this.awaitingSlot = slot;
+                this.setFocused(null);
                 this.setStatus("gripeverde.dispatch.slot.listen");
             } else {
                 // v0.249.0: el boton 4 o 5 del raton (lateral) ata la ranura a ese
@@ -385,6 +416,12 @@ public class DiaryDispatchScreen extends Screen {
             return true;
         }
         return super.mouseClicked(mouseX, mouseY, button);
+    }
+
+    @Override
+    public boolean charTyped(char codePoint, int modifiers) {
+        if (this.awaitingSlot >= 0) return true;
+        return super.charTyped(codePoint, modifiers);
     }
 
     /** v0.249.0: modificadores sueltos que no valen como atajo. */
@@ -427,23 +464,16 @@ public class DiaryDispatchScreen extends Screen {
             this.playSealSound();
             return true;
         }
-        if ((keyCode == 266 || keyCode == 267) && this.pageCount > 1) { // RePag / AvPag
+        if ((keyCode == 266 || keyCode == 267) && modifiers == 0 && this.pageCount > 1) { // RePag / AvPag
             this.turnPage(keyCode == 266 ? -1 : 1);
             return true;
         }
-        if (keyCode == 257 && !this.fields.isEmpty()) { // Enter: siguiente campo
+        if ((keyCode == 257 || keyCode == 335) && modifiers == 0 && !this.fields.isEmpty()) { // Enter: siguiente campo
             int current = this.fields.indexOf(this.getFocused());
             if (current >= 0) {
                 this.setFocused(this.fields.get((current + 1) % this.fields.size()));
                 return true;
             }
-        }
-        if (keyCode == 258 && !this.fields.isEmpty()) { // Tab
-            int current = this.fields.indexOf(this.getFocused());
-            int step = (modifiers & 1) != 0 ? -1 : 1;
-            int next = current < 0 ? 0 : Math.floorMod(current + step, this.fields.size());
-            this.setFocused(this.fields.get(next));
-            return true;
         }
         return super.keyPressed(keyCode, scanCode, modifiers);
     }
