@@ -43,8 +43,8 @@ No se cuentan commits, documentación ni pruebas como funcionalidades adicionale
 | M06 | Orden aleatorio persistente para Local/Mezcla. | Más → Aleatorio. Cada pista aparece una vez por ciclo, sin repetir en el límite de ciclos si hay más de una. |
 | M07 | Repetir la pista actual, persistente. | Más → Repetir pista. Solo repite una terminación sana; errores avanzan y siguiente/anterior explícitos tienen prioridad. |
 | M08 | Localizar la canción actual aunque esté en otra página o filtrada. | Más → Ir a la pista actual; limpia filtros y abre su página. |
-| M09 | Título y origen de lo que suena. | Cabecera muestra Mod/Local y título, ajustados al ancho disponible. |
-| M10 | Tiempo transcurrido de la pista. | Cabecera en m:ss; lectura del reloj de la instancia, sin consultar archivos. |
+| M09 | Título y origen de lo que suena. | Con la cola Local/Mezcla activa, la cabecera muestra Mod/Local y título, ajustados al ancho disponible. |
+| M10 | Tiempo transcurrido de la pista. | Cabecera Local/Mezcla en m:ss; lectura del reloj de la instancia, sin consultar archivos. |
 | M11 | Consumo de audio local en MiB. | Más → Uso. Total cacheado por el worker; excluye el motor incluido y no recorre archivos al dibujar. |
 | M12 | Conteo filtrado/total y rango de filas de la página, con estado Sin coincidencias distinto de biblioteca vacía. | Cabecera y mensaje de lista. |
 | M13 | Copiar al portapapeles los títulos de la vista filtrada. | Más → Copiar títulos. Nunca copia enlaces, rutas, cuentas ni UUID. |
@@ -80,6 +80,12 @@ Compilación Forge, runtime nativo Windows, PowerShell y suites Java de bibliote
 GUI, primitivas, scroll y extracción aprobadas. El JAR instalable es el artefacto
 15322470685, 157428091 bytes, SHA-256
 `cf5127c8c866f45c7423a7821b6a1f1acce24ea05e7f5791033f5ee005a822b6`.
+
+Regresión suplementaria aprobada: [CI 46291628653](https://github.com/Santi-PdR/GripeVerde/actions/runs/46291628653),
+commit `cb91c62ab2f93d749031b23ad724dc60054475da`: añade comprobaciones de los
+botones favoritos, aleatorio, repetir, copiar y reintentar, así como las ganancias
+no finitas en el propietario real y los pins actualizados del instalador.
+Sin diferencias de código de producción respecto al JAR fijado de la primera CI.
 
 - `test_audio_primitives.py`: instancias reales de música/ambiente y EasedValue
   con base Minecraft doble; valores no finitos, rangos y deltas.

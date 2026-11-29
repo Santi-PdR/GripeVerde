@@ -67,7 +67,7 @@ Para instalar/verificar en `test-1`, ver [el instalador de candidata](INSTALAR_C
   título local; Volver descarta el borrador. **X** de la fila sigue siendo borrar
   con confirmación. Los títulos completos se pueden leer en su tooltip.
 - La cabecera distingue resultados/total y rango de página, así como origen,
-  reloj y título de lo que suena (se ajusta al ancho disponible).
+  reloj y título cuando suena la cola Local/Mezcla (se ajusta al ancho disponible).
 - **Más** abre una hoja paginada: aleatorio, repetir pista, ir a canción actual,
   copiar títulos de la vista, reintentar reproducción, uso de audio y ayuda.
   Aleatorio/repetir se guardan entre sesiones y afectan Local/Mezcla, no Mod.
