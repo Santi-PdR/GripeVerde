@@ -17,8 +17,10 @@ Estado comprobado en la rama `arena/48be547c-gripeverde`:
   Sonidos UI validan ganancia/pitch y no consumen cooldowns estando silenciados.
   Despachos validan ranura/comando y contienen errores al desconectar; límite
   defensivo UTF-16 seguro. Regresiones Java de widgets, reloj, avisos, sonido y
-  envío añadidas; local sin JDK, CI pendiente. No bump/release; helper permanece
-  en la candidata anterior validada hasta verificar esta nueva compilación.
+  envío aprobadas en CI 46309145500 (74a411e), junto a Forge, PowerShell y
+  motor Windows real. Helper fijado a artefacto 15329730050, JAR 157433620 bytes,
+  SHA-256 cc48eefe10f7480c319cea45c5b66690f1be000e251cfb6cb3cbf856de003cb5.
+  Sin bump/release; píxeles/escucha/servidor del modpack real siguen pendientes.
 
 - **Recuperación no destructiva de música:** inicio deja de borrar Ogg sin
   registrar. Índice perdido/vacío/incompleto/dañado conserva audio; Más ofrece

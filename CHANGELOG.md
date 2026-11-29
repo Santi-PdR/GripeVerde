@@ -17,9 +17,11 @@
   volver a activar volumen permite la primera respuesta inmediatamente.
 - Despachos: rechaza índices y comandos vacíos, no corta pares UTF-16 en su
   límite defensivo y devuelve fallo ante desconexión en vez de abortar el tick.
-- Nuevas regresiones con clases reales y dobles GUI/red/reloj. Validación local
-  parcial: sin JDK; ejecución Java/Forge y Windows pendiente de CI. Sin bump ni
-  release; no sustituye una prueba de píxeles, escucha o servidor en Minecraft.
+- Nuevas regresiones con clases reales y dobles GUI/red/reloj: 28 tamaños de
+  toggle y 245 combinaciones de barra, temporizadores, sesión y envío. CI
+  46309145500 (74a411e) aprobó Java/Forge, PowerShell y motor Windows real.
+  Helper fijado al nuevo artefacto verificado. Sin bump ni release; no sustituye
+  una prueba de píxeles, escucha o servidor en Minecraft.
 
 ## En desarrollo — Recuperación no destructiva de la biblioteca
 

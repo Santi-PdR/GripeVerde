@@ -12,19 +12,19 @@ La nueva build incluye el motor dentro del JAR para **Windows 10/11 x64**; no
 necesita instalar yt-dlp, FFmpeg, ffprobe ni Deno, ni modificar PATH.
 No se cambia la versión 0.401.0 ni se publica una release automáticamente.
 
-Código **45b9cb9fbdbdcbb2a1cc3d72f2b6fd24cb1e8bf0**:
-[CI 46303960873 aprobada](https://github.com/Santi-PdR/GripeVerde/actions/runs/46303960873),
+Código **74a411edfd65e3cef95b2e4fec488448553aba98**:
+[CI 46309145500 aprobada](https://github.com/Santi-PdR/GripeVerde/actions/runs/46309145500),
 incluyendo Java/Forge, puente opcional, instalador en PowerShell 5.1/7 y prueba
 Windows de los ejecutables extraídos del JAR (sin herramientas en PATH),
 conversión a Vorbis y eval JS.
 
-- Artefacto: **GripeVerde-jar / 15327092182**, ZIP **157312323 bytes**.
-- JAR comprobado en Windows: **157431683 bytes**.
+- Artefacto: **GripeVerde-jar / 15329730050**, ZIP **157314093 bytes**.
+- JAR comprobado en Windows: **157433620 bytes**.
 - SHA-256 del **JAR**, calculado por la prueba nativa:
-  `94890f91470db3bbb263cc266dd6baac21239dea197ae06f8a76ff9dc39bbcd7`.
+  `cc48eefe10f7480c319cea45c5b66690f1be000e251cfb6cb3cbf856de003cb5`.
 
 ```powershell
-gh run download 46303960873 --repo Santi-PdR/GripeVerde --name GripeVerde-jar --dir .\candidata-musica
+gh run download 46309145500 --repo Santi-PdR/GripeVerde --name GripeVerde-jar --dir .\candidata-musica
 ```
 
 Cerrar Minecraft antes de instalar. La release anterior no contiene estos cambios.
