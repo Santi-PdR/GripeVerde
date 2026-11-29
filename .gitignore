@@ -26,3 +26,6 @@ build_*.txt
 # v0.388.0: los .pyc de las herramientas no van al repo.
 __pycache__/
 *.pyc
+
+# Local-only downloaded runtimes and audit scratch files.
+/.cache/

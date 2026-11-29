@@ -26,8 +26,8 @@ public final class SmoothScroll {
     }
 
     public SmoothScroll(double easing, double snapThreshold) {
-        this.easing = Math.max(0.10D, Math.min(0.85D, easing));
-        this.snapThreshold = Math.max(0.05D, snapThreshold);
+        this.easing = Double.isFinite(easing) ? Math.max(0.10D, Math.min(0.85D, easing)) : 0.42D;
+        this.snapThreshold = Double.isFinite(snapThreshold) ? Math.max(0.05D, snapThreshold) : 0.30D;
     }
 
     public void attach(AbstractSelectionList<?> list) {
@@ -56,7 +56,7 @@ public final class SmoothScroll {
     }
 
     public boolean wheel(AbstractSelectionList<?> list, double delta, double pixelsPerNotch) {
-        if (list == null) return false;
+        if (list == null || !Double.isFinite(delta) || !Double.isFinite(pixelsPerNotch) || pixelsPerNotch <= 0) return false;
         attach(list);
         this.target = clamp(this.target - delta * pixelsPerNotch, list);
         return true;
@@ -98,7 +98,7 @@ public final class SmoothScroll {
     }
 
     private static double clamp(double value, AbstractSelectionList<?> list) {
-        if (list == null) return 0.0;
+        if (list == null || !Double.isFinite(value)) return 0.0;
         int max = Math.max(0, list.getMaxScroll());
         if (value < 0.0) return 0.0;
         if (value > max) return max;

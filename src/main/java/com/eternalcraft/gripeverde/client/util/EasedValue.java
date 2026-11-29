@@ -10,7 +10,7 @@ public class EasedValue {
     private final float speed;
 
     public EasedValue(float speedPerSecond) {
-        this.speed = speedPerSecond;
+        this.speed = Float.isFinite(speedPerSecond) && speedPerSecond > 0 ? speedPerSecond : 1f;
     }
 
     public void setTarget(boolean on) {
@@ -23,6 +23,7 @@ public class EasedValue {
     }
 
     public void tick(float deltaSeconds) {
+        if (!Float.isFinite(deltaSeconds) || deltaSeconds <= 0) return;
         float diff = target - current;
         float step = speed * deltaSeconds;
         if (Math.abs(diff) <= step) {

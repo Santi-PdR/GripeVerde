@@ -18,6 +18,8 @@ public final class LocalMenuMusic {
     private static String requestedId;
     private static String playbackStatus = "";
     private static boolean paused;
+    private static long orderSeed = System.nanoTime();
+    private static int orderRotation;
     private static final Set<String> failed = new HashSet<>();
 
     private LocalMenuMusic() {}
@@ -55,6 +57,10 @@ public final class LocalMenuMusic {
                 queue.add(new Entry("mod:" + modIndex, modIndex++));
             } else queue.add(new Entry(snapshot.tracks().get(localIndex++).id(), -1));
         }
+        if (library().shuffle()) {
+            java.util.Collections.shuffle(queue, new java.util.Random(orderSeed));
+            java.util.Collections.rotate(queue, orderRotation);
+        }
         return queue;
     }
 
@@ -66,6 +72,18 @@ public final class LocalMenuMusic {
     public static boolean isPaused() { return paused; }
     public static String currentId() { return currentId; }
     public static String playbackStatus() { return playbackStatus; }
+    public static long elapsedSeconds() { return isPlaying() ? Math.max(0, current.getElapsedMs() / 1000) : 0; }
+    public static String currentTitle() {
+        if (currentId == null) return "";
+        for (var track : library().snapshot().tracks()) if (track.id().equals(currentId)) return track.title();
+        return currentId.startsWith("mod:") ? "Mod #" + (Integer.parseInt(currentId.substring(4)) + 1) : "";
+    }
+    public static boolean currentIsBundled() { return currentId != null && currentId.startsWith("mod:"); }
+    public static void retryPlayback() {
+        failed.clear();
+        playbackStatus = "";
+        paused = false;
+    }
     public static int trackCount() { return playlist().size(); }
     public static int trackNumber() {
         if (!isPlaying()) return 0;
@@ -122,6 +140,7 @@ public final class LocalMenuMusic {
     }
 
     public static void tick(boolean enabled, float volume) {
+        volume = Float.isFinite(volume) ? Math.max(0, Math.min(1, volume)) : 0;
         Minecraft mc = Minecraft.getInstance();
         if (mc == null || mc.level != null || !enabled || paused) { stop(); return; }
         List<Entry> tracks = playlist();
@@ -143,6 +162,19 @@ public final class LocalMenuMusic {
             if (decodeFailed() || !observedActive) {
                 failed.add(currentId);
                 playbackStatus = "playback_error";
+            }
+            boolean broken = decodeFailed() || !observedActive;
+            if (!broken && library().repeatOne()) requestedId = currentId;
+            if (!broken && requestedId == null && library().shuffle()
+                    && !tracks.isEmpty() && tracks.get(tracks.size() - 1).id().equals(currentId)) {
+                orderSeed++;
+                orderRotation = 0;
+                tracks = playlist();
+                if (tracks.size() > 1 && tracks.get(0).id().equals(currentId)) {
+                    orderRotation = 1;
+                    tracks = playlist();
+                }
+                currentId = null;
             }
             stop();
         }

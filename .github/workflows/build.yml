@@ -51,6 +51,8 @@ jobs:
       # repetidas y sentencias cortadas antes de gastar dos minutos de Gradle.
       - name: Lint Java structure
         run: python3 tools/lint_java.py
+      - name: Test finite audio gains and robust animation clocks
+        run: python3 tools/test_audio_primitives.py --require-java
       - name: Test local music import, cancellation, persistence and playback ownership
         run: python3 tools/test_local_music.py --require-java
       - name: Test music library geometry, pagination, direct imports and confirmed deletion

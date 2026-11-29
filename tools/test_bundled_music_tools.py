@@ -56,6 +56,20 @@ public class BundleHarness {static void check(boolean b,String why){if(!b)throw 
  check(Files.exists(tools.ffmpegDirectory().resolve("avcodec.dll")),"shared runtime DLL omitted");
  check(!Files.exists(root.resolve("outside.txt")),"ZIP path escaped runtime");
  var second=BundledMusicTools.prepare(root);check(tools.equals(second),"verified cache not reused");
+ Files.writeString(tools.ffmpegDirectory().resolve("injected.dll"),"unverified DLL");
+ var safe=BundledMusicTools.prepare(root);check(!Files.exists(safe.ffmpegDirectory().resolve("injected.dll")),"unlisted adjacent DLL was trusted");
+ Thread.currentThread().interrupt();
+ try{BundledMusicTools.prepare(root);throw new AssertionError("interrupted cache hashing continued");}
+ catch(java.io.IOException expected){}finally{Thread.interrupted();}
+ Path manifest=Path.of(args[1]).resolve("gripeverde/music-runtime/bundle.properties");byte[] original=Files.readAllBytes(manifest);
+ for(String[] change:List.of(new String[]{"file.0.name","CON.exe"},new String[]{"file.0.name","bad."},new String[]{"file.1.name","YT-DLP.EXE"},new String[]{"file.0.archive","9"},new String[]{"archive.0.kind","unknown"})){
+  var props=new Properties();try(var input=Files.newInputStream(manifest)){props.load(input);}props.setProperty(change[0],change[1]);
+  try(var output=Files.newOutputStream(manifest)){props.store(output,"");}
+  try{BundledMusicTools.prepare(root);throw new AssertionError("bad manifest accepted: "+Arrays.toString(change));}catch(java.io.IOException expected){}
+  Files.write(manifest,original);
+ }
+ Path unsafe=root.resolve("unsafe"),external=root.resolve("external");Files.createDirectories(unsafe);Files.createDirectories(external);Files.createSymbolicLink(unsafe.resolve("runtime"),external);
+ try{BundledMusicTools.prepare(unsafe);throw new AssertionError("linked runtime directory accepted");}catch(java.io.IOException expected){}
  Files.writeString(tools.extractor(),"MZ fixture CORRUPT");var repaired=BundledMusicTools.prepare(root);
  check(Files.readString(repaired.extractor()).equals("MZ fixture yt-dlp"),"tampered executable reused");
  Path resource=Path.of(args[1]).resolve("gripeverde/music-runtime/yt-dlp.exe");Files.writeString(resource,"corrupt payload");

@@ -28,16 +28,16 @@ STUBS = {name: PUBLIC[name] for name in KEYS}
 STUBS['net/minecraft/client/gui/screens/Screen.java'] = STUBS['net/minecraft/client/gui/screens/Screen.java'].replace(
     'public void tick(){}', 'public void setInitialFocus(com.eternalcraft.gripeverde.client.widgets.DiaryTextField field){field.focused=true;}public void tick(){}')
 STUBS.update({
-    'org/lwjgl/glfw/GLFW.java': 'package org.lwjgl.glfw;public class GLFW{public static final int GLFW_KEY_ENTER=257,GLFW_KEY_KP_ENTER=335,GLFW_KEY_PAGE_UP=266,GLFW_KEY_PAGE_DOWN=267,GLFW_KEY_HOME=268,GLFW_KEY_END=269;}',
+    'org/lwjgl/glfw/GLFW.java': 'package org.lwjgl.glfw;public class GLFW{public static final int GLFW_KEY_ENTER=257,GLFW_KEY_KP_ENTER=335,GLFW_KEY_PAGE_UP=266,GLFW_KEY_PAGE_DOWN=267,GLFW_KEY_HOME=268,GLFW_KEY_END=269,GLFW_KEY_F=70,GLFW_KEY_ESCAPE=256,GLFW_KEY_SPACE=32,GLFW_KEY_LEFT=263,GLFW_KEY_RIGHT=262,GLFW_MOD_CONTROL=2,GLFW_MOD_ALT=4;}',
     P+'client/widgets/DiaryButton.java': '''package com.eternalcraft.gripeverde.client.widgets;
 import net.minecraft.network.chat.Component;import net.minecraft.client.gui.components.AbstractWidget;
 public class DiaryButton extends AbstractWidget {public Runnable action;public boolean active=true;public Component message;public enum Icon{NONE}public enum Variant{SECONDARY}
-public DiaryButton(int x,int y,int w,int h,Component c,Icon i,Variant v,Runnable r){super(x,y,w,h);message=c;action=r;}public void setMessage(Component c){message=c;}}
+public DiaryButton(int x,int y,int w,int h,Component c,Icon i,Variant v,Runnable r){super(x,y,w,h);message=c;action=r;}public void setMessage(Component c){message=c;}public void setTooltip(net.minecraft.client.gui.components.Tooltip t){}}
 ''',
     P+'client/widgets/DiaryTextField.java': '''package com.eternalcraft.gripeverde.client.widgets;
 import net.minecraft.network.chat.Component;import net.minecraft.client.gui.Font;import net.minecraft.client.gui.components.AbstractWidget;
 public class DiaryTextField extends AbstractWidget {public String value="";public boolean focused,editable=true;public int max;
-public DiaryTextField(Font f,int x,int y,int w,int h,Component c){super(x,y,w,h);}public String getValue(){return value;}public void setValue(String s){value=s;}public boolean isFocused(){return focused;}public void setMaxLength(int n){max=n;}public void setHint(Component c){}public void setEditable(boolean e){editable=e;}public void tick(){}}
+public DiaryTextField(Font f,int x,int y,int w,int h,Component c){super(x,y,w,h);}public String getValue(){return value;}public void setValue(String s){value=s;}public boolean isFocused(){return focused;}public void setFocused(boolean f){focused=f;}public int getCursorPosition(){return value.length();}public void setCursorPosition(int p){}public void setMaxLength(int n){max=n;}public void setHint(Component c){}public void setEditable(boolean e){editable=e;}public void tick(){}}
 ''',
     P+'client/screens/DiaryConfirmScreen.java': '''package com.eternalcraft.gripeverde.client.screens;
 import net.minecraft.network.chat.Component;import net.minecraft.client.gui.screens.Screen;import java.util.function.Consumer;
@@ -46,12 +46,13 @@ public DiaryConfirmScreen(Consumer<Boolean> c,Component title,Component message,
 public DiaryConfirmScreen(Consumer<Boolean> c,Component title,Component message,Component yes,Component no,Screen parent){this(c,title,message,parent);}}
 ''',
     P+'client/audio/LocalMusicLibrary.java': '''package com.eternalcraft.gripeverde.client.audio;import java.util.*;import java.net.URI;
-public class LocalMusicLibrary {public record Track(String id,String title){}
+public class LocalMusicLibrary {public record Track(String id,String title,boolean favorite){public Track(String id,String title){this(id,title,false);}}
 public enum Mode{MOD,LOCAL,MIXED;public Mode next(){return values()[(ordinal()+1)%3];}}
 public record Snapshot(List<Track> tracks,Mode mode,boolean busy,String status){public Snapshot(List<Track> t,boolean e,boolean b,String s){this(t,e?Mode.LOCAL:Mode.MOD,b,s);}public boolean enabled(){return mode!=Mode.MOD;}}
 public record ImportProgress(String stage,int percent){}
 public ImportProgress download=new ImportProgress("preparing",-1);public ImportProgress progress(){return download;}
 public Snapshot state=new Snapshot(List.of(),false,false,"ready");public int imports,cancels,removes;public String imported;
+public boolean random,repeat;public boolean shuffle(){return random;}public boolean repeatOne(){return repeat;}public long usedBytes(){return 1024;}public void setPlaybackOptions(boolean s,boolean r){random=s;repeat=r;}public void toggleFavorite(String id){}public void rename(String id,String value){}
 public Snapshot snapshot(){return state;}public void importLink(String u){imports++;imported=u;}public void cancelImport(){cancels++;}public void setEnabled(boolean v){setMode(v?Mode.LOCAL:Mode.MOD);}public void setMode(Mode v){if(!state.busy())state=new Snapshot(state.tracks(),v,false,"ready");}public void remove(String id){removes++;}
 public static URI validateLink(String s){if(!s.startsWith("https://"))throw new IllegalArgumentException();return URI.create(s);}}
 
@@ -59,9 +60,13 @@ public static URI validateLink(String s){if(!s.startsWith("https://"))throw new 
     P+'client/audio/LocalMenuMusic.java': '''package com.eternalcraft.gripeverde.client.audio;
 public class LocalMenuMusic {public static LocalMusicLibrary lib=new LocalMusicLibrary();public static boolean paused;public static String playing,error="";
 public static LocalMusicLibrary library(){return lib;}public static boolean isPlaying(){return playing!=null;}public static boolean isPaused(){return paused;}public static String currentId(){return playing;}public static String playbackStatus(){return error;}
-public static void play(String id){playing=id;}public static void togglePause(){paused=!paused;}public static void skip(int d){}public static void stop(){playing=null;}}
+public static void play(String id){playing=id;}public static void togglePause(){paused=!paused;}public static int skips;public static void skip(int d){skips+=d;}public static long elapsedSeconds(){return 72;}public static String currentTitle(){return "Playing";}public static boolean currentIsBundled(){return false;}public static void retryPlayback(){paused=false;error="";}public static void stop(){playing=null;}}
 ''',
 })
+STUBS['net/minecraft/client/gui/components/Tooltip.java'] = 'package net.minecraft.client.gui.components;public class Tooltip{public static Tooltip create(net.minecraft.network.chat.Component c){return new Tooltip();}}'
+STUBS['net/minecraft/client/Minecraft.java'] = STUBS['net/minecraft/client/Minecraft.java'].replace('public class Minecraft {', 'public class Minecraft {public Keyboard keyboardHandler=new Keyboard();public static class Keyboard{public String clipboard="";public void setClipboard(String s){clipboard=s;}}')
+STUBS['net/minecraft/client/gui/screens/Screen.java'] = STUBS['net/minecraft/client/gui/screens/Screen.java'].replace('public void setInitialFocus', 'public net.minecraft.network.chat.Component getTitle(){return net.minecraft.network.chat.Component.literal("Tools");}public void setInitialFocus')
+
 HARNESS = r'''import java.util.*;import java.lang.reflect.*;
 import com.eternalcraft.gripeverde.client.screens.*;import com.eternalcraft.gripeverde.client.widgets.*;import com.eternalcraft.gripeverde.client.audio.*;
 import net.minecraft.client.*;import net.minecraft.client.gui.*;import net.minecraft.client.gui.screens.Screen;import net.minecraft.client.gui.components.*;import net.minecraft.network.chat.Component;
@@ -71,7 +76,7 @@ public class MusicScreenHarness {
  static void invoke(Object s,String name,Object...args)throws Exception{var m=Arrays.stream(s.getClass().getDeclaredMethods()).filter(v->v.getName().equals(name)).findFirst().orElseThrow();m.setAccessible(true);m.invoke(s,args);}
  public static void main(String[] args)throws Exception{
   Screen parent=new Screen(Component.literal("parent"));var lib=LocalMenuMusic.library();List<LocalMusicLibrary.Track> tracks=new ArrayList<>();
-  for(int i=0;i<40;i++)tracks.add(new LocalMusicLibrary.Track("id"+i,"Very long audio title ".repeat(10)+i));
+  for(int i=0;i<40;i++)tracks.add(new LocalMusicLibrary.Track("id"+i,"Very long audio title ".repeat(10)+i,i%2==0));
   int cases=0;
   for(int width:new int[]{180,200,240,280,320,360,480,854})for(int height:new int[]{160,170,180,190,200,220,240,280,360,480}){
    LocalMenuMusic.error="";lib.state=new LocalMusicLibrary.Snapshot(tracks,true,false,"ready");DiaryMusicLibraryScreen screen=new DiaryMusicLibraryScreen(parent);screen.rebuild(width,height);
@@ -89,10 +94,10 @@ public class MusicScreenHarness {
    check(!screen.keyPressed(269,0,0)&&(int)field(screen,"page")==0,"End hijacked URL editing");
    int sx=(int)field(screen,"x"),sy=(int)field(screen,"y");
    check(!screen.mouseScrolled(0,0,-1)&&!screen.mouseScrolled(sx+20,sy+40,-1),"wheel outside list changed page");
-   check(!screen.mouseScrolled(sx+20,sy+65,Double.NaN)&&!screen.mouseScrolled(sx+20,sy+65,0),"invalid wheel delta accepted");
-   check(screen.mouseScrolled(sx+20,sy+65,-1)&&(int)field(screen,"page")==1,"wheel did not advance");
+   check(!screen.mouseScrolled(sx+20,sy+87,Double.NaN)&&!screen.mouseScrolled(sx+20,sy+87,0),"invalid wheel delta accepted");
+   check(screen.mouseScrolled(sx+20,sy+87,-1)&&(int)field(screen,"page")==1,"wheel did not advance");
    check(((DiaryTextField)field(screen,"link")).getValue().equals("https://youtu.be/example"),"wheel lost link");
-   screen.mouseScrolled(sx+20,sy+65,1);((DiaryTextField)field(screen,"link")).focused=false;
+   screen.mouseScrolled(sx+20,sy+87,1);((DiaryTextField)field(screen,"link")).focused=false;
    check(!screen.keyPressed(269,0,2)&&(int)field(screen,"page")==0,"modified shortcut hijacked");
    check(screen.keyPressed(269,0,0)&&(int)field(screen,"page")>0,"End did not reach last page");
    check(!((DiaryButton)field(screen,"pageNext")).active&&((DiaryButton)field(screen,"pagePrevious")).active,"last page boundary buttons wrong");
@@ -144,7 +149,33 @@ public class MusicScreenHarness {
    int cancels=lib.cancels;invoke(screen,"requestImport");check(lib.cancels==cancels+1,"cancel did not reach importer");
    lib.state=new LocalMusicLibrary.Snapshot(List.of(),false,false,"ready");screen.tick();check((int)field(screen,"page")==0,"empty list retained invalid page");
    check(!((DiaryButton)field(screen,"pagePrevious")).active&&!((DiaryButton)field(screen,"pageNext")).active,"empty library retained page actions");
-   screen.onClose();check(Minecraft.instance.screen==parent,"music library lost its parent");cases++;
+   lib.state=new LocalMusicLibrary.Snapshot(tracks,true,false,"ready");screen.tick();
+   DiaryTextField search=(DiaryTextField)field(screen,"search");
+   screen.keyPressed(70,0,2);check(search.isFocused()&&!((DiaryTextField)field(screen,"link")).isFocused(),"Ctrl+F did not focus search");
+   search.setValue("39");screen.tick();check(((List<?>)field(screen,"displayed")).size()==1,"search did not filter to one title");
+   check(screen.keyPressed(256,0,0)&&((List<?>)field(screen,"displayed")).size()==40,"Escape did not clear search");
+   search=(DiaryTextField)field(screen,"search");search.setValue("no matching title");screen.tick();
+   GuiGraphics noMatch=new GuiGraphics();screen.render(noMatch,0,0,0);noMatch.flush();
+   check(noMatch.texts.stream().anyMatch(t->t.value().startsWith("Sin coincidencias")),"filtered empty state pretended library was empty");
+   LocalMenuMusic.playing="id39";screen.focusPlaying();check((int)field(screen,"page")>0&&((List<?>)field(screen,"displayed")).size()==40,"find playing did not reset filters and reveal page");
+   ((DiaryTextField)field(screen,"search")).focused=false;((DiaryTextField)field(screen,"link")).focused=false;
+   boolean wasPaused=LocalMenuMusic.paused;check(screen.keyPressed(32,0,0)&&LocalMenuMusic.paused!=wasPaused,"Space did not toggle playback");
+   int oldSkips=LocalMenuMusic.skips;check(screen.keyPressed(262,0,4)&&LocalMenuMusic.skips==oldSkips+1,"Alt+right did not skip");
+   ((DiaryTextField)field(screen,"search")).focused=true;oldSkips=LocalMenuMusic.skips;
+   check(!screen.keyPressed(262,0,4)&&oldSkips==LocalMenuMusic.skips,"transport hijacked editor");
+   invoke(screen,"showTools");check(Minecraft.instance.screen instanceof DiaryMusicToolsScreen,"tools sheet did not open");
+   var tools=(DiaryMusicToolsScreen)Minecraft.instance.screen;tools.rebuild(width,height);
+   for(int actionPage=0;actionPage<7;actionPage++){
+    for(var widget:tools.renderables){var a=(AbstractWidget)widget;check(a.width>0&&a.x>=0&&a.y>=0&&a.x+a.width<=width&&a.y+a.height<=height,"tools outside viewport");
+     for(var other:tools.renderables)if(other!=widget){var b=(AbstractWidget)other;check(!(a.x<b.x+b.width&&a.x+a.width>b.x&&a.y<b.y+b.height&&a.y+a.height>b.y),"tools overlap");}}
+    invoke(tools,"changePage",1);
+   }
+   String[] renamed={null};var editor=new DiaryMusicToolsScreen(screen,Component.literal("Rename"),"old",value->renamed[0]=value);editor.rebuild(width,height);
+   DiaryTextField titleField=(DiaryTextField)field(editor,"field");titleField.setValue("new draft");editor.rebuild(width,height);
+   check(((DiaryTextField)field(editor,"field")).getValue().equals("new draft"),"rename resize lost draft");
+   editor.keyPressed(257,0,0);check("new draft".equals(renamed[0])&&Minecraft.instance.screen==screen,"rename did not save/return");
+   renamed[0]=null;editor.onClose();check(renamed[0]==null,"Back committed rename");
+   LocalMenuMusic.playing=null;screen.onClose();check(Minecraft.instance.screen==parent,"music library lost its parent");cases++;
   }
   System.out.println("Music library GUI: "+cases+" layouts, resize, direct imports, deletion confirmation and pagination passed");
  }
@@ -169,7 +200,10 @@ class Executable(unittest.TestCase):
                 self.fail('JDK 17 required')
             self.skipTest('JDK unavailable; CI requires execution')
         with tempfile.TemporaryDirectory() as temp:
-            files = {**STUBS, P+'client/screens/DiaryMusicLibraryScreen.java': SOURCE, 'MusicScreenHarness.java': HARNESS}
+            files = {**STUBS, P+'client/screens/DiaryMusicLibraryScreen.java': SOURCE,
+                     P+'client/screens/DiaryMusicToolsScreen.java': (ROOT / f'src/main/java/{P}client/screens/DiaryMusicToolsScreen.java').read_text(),
+                     P+'client/audio/MusicLibraryView.java': (ROOT / f'src/main/java/{P}client/audio/MusicLibraryView.java').read_text(),
+                     'MusicScreenHarness.java': HARNESS}
             paths = []
             for name, text in files.items():
                 path = Path(temp) / name

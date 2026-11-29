@@ -39,18 +39,31 @@ public final class BundledMusicTools {
             throw new IOException("runtime_error");
         }
         List<NativeFile> files = new ArrayList<>();
+        java.util.Set<String> names = new java.util.HashSet<>();
+        int archiveCount = integer(manifest, "archive.count", 10);
+        if (archiveCount < 1) throw new IOException("runtime_error");
+        for (int i = 0; i < archiveCount; i++) {
+            String kind = manifest.getProperty("archive." + i + ".kind", "");
+            if (!kind.equals("raw") && !kind.equals("zip")) throw new IOException("runtime_error");
+        }
         int count = integer(manifest, "file.count", 100);
         for (int i = 0; i < count; i++) {
             String prefix = "file." + i + ".";
             String name = manifest.getProperty(prefix + "name", "");
-            if (!name.matches("[A-Za-z0-9_.-]+") || name.equals(".") || name.equals("..")) throw new IOException("runtime_error");
-            files.add(new NativeFile(integer(manifest, prefix + "archive", 10), name,
+            String windowsName = name.toLowerCase(java.util.Locale.ROOT);
+            if (!name.matches("[A-Za-z0-9_.-]+") || name.endsWith(".")
+                    || windowsName.matches("(?:con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\\..*)?")
+                    || !names.add(windowsName)) throw new IOException("runtime_error");
+            int archive = integer(manifest, prefix + "archive", 10);
+            if (archive >= archiveCount) throw new IOException("runtime_error");
+            files.add(new NativeFile(archive, name,
                 manifest.getProperty(prefix + "entry", ""), number(manifest, prefix + "size"),
                 manifest.getProperty(prefix + "sha256", "")));
         }
         Path parent = musicRoot.resolve("runtime");
         Path destination = parent.resolve(id);
         Files.createDirectories(parent);
+        if (!Files.isDirectory(parent, LinkOption.NOFOLLOW_LINKS)) throw new IOException("runtime_error");
         if (!valid(destination, files)) install(manifest, files, parent, destination);
         return new Tools(destination.resolve("yt-dlp.exe"), destination, destination.resolve("deno.exe"));
     }
@@ -132,14 +145,28 @@ public final class BundledMusicTools {
 
     private static boolean valid(Path directory, List<NativeFile> files) throws IOException {
         if (files.size() < 4 || !Files.isDirectory(directory, LinkOption.NOFOLLOW_LINKS)) return false;
+        // Windows loads adjacent DLLs: an unlisted file is not a verified cache.
+        java.util.Set<String> expected = new java.util.HashSet<>();
+        for (NativeFile file : files) expected.add(file.name());
+        expected.add("THIRD_PARTY_MUSIC.md");
+        try (var children = Files.list(directory)) {
+            for (Path child : children.toList()) {
+                if (!expected.contains(child.getFileName().toString())
+                        || !Files.isRegularFile(child, LinkOption.NOFOLLOW_LINKS)) return false;
+            }
+        }
         for (NativeFile file : files) {
+            if (Thread.currentThread().isInterrupted()) throw new IOException("runtime_error");
             Path target = directory.resolve(file.name());
             if (!Files.isRegularFile(target, LinkOption.NOFOLLOW_LINKS) || Files.size(target) != file.size()) return false;
             MessageDigest hash = digest();
             try (InputStream input = Files.newInputStream(target)) {
                 byte[] bytes = new byte[65536];
                 int read;
-                while ((read = input.read(bytes)) != -1) hash.update(bytes, 0, read);
+                while ((read = input.read(bytes)) != -1) {
+                    if (Thread.currentThread().isInterrupted()) throw new IOException("runtime_error");
+                    hash.update(bytes, 0, read);
+                }
             }
             if (!HexFormat.of().formatHex(hash.digest()).equals(file.sha256())) return false;
         }

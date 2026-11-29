@@ -57,6 +57,16 @@ public class ScrollHarness {
         SmoothScroll scroll = new SmoothScroll(0.5, 0.1);
         AbstractSelectionList<?> list = new AbstractSelectionList<>(1000);
         switch (args[0]) {
+            case "finite_inputs":
+                scroll = new SmoothScroll(Double.NaN, Double.POSITIVE_INFINITY);
+                for(double invalid:new double[]{Double.NaN,Double.POSITIVE_INFINITY,Double.NEGATIVE_INFINITY}){
+                    if(scroll.wheel(list,invalid,100)||scroll.wheel(list,1,invalid))throw new AssertionError("invalid wheel accepted");
+                    scroll.setTarget(list,invalid);scroll.tick(list);at(list,0);
+                }
+                if(scroll.wheel(list,1,-100))throw new AssertionError("negative wheel scale accepted");
+                scroll.wheel(list,-1,100);scroll.tick(list);
+                if(!Double.isFinite(list.getScrollAmount())||list.getScrollAmount()<=0)throw new AssertionError("invalid config poisoned scroll");
+                break;
             case "wheel_easing":
                 scroll.wheel(list, -1, 100);
                 scroll.tick(list); at(list, 50);
@@ -214,7 +224,7 @@ class SmoothScrollJavaTests(unittest.TestCase):
 
 # One process per scenario isolates the fake Minecraft singleton.
 for _case in (
-    'wheel_easing', 'idle_drag', 'drag_during_easing', 'wheel_after_drag_before_tick',
+    'finite_inputs', 'wheel_easing', 'idle_drag', 'drag_during_easing', 'wheel_after_drag_before_tick',
     'keyboard_scroll', 'replacement_list_same_position', 'set_target_fresh',
     'set_target_after_drag', 'world_no_easing', 'bounds_and_shrinking_list',
     'null_list', 'snap_cancels_target', 'fractional_external_change',

@@ -22,8 +22,7 @@ public class FadingMusicInstance extends AbstractSoundInstance implements Tickab
         // apaga ni se atenua con el slider "Musica" de Minecraft: manda el slider
         // propio del cronista y, por encima, el volumen maestro general.
         super(sound.getLocation(), SoundSource.MASTER, RandomSource.create());
-        this.volume = initialVolume;
-        this.dynamicVolume = initialVolume;
+        setDynamicVolume(initialVolume);
         this.pitch = 1.0f;
         this.looping = false;
         this.delay = 0;
@@ -38,7 +37,7 @@ public class FadingMusicInstance extends AbstractSoundInstance implements Tickab
     }
 
     public void setDynamicVolume(float v) {
-        this.dynamicVolume = Math.max(0f, Math.min(1f, v));
+        this.dynamicVolume = Float.isFinite(v) ? Math.max(0f, Math.min(1f, v)) : 0f;
         this.volume = this.dynamicVolume;
     }
 

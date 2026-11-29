@@ -48,7 +48,7 @@ public final class LocalMusicInstance extends FadingMusicInstance {
                 if (!Files.isRegularFile(file, LinkOption.NOFOLLOW_LINKS) || Files.size(file) > LocalMusicLibrary.MAX_TRACK_BYTES) {
                     throw new java.io.IOException("Missing or oversized local music");
                 }
-                InputStream input = Files.newInputStream(file);
+                InputStream input = Files.newInputStream(file, LinkOption.NOFOLLOW_LINKS);
                 try { return new OggAudioStream(input); }
                 catch (Throwable failure) { input.close(); throw failure; }
             } catch (Exception failure) {

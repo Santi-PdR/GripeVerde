@@ -47,6 +47,12 @@ if '/slow' in url:
     (out.parent.parent / 'child.pid').write_text(str(child.pid))
     (out.parent.parent / 'started').write_text('yes')
     time.sleep(60)
+if '/titlelink' in url:
+    out.write_bytes(b'OggS' + bytes(100))
+    external = out.parent.parent / 'outside-title.txt'
+    external.write_text('external title', encoding='utf-8')
+    title.symlink_to(external)
+    sys.exit(0)
 if '/failure' in url:
     out.write_bytes(b'OggSpartial')
     sys.exit(1)
@@ -89,6 +95,61 @@ public class LocalLibraryHarness {
     check(Files.readString(root.resolve("library.properties")).contains(mode.equals("cleanup")?"enabled=false":"mode=BROKEN"),"load rewrote damaged index");
     check(Files.exists(library.trackPath(library.snapshot().tracks().get(0).id())),"recovery deleted valid song");return;
    }
+   if(mode.equals("symlinkindex")||mode.equals("symlinkroot")){
+    check(library.snapshot().status().equals("storage_error")&&library.snapshot().tracks().isEmpty(),"unsafe root/index accepted");return;
+   }
+   if(mode.equals("filesafety")){
+    check(library.snapshot().tracks().size()==1,"bad/truncated/symlink audio loaded or valid song lost");
+    check(Files.exists(root.resolve("00000000-0000-0000-0000-000000000002.ogg")),"invalid indexed audio deleted instead of preserved");
+    check(Files.exists(root.resolve("------------------------------------.ogg")),"non-UUID user file cleaned");
+    check(Files.isDirectory(root.resolve("00000000-0000-0000-0000-000000000099.ogg")),"orphan directory was deleted");
+    check(library.usedBytes()>0&&library.usedBytes()<10000,"usage counted symlink/directory instead of regular audio");return;
+   }
+   if(mode.equals("tailend")){
+    library.cancelImport();var flag=LocalMusicLibrary.class.getDeclaredField("cancelled");flag.setAccessible(true);
+    check(!((java.util.concurrent.atomic.AtomicBoolean)flag.get(library)).get(),"idle cancel poisoned next progress");
+    Path log=root.resolve("tail.log");Files.writeString(log,"GV_DOWNLOAD:67.3%");
+    Class<?> type=Arrays.stream(LocalMusicLibrary.class.getDeclaredClasses()).filter(t->t.getSimpleName().equals("ProgressTail")).findFirst().orElseThrow();
+    var constructor=type.getDeclaredConstructor(LocalMusicLibrary.class,Path.class);constructor.setAccessible(true);
+    var finish=type.getDeclaredMethod("finish");finish.setAccessible(true);
+    try(var tail=(AutoCloseable)constructor.newInstance(library,log)){finish.invoke(tail);}
+    check(library.progress().percent()==67,"last unterminated progress record lost");
+    check(LocalMusicLibrary.cleanTitle(null).equals("Local audio"),"null title crashed");
+    check(!LocalMusicLibrary.cleanTitle("bad\ud800title").contains("\ud800"),"unpaired surrogate retained");return;
+   }
+   if(mode.equals("closequeued")){
+    var f=LocalMusicLibrary.class.getDeclaredField("worker");f.setAccessible(true);
+    var executor=(java.util.concurrent.ExecutorService)f.get(library);
+    var started=new java.util.concurrent.CountDownLatch(1);
+    executor.execute(()->{started.countDown();try{Thread.sleep(60000);}catch(InterruptedException expected){Thread.currentThread().interrupt();}});
+    check(started.await(2,java.util.concurrent.TimeUnit.SECONDS),"queue blocker missing");
+    library.setMode(LocalMusicLibrary.Mode.LOCAL);library.close();
+    check(!library.snapshot().busy()&&library.snapshot().status().equals("cancelled"),"discarded save stayed busy forever");return;
+   }
+   if(mode.equals("titlelink")){
+    library.importLink("https://youtu.be/titlelink");await(library);
+    check(library.snapshot().status().equals("import_failed")&&library.snapshot().tracks().isEmpty(),"symbolic metadata imported");return;
+   }
+   if(mode.equals("metadata")){
+    library.importLink("https://youtu.be/good");await(library);String id=library.snapshot().tracks().get(0).id();
+    library.toggleFavorite(id);await(library);library.rename(id,"  Música del Café  ");await(library);
+    library.setPlaybackOptions(true,true);await(library);
+    var track=library.snapshot().tracks().get(0);
+    check(track.favorite()&&track.title().equals("Música del Café"),"favorite/rename mutation lost");
+    check(library.usedBytes()>0,"disk usage not refreshed");
+    var extra=List.of(track,new LocalMusicLibrary.Track("b","Zulu"),new LocalMusicLibrary.Track("c","Alpha"));
+    check(MusicLibraryView.select(extra,"cafe",MusicLibraryView.Sort.IMPORTED,false).equals(List.of(track)),"accent-insensitive search failed");
+    check(MusicLibraryView.select(extra,"MÚSICA",MusicLibraryView.Sort.TITLE,true).equals(List.of(track)),"case search/favorite filter failed");
+    check(MusicLibraryView.select(extra,"",MusicLibraryView.Sort.TITLE,false).get(0).id().equals("c"),"title sort failed");
+    check(MusicLibraryView.select(extra,"",MusicLibraryView.Sort.RECENT,false).get(0).id().equals("c"),"recent sort failed");
+    check(MusicLibraryView.exportTitles(extra).contains("Zulu")&&!MusicLibraryView.exportTitles(extra).contains(id),"export leaked identifiers");
+    check(MusicLibraryView.clock(72).equals("1:12")&&MusicLibraryView.clock(-1).equals("0:00"),"elapsed formatter failed");
+    try(var reloaded=new LocalMusicLibrary(root)){await(reloaded);check(reloaded.shuffle()&&reloaded.repeatOne()&&reloaded.snapshot().tracks().get(0).equals(track),"metadata/options not durable");}
+    // Failed index replacement must keep the old title/favorite in memory.
+    Files.delete(root.resolve("library.properties"));Files.createDirectory(root.resolve("library.properties"));
+    Files.writeString(root.resolve("library.properties/locked"),"keep");library.rename(id,"not committed");await(library);
+    check(library.snapshot().status().equals("storage_error")&&library.snapshot().tracks().get(0).equals(track),"failed rename changed in-memory title");return;
+   }
    if(mode.equals("corrupt")){check(library.snapshot().status().equals("storage_error"),"corrupt index not reported");return;}
    if(mode.equals("limits")){
     check(library.snapshot().tracks().size()==40,"valid full library did not load");
@@ -102,6 +163,10 @@ public class LocalLibraryHarness {
    }
    if(mode.equals("progress")){
     var parse=LocalMusicLibrary.class.getDeclaredMethod("readProgressLine",String.class);parse.setAccessible(true);
+    var diagnostic=LocalMusicLibrary.class.getDeclaredField("downloadFailure");diagnostic.setAccessible(true);
+    for(var pair:List.of(new String[]{"ERROR: HTTP Error 429","rate_limited"},new String[]{"Video unavailable","unavailable"},new String[]{"not available in your country","region_blocked"},new String[]{"does not pass filter","duration_limit"})){
+     parse.invoke(library,pair[0]);check(diagnostic.get(library).equals(pair[1]),"sanitized diagnostic category failed");
+    }
     parse.invoke(library,"GV_DOWNLOAD:101%");check(library.progress().percent()==-1,"out-of-range percentage accepted");
     parse.invoke(library,"GV_DOWNLOAD:NA%");check(library.progress().stage().equals("downloading")&&library.progress().percent()==-1,"unknown total fabricated percentage");
     parse.invoke(library,"GV_DOWNLOAD:NaN%");check(library.progress().percent()==-1,"invalid percentage accepted");
@@ -281,6 +346,20 @@ public class MixedHarness {
     var active=current();active.elapsed=5000;active.markDone();mc.engine.active.remove(active);MenuMusic.tick();
    }
    check(ids.size()==7&&ids.stream().filter(id->id.startsWith("mod:")).count()==4,"mixed cycle missing bundled/local entries");
+   lib.setPlaybackOptions(true,false);while(lib.snapshot().busy())Thread.sleep(10);
+   LocalMenuMusic.stop();var idField=LocalMenuMusic.class.getDeclaredField("currentId");idField.setAccessible(true);idField.set(null,null);
+   MenuMusic.tick();Set<String> shuffled=new HashSet<>();
+   for(int i=0;i<7;i++){
+    MenuMusic.tick();check(shuffled.add(LocalMenuMusic.currentId()),"shuffled cycle repeated before exhausting queue");
+    var active=current();active.elapsed=5000;active.markDone();mc.engine.active.remove(active);MenuMusic.tick();
+   }
+   check(shuffled.size()==7&&mc.engine.active.size()==1,"shuffle lost/overlapped entries");
+   lib.setPlaybackOptions(true,true);while(lib.snapshot().busy())Thread.sleep(10);
+   MenuMusic.tick();String repeating=LocalMenuMusic.currentId();var repeatingSound=current();repeatingSound.elapsed=5000;
+   repeatingSound.markDone();mc.engine.active.remove(repeatingSound);MenuMusic.tick();
+   check(repeating.equals(LocalMenuMusic.currentId()),"repeat-one advanced to another song");
+   LocalMenuMusic.skip(1);MenuMusic.tick();check(!repeating.equals(LocalMenuMusic.currentId()),"repeat-one blocked explicit skip");
+   lib.setPlaybackOptions(false,false);while(lib.snapshot().busy())Thread.sleep(10);
    LocalMenuMusic.togglePause();MenuMusic.tick();check(mc.engine.active.isEmpty(),"mixed pause left audio");LocalMenuMusic.togglePause();MenuMusic.tick();
    mc.level=new Object();MenuMusic.tick();check(mc.engine.active.isEmpty(),"mixed menu music in world");mc.level=null;MenuMusic.tick();
    state.set(lib,new LocalMusicLibrary.Snapshot(tracks,LocalMusicLibrary.Mode.MOD,false,"ready"));MenuMusic.tick();check(mc.engine.active.size()==1&&current()==null,"return to Mod overlapped players");
@@ -318,7 +397,7 @@ class Executable(unittest.TestCase):
             self.skipTest('JDK unavailable; CI requires executable tests')
         with tempfile.TemporaryDirectory() as temp:
             work = Path(temp)
-            sources = {**MENU_STUBS, **OWNER_STUBS, P+'MenuMusic.java': MENU_SOURCE, P+'LocalMusicLibrary.java': LIBRARY, P+'LocalMenuMusic.java': OWNER,
+            sources = {**MENU_STUBS, **OWNER_STUBS, P+'MenuMusic.java': MENU_SOURCE, P+'LocalMusicLibrary.java': LIBRARY, P+'LocalMenuMusic.java': OWNER, P+'MusicLibraryView.java': (ROOT / f'src/main/java/{P}MusicLibraryView.java').read_text(),
                        'LocalLibraryHarness.java': HARNESS, 'LocalPlaybackHarness.java': OWNER_HARNESS, 'MixedHarness.java': MIXED_HARNESS}
             paths = []
             for name, content in sources.items():
@@ -327,7 +406,7 @@ class Executable(unittest.TestCase):
                 path.write_text(content)
                 paths.append(str(path))
             subprocess.run(['javac', '--release', '17', '-encoding', 'UTF-8', '-d', temp, *paths], check=True, timeout=60)
-            for case in ('normal', 'cancel', 'earlycancel', 'preparecancel', 'missing', 'corrupt', 'limits', 'cache', 'modes', 'legacy', 'progress', 'invalidmode', 'cleanup'):
+            for case in ('normal', 'cancel', 'earlycancel', 'preparecancel', 'missing', 'corrupt', 'limits', 'cache', 'modes', 'legacy', 'progress', 'invalidmode', 'cleanup', 'filesafety', 'symlinkindex', 'symlinkroot', 'tailend', 'closequeued', 'titlelink', 'metadata'):
                 with self.subTest(case=case):
                     root = work / ('music with spaces 100% ' + case)
                     (root / 'tools').mkdir(parents=True)
@@ -354,6 +433,25 @@ class Executable(unittest.TestCase):
                             (orphan / 'do-not-remove').write_text('not a regular audio file')
                     if case == 'legacy':
                         (root / 'library.properties').write_text('count=0\nenabled=true\n')
+                    if case == 'filesafety':
+                        entries = ['count=5']
+                        for number, data in enumerate((b'OggSvalid', b'', b'Ogg', b'notogg', b'OggSlinked'), 1):
+                            track_id = '00000000-0000-0000-0000-' + f'{number:012d}'
+                            entries.append(f'{number-1}.id={track_id}')
+                            path = root / (track_id + '.ogg')
+                            if number == 5:
+                                outside = work / 'linked-audio'; outside.write_bytes(data); path.symlink_to(outside)
+                            else:
+                                path.write_bytes(data)
+                        (root / '------------------------------------.ogg').write_text('user file')
+                        (root / '00000000-0000-0000-0000-000000000099.ogg').mkdir()
+                        (root / 'dangling.ogg').symlink_to(work / 'no-such-audio')
+                        (root / 'library.properties').write_text('\n'.join(entries))
+                    if case == 'symlinkindex':
+                        target = work / 'external-index'; target.write_text('count=0\nenabled=true\n')
+                        (root / 'library.properties').symlink_to(target)
+                    if case == 'symlinkroot':
+                        target = work / 'external-root'; root.rename(target); root.symlink_to(target, target_is_directory=True)
                     if case == 'corrupt':
                         (root / 'library.properties').write_text('count=not a number\n')
                     subprocess.run([shutil.which('java'), '-cp', temp, 'LocalLibraryHarness', str(root), case], check=True, timeout=30,
