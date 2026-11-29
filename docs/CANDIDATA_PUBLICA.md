@@ -6,6 +6,19 @@ en el servidor. No se ha cambiado la versión 0.401.0 ni autorizado una release
 nueva: identificar esta candidata por commit, ejecución CI y SHA-256 del JAR,
 no solo por su nombre.
 
+## Navegación y edición incluidas
+
+La ficha de despachos conserva ranura/foco/cursor/selección al redimensionar,
+permite llegar a los botones con Tab y deja de cambiar páginas con la rueda
+fuera de sus filas. Asignar una tecla no escribe su carácter en el mensaje;
+editar/desasignar/reconstruir cancela capturas pendientes. Enter numérico
+soportado. Geometría comprobada en 60 combinaciones de ventana/puente opcional.
+
+La búsqueda rápida de idiomas usa reloj monotónico, estado acotado, Backspace
+que actualiza la selección y descarta consultas expiradas. Ignora filas sin
+idioma y no confunde el primer clic con un doble clic a origen negativo.
+Son regresiones con dobles de entrada/GUI, no una sesión nativa de Minecraft.
+
 ## Auditoría transversal incluida
 
 Además de conservar las mejoras musicales y la recuperación no destructiva,
@@ -21,7 +34,7 @@ inválido y límites UTF-16. No son capturas GPU ni pruebas de red/servidor real
 
 ## Candidata actual: motor musical incluido y botón opcional
 
-La build **74a411e** incluye dentro del JAR el motor musical para **Windows
+La build **b42efb4** incluye dentro del JAR el motor musical para **Windows
 10/11 x64** (yt-dlp, FFmpeg/ffprobe y Deno). El jugador no instala herramientas
 aparte. Sustituye la implementación anterior `bc00339`, que sí las exigía.
 
@@ -30,19 +43,19 @@ Eternal**, sin duplicar callback/dibujo, sin fijar versión y sin dependencia en
 Gradle ni mods.toml. Sin el mod no aparece botón ni hueco extra. Darkest Hours
 no se incrusta: el runtime musical y la compatibilidad son cosas independientes.
 
-Código **74a411edfd65e3cef95b2e4fec488448553aba98**:
-[CI 46309145500 aprobada](https://github.com/Santi-PdR/GripeVerde/actions/runs/46309145500),
+Código **b42efb426dfff6da7ac8668f069f1c19ba4981db**:
+[CI 46310733860 aprobada](https://github.com/Santi-PdR/GripeVerde/actions/runs/46310733860),
 incluyendo Java/Forge, puente opcional, instalador en PowerShell 5.1/7 y prueba
 Windows de los ejecutables extraídos del JAR (sin herramientas en PATH),
 conversión a Vorbis y eval JS.
 
-- Artefacto: **GripeVerde-jar / 15329730050**, ZIP **157314093 bytes**.
-- JAR comprobado en Windows: **157433620 bytes**.
+- Artefacto: **GripeVerde-jar / 15329663471**, ZIP **157315189 bytes**.
+- JAR comprobado en Windows: **157434546 bytes**.
 - SHA-256 del **JAR**, calculado por la prueba nativa:
-  `cc48eefe10f7480c319cea45c5b66690f1be000e251cfb6cb3cbf856de003cb5`.
+  `73da813e70577a36999a585f7734f2b1b0701415fcd870739dac9b7d27e29db1`.
 
 ```powershell
-gh run download 46309145500 --repo Santi-PdR/GripeVerde --name GripeVerde-jar --dir .\candidata-musica
+gh run download 46310733860 --repo Santi-PdR/GripeVerde --name GripeVerde-jar --dir .\candidata-musica
 ```
 
 Cerrar Minecraft antes de instalar. La release anterior no contiene estos cambios.

@@ -18,8 +18,10 @@
   no aplica con el primer clic si el reloj tiene origen negativo o vuelve atrás.
 - Regresiones ejecutables de métodos reales con dobles: 60 combinaciones de
   ventana/puente opcional, selección al redimensionar, captura/foco, bordes y
-  búsqueda. Local sin JDK: validación parcial; CI Java/Forge/Windows pendiente.
-  Sin bump ni release; prueba visual/nativa dentro de Minecraft pendiente.
+  búsqueda. CI 46310733860 (b42efb4) aprobó las nuevas pruebas Java, Forge,
+  instalador PowerShell y ejecutables Windows integrados. Helper fijado al
+  artefacto 15329663471 verificado. Sin bump ni release; prueba visual/nativa
+  dentro de Minecraft pendiente.
 
 ## En desarrollo — Controles, HUD y estados de sesión
 

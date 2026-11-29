@@ -8,8 +8,11 @@
   cursor y selección. Hoja adaptada a ventanas compactas. Idiomas usa búsqueda
   monotónica/acotada, Backspace coherente con selección/expiración y filas
   sintéticas seguras; doble clic requiere un primer clic válido. Nuevas
-  regresiones de métodos reales/dobles; local parcial sin JDK, CI pendiente.
-  Helper mantiene la anterior candidata verificada hasta aprobar esta build.
+  regresiones de métodos reales/dobles (60 combinaciones) aprobadas en CI
+  46310733860 (b42efb4), junto a Forge, PowerShell y motor Windows integrado.
+  Helper fijado a artefacto 15329663471, JAR 157434546 bytes, SHA-256
+  73da813e70577a36999a585f7734f2b1b0701415fcd870739dac9b7d27e29db1.
+  Sin bump/release; sesión nativa visual/escucha/servidor pendiente.
 
 - **Auditoría transversal de controles y sesión:** toggles sincronizan estado
   externo/narración y ajustan valores largos; barras validan geometría/progreso,
