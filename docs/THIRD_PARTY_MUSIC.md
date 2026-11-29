@@ -29,9 +29,11 @@ without updating the lock and reviewing its notices/source availability.
   `licenses/`. Shared DLLs remain separate files, not linked into Java classes.
 - **Deno 2.9.8**, Windows x64 distribution, for yt-dlp's JavaScript challenges.
   Source and dependencies: https://github.com/denoland/deno/tree/v2.9.8
-  Deno project MIT license is included in `licenses/`; its third-party notices
-  are also embedded in Deno and can be printed with the bundled `deno license`
-  command. The original ZIP is retained intact in the JAR.
+  Deno project MIT license is included in `licenses/` and the original ZIP is
+  retained intact in the JAR. Its dependency sources are pinned by the upstream
+  release and lockfiles. The MIT project notice alone must not be represented
+  as the license of every third-party dependency: review their attribution and
+  redistribution requirements before a public release.
 
 These programs remain governed by their respective licenses. GripeVerde does
 not relicense them. Attribution and source links must accompany redistribution;

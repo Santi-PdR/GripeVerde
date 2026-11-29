@@ -4,6 +4,7 @@ No provider download: versions, bundled JS runtime and generated-tone conversion
 """
 from pathlib import Path
 import os
+import hashlib
 import subprocess
 import sys
 import tempfile
@@ -26,7 +27,7 @@ def main():
         result = subprocess.run(['java', '-cp', str(jar) + os.pathsep + tmp, 'RuntimeSmoke', tmp],
                                 text=True, capture_output=True, check=True, timeout=180)
         tools = Path(result.stdout.strip().splitlines()[-1])
-        env = {**os.environ, 'PATH': str(tools) + os.pathsep + str(Path(os.environ['SystemRoot']) / 'System32')}
+        env = {**os.environ, 'DENO_NO_UPDATE_CHECK': '1', 'PATH': str(tools) + os.pathsep + str(Path(os.environ['SystemRoot']) / 'System32')}
         for name in ('yt-dlp', 'ffmpeg', 'ffprobe', 'deno'):
             flag = '--version' if name in ('yt-dlp', 'deno') else '-version'
             subprocess.run([str(tools / (name + '.exe')), flag], env=env, check=True, timeout=60)
@@ -42,9 +43,16 @@ def main():
                                env=env, capture_output=True, text=True, check=True, timeout=30)
         if probe.stdout.strip() != 'vorbis':
             raise RuntimeError('Embedded FFmpeg did not produce Vorbis audio')
-        # Deno contains its third-party license notices, not just the project MIT notice.
-        subprocess.run([str(tools / 'deno.exe'), 'license'], env=env, check=True, timeout=30,
-                       stdout=subprocess.DEVNULL)
+        javascript = subprocess.run([str(tools / 'deno.exe'), 'eval', '--no-config', 'console.log(6 * 7)'],
+                                    env=env, capture_output=True, text=True, check=True, timeout=30)
+        if javascript.stdout.strip() != '42':
+            raise RuntimeError('Embedded JavaScript runtime did not execute the offline fixture')
+        digest = hashlib.sha256()
+        with jar.open('rb') as source:
+            for chunk in iter(lambda: source.read(1024 * 1024), b''):
+                digest.update(chunk)
+        print('::notice title=Verified candidate JAR::Size=' + str(jar.stat().st_size)
+              + ' bytes; SHA-256=' + digest.hexdigest(), flush=True)
         print('Windows embedded runtime: all executables and Vorbis conversion passed without PATH tools')
 
 
