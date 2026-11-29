@@ -4,6 +4,23 @@ Función optativa de cliente para Minecraft 1.20.1 / Forge 47.x. No requiere
 instalar nada en el servidor y no transmite enlaces ni canciones a otros jugadores.
 La banda sonora original sigue siendo el valor predeterminado.
 
+## Build de prueba verificada
+
+Código **bc00339b111cdb53d51a70336880fe13b94ad055**.
+[CI 46221503899 aprobada](https://github.com/Santi-PdR/GripeVerde/actions/runs/46221503899):
+suites Java de biblioteca/GUI, regresiones previas y compilación Forge completas.
+Artefacto **GripeVerde-jar / 15293644292**, ZIP **10746457 bytes** (no es el tamaño
+ni el SHA-256 del JAR). No se publicó una release ni se cambió la versión 0.401.0.
+
+```powershell
+gh run download 46221503899 --repo Santi-PdR/GripeVerde --name GripeVerde-jar --dir .\candidata-musica
+```
+
+Descarga esta ejecución, no la release antigua. Instala con Minecraft cerrado,
+conservando los demás mods. Las herramientas de audio se instalan aparte.
+La validación local descubrió 159 tests, 35 omitidos por falta de JDK; la
+validación Java/Forge se hizo en CI. Descargas reales y escucha quedan pendientes.
+
 ## Uso
 
 1. Abre **La casa → Biblioteca** desde las opciones del mod.

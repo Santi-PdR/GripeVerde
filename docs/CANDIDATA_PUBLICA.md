@@ -6,6 +6,22 @@ en el servidor. No se ha cambiado la versión 0.401.0 ni autorizado una release
 nueva: identificar esta candidata por commit, ejecución CI y SHA-256 del JAR,
 no solo por su nombre.
 
+## Extensión optativa posterior: música local por enlaces
+
+La candidata de navegación documentada más abajo es la base histórica. La nueva
+build **bc00339** añade **La casa → Biblioteca** para YouTube, SoundCloud y Bandcamp
+mediante yt-dlp + FFmpeg/ffprobe instalados por el jugador. Spotify no admite
+la descarga directa y muestra su limitación: no está soportado como fuente de audio.
+Música solo de menú, guardada localmente; no requiere cambios del servidor.
+
+**Build actual con esta función:** [CI 46221503899 aprobada](https://github.com/Santi-PdR/GripeVerde/actions/runs/46221503899),
+artefacto **GripeVerde-jar / 15293644292**, ZIP **10746457 bytes**.
+Incluye suites nuevas de importación/procesos y 48 tamaños GUI, regresiones
+anteriores y build Forge. No incluye las herramientas externas, ni cambia la
+versión ni la release publicada. No se verificó la descarga de proveedores ni
+la reproducción nativa en este entorno. Añadir las pruebas de
+[docs/MUSICA_LOCAL.md](MUSICA_LOCAL.md) al checklist antes de distribuir.
+
 ## Fallos corregidos en esta revisión
 
 - **Créditos:** cuerpo con recorte propio, rueda, Page Up/Page Down, Home/End e

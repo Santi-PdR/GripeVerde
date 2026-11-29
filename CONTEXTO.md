@@ -15,7 +15,10 @@
   credenciales ni URLs en índice. Documentación: `docs/MUSICA_LOCAL.md`.
   Suites de proceso/propiedad con dobles y 48 tamaños GUI, más regresiones del
   reproductor original. Falta descarga real de proveedores, escucha nativa y
-  Windows con herramientas instaladas. Sin bump ni publicación.
+  Windows con herramientas instaladas. Código bc00339 / CI 46221503899 aprobada:
+  suites Java/GUI y build Forge; artefacto GripeVerde-jar 15293644292 (ZIP 10746457
+  bytes, no tamaño JAR). Local 159 tests, 35 skips sin JDK; lint 77 sin avisos y
+  8/8 espejos. Sin bump ni publicación; la release anterior sigue intacta.
 
 - **Cierre de navegación/controles (posterior a `dad3c03`):**
   Diario/Versiones vuelven al padre real y conservan posiciones independientes;
