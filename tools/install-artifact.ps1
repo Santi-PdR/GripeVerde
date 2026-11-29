@@ -143,7 +143,7 @@ try {
 
     # Retirar solo otras versiones de GripeVerde DESPUES de verificar la nueva.
     $previous = @(Get-ChildItem -LiteralPath $Mods -File -Filter 'gripeverde-*.jar' |
-        Where-Object { $_.FullName -ne $destination })
+        Where-Object { $_.Name -match $pattern -and $_.FullName -ne $destination })
     foreach ($old in $previous) {
         Remove-Item -LiteralPath $old.FullName -Force
         Write-Host "Retirado:   $($old.Name)"

@@ -175,6 +175,7 @@ public final class LocalMusicLibrary implements AutoCloseable {
         Snapshot before = snapshot;
         String result = "import_failed";
         try {
+            checkCancelled();
             if (cacheSize() + MAX_TRACK_BYTES > MAX_CACHE_BYTES) throw new ImportFailure("cache_full");
             staging = Files.createTempDirectory(root, "import-");
             Path titleFile = staging.resolve("title.txt");
@@ -182,6 +183,7 @@ public final class LocalMusicLibrary implements AutoCloseable {
             BundledMusicTools.Tools tools;
             try { tools = BundledMusicTools.prepare(root); }
             catch (IOException failure) {
+                checkCancelled(); // Shutdown/interruption during extraction is not a broken runtime.
                 String reason = failure.getMessage();
                 throw new ImportFailure(reason != null && List.of("unsupported_platform", "runtime_missing", "runtime_error").contains(reason)
                     ? reason : "runtime_error");
@@ -198,7 +200,11 @@ public final class LocalMusicLibrary implements AutoCloseable {
                 "--output", staging.toString().replace("%", "%%") + "/audio.%(ext)s",
                 "--print-to-file", "after_move:%(title).160s", titleFile.toString().replace("%", "%%"), "--", link.toASCIIString()));
             Process child;
-            try { child = new ProcessBuilder(args).redirectErrorStream(true).redirectOutput(log.toFile()).start(); }
+            ProcessBuilder builder = new ProcessBuilder(args).directory(staging.toFile())
+                .redirectErrorStream(true).redirectOutput(log.toFile());
+            builder.environment().put("DENO_NO_UPDATE_CHECK", "1");
+            builder.environment().put("NO_COLOR", "1");
+            try { child = builder.start(); }
             catch (IOException e) { throw new ImportFailure("missing_tools"); }
             process = child;
             long deadline = System.nanoTime() + IMPORT_TIMEOUT.toNanos();

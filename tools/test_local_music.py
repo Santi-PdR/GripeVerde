@@ -17,7 +17,7 @@ P = 'com/eternalcraft/gripeverde/client/audio/'
 LIBRARY = (ROOT / f'src/main/java/{P}LocalMusicLibrary.java').read_text()
 OWNER = (ROOT / f'src/main/java/{P}LocalMenuMusic.java').read_text()
 FAKE = r'''#!/usr/bin/env python3
-import pathlib, sys, time, subprocess
+import pathlib, sys, time, subprocess, os
 args = sys.argv[1:]
 assert args[-2] == '--'
 assert '--ignore-config' in args and '--no-plugin-dirs' in args
@@ -25,6 +25,9 @@ assert args[args.index('--playlist-items') + 1] == '1'
 assert '--cookies' not in args and '--exec' not in args
 out = pathlib.Path(args[args.index('--output') + 1].replace('%(ext)s', 'ogg').replace('%%', '%'))
 title = pathlib.Path(args[args.index('--print-to-file') + 2].replace('%%', '%'))
+assert pathlib.Path.cwd() == out.parent
+assert os.environ.get('DENO_NO_UPDATE_CHECK') == '1'
+assert os.environ.get('NO_COLOR') == '1'
 url = args[-1]
 if '/slow' in url:
     # Check cancellation kills the extractor and its child rather than leaving
@@ -81,6 +84,16 @@ public class LocalLibraryHarness {
    }
    check(library.snapshot().tracks().isEmpty(),"new library not empty");
    try{library.trackPath("../outside");throw new AssertionError("unsafe track id");}catch(IllegalArgumentException expected){}
+   if(mode.equals("earlycancel")){
+    Files.createFile(root.resolve("forbid-runtime"));
+    var field=LocalMusicLibrary.class.getDeclaredField("cancelled");field.setAccessible(true);
+    ((java.util.concurrent.atomic.AtomicBoolean)field.get(library)).set(true);
+    var download=LocalMusicLibrary.class.getDeclaredMethod("download",java.net.URI.class);download.setAccessible(true);
+    download.invoke(library,java.net.URI.create("https://youtu.be/good"));
+    check(library.snapshot().status().equals("cancelled"),"early cancellation not reported");
+    try(var files=Files.list(root)){check(files.noneMatch(p->p.getFileName().toString().startsWith("import-")),"cancel created staging");}
+    return;
+   }
    if(mode.equals("missing")){
     library.importLink("https://youtu.be/good");await(library);check(library.snapshot().status().equals("missing_tools"),"missing tool error not surfaced");return;
    }
@@ -116,7 +129,7 @@ public class LocalLibraryHarness {
 }'''
 
 OWNER_STUBS = {
- P+'BundledMusicTools.java': '''package com.eternalcraft.gripeverde.client.audio;public class BundledMusicTools{public record Tools(java.nio.file.Path extractor,java.nio.file.Path ffmpegDirectory,java.nio.file.Path deno){}public static Tools prepare(java.nio.file.Path root)throws java.io.IOException{return new Tools(root.resolve("tools/yt-dlp"),root.resolve("tools"),root.resolve("tools/deno"));}}''',
+ P+'BundledMusicTools.java': '''package com.eternalcraft.gripeverde.client.audio;public class BundledMusicTools{public record Tools(java.nio.file.Path extractor,java.nio.file.Path ffmpegDirectory,java.nio.file.Path deno){}public static Tools prepare(java.nio.file.Path root)throws java.io.IOException{if(java.nio.file.Files.exists(root.resolve("forbid-runtime")))throw new AssertionError("cancelled import prepared runtime");return new Tools(root.resolve("tools/yt-dlp"),root.resolve("tools"),root.resolve("tools/deno"));}}''',
  'net/minecraft/sounds/SoundSource.java': 'package net.minecraft.sounds;public enum SoundSource{MASTER}',
  'net/minecraftforge/fml/loading/FMLPaths.java': '''package net.minecraftforge.fml.loading;public class FMLPaths {public static final Entry GAMEDIR=new Entry();public static class Entry {public java.nio.file.Path get(){return java.nio.file.Path.of(".");}}}''',
  'net/minecraft/client/Minecraft.java': '''package net.minecraft.client;import com.eternalcraft.gripeverde.client.audio.LocalMusicInstance;
@@ -194,7 +207,7 @@ class Executable(unittest.TestCase):
                 path.write_text(content)
                 paths.append(str(path))
             subprocess.run(['javac', '--release', '17', '-encoding', 'UTF-8', '-d', temp, *paths], check=True, timeout=60)
-            for case in ('normal', 'cancel', 'missing', 'corrupt', 'limits', 'cache'):
+            for case in ('normal', 'cancel', 'earlycancel', 'missing', 'corrupt', 'limits', 'cache'):
                 with self.subTest(case=case):
                     root = work / ('music with spaces 100% ' + case)
                     (root / 'tools').mkdir(parents=True)

@@ -162,6 +162,9 @@ jobs:
         with:
           name: gripeverde-jar
           path: candidate
+      - name: Test candidate installer transactions in PowerShell
+        shell: pwsh
+        run: python tools/test_candidate_installer.py --require-powershell
       - name: Test embedded executables and offline Vorbis conversion
         shell: pwsh
         run: |
