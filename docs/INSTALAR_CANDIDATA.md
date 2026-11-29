@@ -45,7 +45,9 @@ La carpeta debe existir; el instalador no crea una instancia nueva por error.
 - Comprueba también `mods.toml`, modId y versión del manifiesto antes de instalar.
 - Copia y verifica un temporal en el mismo volumen antes de reemplazar el JAR.
 - Solo después de comprobar la copia instalada retira otras versiones con
-  nombre `gripeverde-<numero>.<numero>.<numero>.jar`.
+  nombre `gripeverde-<numero>.<numero>.<numero>.jar`. Compara nombres dentro de
+  esa carpeta, no rutas completas: un alias Windows 8.3 (como `RUNNER~1`) no
+  debe hacer que el JAR recién instalado se confunda con uno anterior.
 - Conserva Darkest Hours, CEDA Dispatch, JourneyMap y cualquier otro mod. También
   conserva nombres no versionados como `gripeverde-backup.jar` y los archivos
   que no sean JAR; estos últimos se notifican, no se mueven automáticamente.
@@ -63,6 +65,12 @@ conservación de otros mods/backups, rechazo de tamaño/hash/commit incorrectos,
 build fallida, artefacto caducado/ajeno, errores de sesión/API/descarga y JARs
 ambiguos. CI Windows lo exige con `--require-powershell`; en máquinas sin
 PowerShell la ejecución se declara omitida, no aprobada por simulación estática.
+
+Validación aprobada: [CI 46232847035](https://github.com/Santi-PdR/GripeVerde/actions/runs/46232847035),
+job `candidate-installer-windows`, **14 casos en cada uno de PowerShell 5.1 y 7**.
+El mismo CI aprobó Forge/Java y el motor musical extraído del JAR. Las regresiones
+Java incluyen cancelación antes de preparar el runtime y cierre durante esa
+preparación, además de los procesos hijos, la persistencia y la reproducción.
 
 Esto **no** verifica render, clic del botón de Darkest Hours, descargas reales de
 YouTube/SoundCloud/Bandcamp ni escucha dentro de Minecraft. Esas comprobaciones

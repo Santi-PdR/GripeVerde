@@ -8,7 +8,7 @@ no solo por su nombre.
 
 ## Candidata actual: motor musical incluido y botón opcional
 
-La build **7aa5298** incluye dentro del JAR el motor musical para **Windows
+La build **2a3da6e** incluye dentro del JAR el motor musical para **Windows
 10/11 x64** (yt-dlp, FFmpeg/ffprobe y Deno). El jugador no instala herramientas
 aparte. Sustituye la implementación anterior `bc00339`, que sí las exigía.
 
@@ -17,22 +17,32 @@ Eternal**, sin duplicar callback/dibujo, sin fijar versión y sin dependencia en
 Gradle ni mods.toml. Sin el mod no aparece botón ni hueco extra. Darkest Hours
 no se incrusta: el runtime musical y la compatibilidad son cosas independientes.
 
-Código **7aa5298ebf395de51625247be060b2e46f4d2dc7**:
-[CI 46223698961 aprobada](https://github.com/Santi-PdR/GripeVerde/actions/runs/46223698961),
-incluyendo Java/Forge, puente opcional y prueba Windows de los ejecutables
-extraídos del JAR (sin herramientas en PATH), conversión a Vorbis y eval JS.
+Código **2a3da6ee0a39ecebbcebf337c7ddbdfb12a8aef8**:
+[CI 46232847035 aprobada](https://github.com/Santi-PdR/GripeVerde/actions/runs/46232847035),
+incluyendo Java/Forge, puente opcional, instalador en PowerShell 5.1/7 y prueba
+Windows de los ejecutables extraídos del JAR (sin herramientas en PATH),
+conversión a Vorbis y eval JS.
 
-- Artefacto: **GripeVerde-jar / 15295415822**, ZIP **157282141 bytes**.
-- JAR comprobado en Windows: **157399860 bytes**.
+- Artefacto: **GripeVerde-jar / 15299185748**, ZIP **157282265 bytes**.
+- JAR comprobado en Windows: **157400050 bytes**.
 - SHA-256 del **JAR**, calculado por la prueba nativa:
-  `7cde20bcba315059ed763ef93441045f50d9773fafab20b06e50c7e97f7661b4`.
+  `2788a7ac260bc27caf2dd24366910a27e65f4c4d2283ce95a7c466c77c24163d`.
 
 ```powershell
-gh run download 46223698961 --repo Santi-PdR/GripeVerde --name GripeVerde-jar --dir .\candidata-musica
+gh run download 46232847035 --repo Santi-PdR/GripeVerde --name GripeVerde-jar --dir .\candidata-musica
 ```
 
 Cerrar Minecraft antes de instalar. La release anterior no contiene estos cambios.
 Descargar desde esta ejecución, no con el instalador de «última release».
+[Instalación verificada en test-1](INSTALAR_CANDIDATA.md): descarga automática o
+ZIP manual sin `gh`; el helper fija esta ejecución y este SHA-256.
+
+Esta candidata añade la cancelación temprana sin preparar el motor, el cierre
+seguro durante su preparación y procesos con directorio temporal propio, sin
+comprobaciones implícitas de actualización de Deno. El instalador conserva
+backups no versionados y no confunde el JAR recién instalado con uno anterior
+cuando la carpeta usa un alias Windows 8.3. Los 28 escenarios PowerShell
+(14 por host, 5.1 y 7) verifican los archivos, no solo el código de salida.
 
 Las pruebas de proveedores, escucha, interacción y render Minecraft con el
 modpack siguen pendientes, igual que revisar avisos/fuentes antes de publicar.

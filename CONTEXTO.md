@@ -19,11 +19,12 @@
   botón ni hueco. Adaptador tolerante si cambia el contrato privado; no garantiza
   nombres/clases arbitrariamente cambiados en futuras actualizaciones.
   Suites Java: importador/GUI/propiedad, 35 layouts del puente opcional, packaging
-  y extracción offline/hash/ZIP/caché con fixtures; local 165 tests, 37 skips sin
-  JDK. Código 7aa5298 / CI 46223698961 success: Forge + Windows nativo con
-  PATH recortado, EXE/DLL extraídos, Vorbis y eval JS aprobados. Artefacto
-  GripeVerde-jar 15295415822 (ZIP 157282141 bytes), JAR 157399860 bytes, SHA256
-  7cde20bcba315059ed763ef93441045f50d9773fafab20b06e50c7e97f7661b4.
+  y extracción offline/hash/ZIP/caché con fixtures; local 168 tests, 38 skips sin
+  JDK/PowerShell. Código 2a3da6e / CI 46232847035 success: Forge + Windows nativo con
+  PATH recortado, EXE/DLL extraídos, Vorbis y eval JS aprobados; también
+  instalador PowerShell 5.1/7 con 14 casos por host (fixtures sin red). Artefacto
+  GripeVerde-jar 15299185748 (ZIP 157282265 bytes), JAR 157400050 bytes, SHA256
+  2788a7ac260bc27caf2dd24366910a27e65f4c4d2283ce95a7c466c77c24163d.
   Release v0.401.0 reconsultada intacta (asset 778229607, digest dd37...ee88).
   La primera smoke falló por un comando de test inexistente `deno license`,
   después de pasar versiones y conversión Vorbis; sustituido por eval JS real.
