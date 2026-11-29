@@ -12,8 +12,8 @@ import zipfile
 
 
 def report(text):
-    for offset in range(0, len(text), 45000):
-        part = text[offset:offset + 45000].replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A')
+    for offset in range(0, len(text), 2800):
+        part = text[offset:offset + 2800].replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A')
         print('::notice title=Optional sound button inspection::' + part)
 
 
@@ -36,6 +36,16 @@ def main():
             result = subprocess.run(['javap', '-classpath', str(jar), '-p', '-c', '-constants', name],
                                     capture_output=True, text=True, check=True, timeout=30)
             report(result.stdout)
+    import urllib.request
+    checks = [
+        ('yt-dlp', 'https://github.com/yt-dlp/yt-dlp/releases/download/2026.10.26/SHA2-256SUMS', 'yt-dlp.exe'),
+        ('deno', 'https://github.com/denoland/deno/releases/download/v2.9.8/deno-x86_64-pc-windows-msvc.zip.sha256sum', 'deno'),
+        ('ffmpeg', 'https://github.com/BtbN/FFmpeg-Builds/releases/download/autobuild-2026-10-31-12-59/checksums.sha256', 'ffmpeg-n8.1.3-27-g8dca1586f4-win64-lgpl-shared-8.1.zip'),
+    ]
+    for name, url, needle in checks:
+        with urllib.request.urlopen(url, timeout=30) as response:
+            lines = response.read(65536).decode().splitlines()
+        report(name + ' upstream checksum: ' + '\n'.join(line for line in lines if needle in line))
 
 
 if __name__ == '__main__':
