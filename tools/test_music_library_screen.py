@@ -137,6 +137,10 @@ public class MusicScreenHarness {
     }
    }
    check(!((DiaryButton)field(screen,"mode")).active,"busy import allowed mode mutation");
+   ((DiaryTextField)field(screen,"link")).focused=true;
+   int beforeRepeat=lib.cancels,beforeImports=lib.imports;
+   for(int repeat=0;repeat<5;repeat++){screen.keyPressed(257,0,0);screen.keyPressed(335,0,0);}
+   check(lib.cancels==beforeRepeat&&lib.imports==beforeImports,"repeated Enter cancelled an in-flight download");
    int cancels=lib.cancels;invoke(screen,"requestImport");check(lib.cancels==cancels+1,"cancel did not reach importer");
    lib.state=new LocalMusicLibrary.Snapshot(List.of(),false,false,"ready");screen.tick();check((int)field(screen,"page")==0,"empty list retained invalid page");
    check(!((DiaryButton)field(screen,"pagePrevious")).active&&!((DiaryButton)field(screen,"pageNext")).active,"empty library retained page actions");

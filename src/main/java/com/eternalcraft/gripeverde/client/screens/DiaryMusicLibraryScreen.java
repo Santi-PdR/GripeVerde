@@ -182,7 +182,9 @@ public final class DiaryMusicLibraryScreen extends Screen {
     @Override
     public boolean keyPressed(int key, int scan, int modifiers) {
         if ((key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER) && link.isFocused()) {
-            if (add.active) requestImport();
+            // Held/repeated Enter must not activate the button after it changes
+            // from Add to Cancel. Cancelling requires the explicit button action.
+            if (add.active && !LocalMenuMusic.library().snapshot().busy()) requestImport();
             return true;
         }
         if (!link.isFocused() && modifiers == 0) {
@@ -204,7 +206,7 @@ public final class DiaryMusicLibraryScreen extends Screen {
             case "saving" -> text("Guardando…", "Saving…");
             case "importing" -> text("Preparando motor / descargando…", "Preparing engine / downloading…");
             case "imported" -> text("Añadida. Elige Local, Mezcla o una pista.", "Added. Choose Local, Mixed or a track.");
-            case "cleanup_error" -> text("Quitada de la lista; cierra el juego para liberar el archivo.", "Removed from list; close the game to release the file.");
+            case "cleanup_error" -> text("Queda un archivo por limpiar; cierra el juego y revisa permisos.", "A file could not be cleaned up; close the game and check permissions.");
             case "removed" -> text("Audio eliminado.", "Audio removed.");
             case "invalid_link" -> text("Pega un enlace HTTPS válido, sin credenciales.", "Paste a valid HTTPS link without credentials.");
             case "spotify" -> text("Spotify no ofrece descarga directa. Usa otra fuente autorizada.", "Spotify does not offer direct downloads. Use another authorized source.");
