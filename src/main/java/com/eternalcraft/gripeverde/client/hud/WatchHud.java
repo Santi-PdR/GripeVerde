@@ -3,6 +3,7 @@ package com.eternalcraft.gripeverde.client.hud;
 import com.eternalcraft.gripeverde.client.render.DiaryChrome;
 import com.eternalcraft.gripeverde.client.render.PaperTexture;
 import com.eternalcraft.gripeverde.config.ClientConfig;
+import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
@@ -30,7 +31,16 @@ public final class WatchHud {
     private static String cachedLine1 = "";
     private static String cachedLine2 = "";
     private static String cachedLine3 = "";
-    private static long cachedAtMs = -1L;
+    private static long cachedAtMs;
+    private static boolean cacheValid;
+    private static boolean cachedEnglish;
+
+    public static void resetSession() {
+        lastWorld.clear();
+        worldSinceMs = 0L;
+        cacheValid = false;
+        cachedLine1 = cachedLine2 = cachedLine3 = "";
+    }
 
     private WatchHud() {
     }
@@ -41,19 +51,17 @@ public final class WatchHud {
         Minecraft mc = Minecraft.getInstance();
         if (mc == null || mc.font == null) return;
         if (mc.level == null || mc.player == null) {
-            lastWorld.clear();
-            worldSinceMs = 0L;
-            cachedAtMs = -1L;
+            resetSession();
             return;
         }
         if (mc.screen != null) return;                 // en un menu no hay reloj
         if (mc.options != null && (mc.options.renderDebug || mc.options.hideGui)) return; // F3 manda
         if (screenW < 200 || screenH < 120) return;
 
-        long now = System.currentTimeMillis();
-        if (lastWorld.get() != mc.level || worldSinceMs <= 0L) {
+        long now = Util.getMillis();
+        if (lastWorld.get() != mc.level) {
             lastWorld = new java.lang.ref.WeakReference<>(mc.level);
-            cachedAtMs = -1L;
+            cacheValid = false;
             worldSinceMs = now;
         }
         refresh(now, mc);
@@ -178,9 +186,11 @@ public final class WatchHud {
 
     /** Las tres lineas se rehacen dos veces por segundo, no en cada cuadro. */
     private static void refresh(long now, Minecraft mc) {
-        if (cachedAtMs > 0 && now >= cachedAtMs && now - cachedAtMs < 500L) return;
-        cachedAtMs = now;
         boolean en = com.eternalcraft.gripeverde.client.lore.Discoveries.isEnglish();
+        if (cacheValid && en == cachedEnglish && now - cachedAtMs >= 0 && now - cachedAtMs < 500L) return;
+        cachedAtMs = now;
+        cachedEnglish = en;
+        cacheValid = true;
         java.util.Calendar cal = java.util.Calendar.getInstance();
 
         String[] daysEs = {"dom", "lun", "mar", "mie", "jue", "vie", "sab"};
@@ -199,8 +209,9 @@ public final class WatchHud {
         boolean rain = false;
         boolean storm = false;
         try {
-            day = mc.level.getDayTime() / 24000L + 1L;
-            worldClock = Math.floorMod(mc.level.getDayTime(), 24000L);
+            long dayTime = mc.level.getDayTime();
+            day = Math.floorDiv(dayTime, 24000L) + 1L;
+            worldClock = Math.floorMod(dayTime, 24000L);
             rain = mc.level.isRaining();
             storm = mc.level.isThundering();
         } catch (Throwable ignored) {

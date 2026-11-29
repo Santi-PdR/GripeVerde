@@ -68,11 +68,11 @@ public class DiaryToggle extends AbstractButton {
                        Component baseLabel,
                        Function<Boolean, Component> valueFormatter,
                        Runnable onChanged) {
-        super(x, y, w, h, baseLabel);
+        super(x, y, w, h, baseLabel == null ? Component.empty() : baseLabel);
         this.valueGetter = valueGetter;
         this.valueSetter = valueSetter;
-        this.baseLabel = baseLabel;
-        this.baseLabelStr = baseLabel == null ? "" : baseLabel.getString();
+        this.baseLabel = baseLabel == null ? Component.empty() : baseLabel;
+        this.baseLabelStr = this.baseLabel.getString();
         this.valueFormatter = valueFormatter != null ? valueFormatter : DiaryToggle::defaultFormatter;
         this.onChanged = onChanged;
         updateNarrationMessage();
@@ -90,15 +90,23 @@ public class DiaryToggle extends AbstractButton {
     }
 
     private void updateNarrationMessage() {
-        this.setMessage(Component.empty()
-            .append(this.baseLabel)
-            .append(": ")
-            .append(this.valueFormatter.apply(this.valueGetter.get())));
+        refreshValue(Boolean.TRUE.equals(this.valueGetter.get()));
+    }
+
+    private void refreshValue(boolean value) {
+        Component label = this.valueFormatter.apply(value);
+        if (label == null) label = defaultFormatter(value);
+        String text = label.getString();
+        if (label.equals(this.cachedValLabel) && text.equals(this.cachedValStr)) return;
+        this.cachedValLabel = label;
+        this.cachedValStr = text;
+        this.setMessage(Component.empty().append(this.baseLabel).append(": ").append(label));
     }
 
     @Override
     public void onPress() {
-        boolean current = this.valueGetter.get();
+        if (!this.active || !this.visible) return;
+        boolean current = Boolean.TRUE.equals(this.valueGetter.get());
         this.valueSetter.accept(!current);
         updateNarrationMessage();
         if (this.onChanged != null) this.onChanged.run();
@@ -115,6 +123,7 @@ public class DiaryToggle extends AbstractButton {
         int y = this.getY();
         int w = this.width;
         int h = this.height;
+        if (g == null || w <= 0 || h <= 0) return;
 
         boolean hovered = this.isHoveredOrFocused() && this.active;
         if (hovered && !wasHovered) UiSounds.playHover();
@@ -128,7 +137,13 @@ public class DiaryToggle extends AbstractButton {
             hoverAnim.tick(partialTick / 20f);
         }
         float t = hoverAnim.getEased();
-        boolean value = this.valueGetter.get();
+        boolean value = Boolean.TRUE.equals(this.valueGetter.get());
+        refreshValue(value);
+
+        if (w < 5 || h < 5) {
+            g.fill(x, y, x + w, y + h, DiaryTheme.PAPER_STAINED);
+            return;
+        }
 
         int outerShadow = DiaryTheme.withAlpha(DiaryTheme.INK_BLACK, 96);
         g.fill(x + 2, y + h, x + w + 1, y + h + 2, outerShadow);
@@ -147,14 +162,11 @@ public class DiaryToggle extends AbstractButton {
         // v0.235.0: mismo filete a mano que los botones.
         PaperTexture.drawWornBorder(g, x, y, w, h, borderColor, x * 31 + y * 17 + w);
 
-        Font font = Minecraft.getInstance().font;
-        Component valLabel = this.valueFormatter.apply(value);
+        if (mc == null || mc.font == null) return;
+        Font font = mc.font;
         String labelStr = this.baseLabelStr;
-        if (this.cachedValLabel == null || !this.cachedValLabel.equals(valLabel)) {
-            this.cachedValLabel = valLabel;
-            this.cachedValStr = valLabel == null ? "" : valLabel.getString();
-        }
         String valStr = this.cachedValStr;
+        if (h < font.lineHeight || w <= 0) return;
         if (w < 150 || h < 18) {
             int contentY = y + (h - font.lineHeight) / 2;
             int labelColor = this.active ? DiaryTheme.INK : DiaryTheme.withAlpha(DiaryTheme.SEPIA_MID, 120);
@@ -200,6 +212,7 @@ public class DiaryToggle extends AbstractButton {
         int valColor = !this.active
             ? DiaryTheme.withAlpha(DiaryTheme.SEPIA_MID, 120)
             : (value ? hoverAnim.lerpColor(DiaryTheme.REDCOAT_DARK, DiaryTheme.REDCOAT) : DiaryTheme.SEPIA_MID);
+        valStr = DiaryTypography.fitString(font, valStr, plateW - 24);
         int valW = DiaryChrome.widthCached(font, valStr);
         DiaryTypography.draw(g, font, valStr, plateX + Math.max(5, (plateW - 16 - valW) / 2), contentY, valColor);
 
@@ -227,6 +240,7 @@ public class DiaryToggle extends AbstractButton {
 
     @Override
     protected void updateWidgetNarration(NarrationElementOutput out) {
+        updateNarrationMessage();
         this.defaultButtonNarrationText(out);
     }
 }

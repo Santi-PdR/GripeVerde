@@ -187,6 +187,25 @@ public class UiSoundsHarness {
                 Minecraft.instance=null; UiSounds.playRaw(new SoundEvent(),1,1);
                 check(mc.sounds.played.isEmpty(),"raw sound played without client");
             }
+            case "muted_retry" -> {
+                ClientConfig.UI_VOLUME.value=0.0;UiSounds.playClick();UiSounds.playHover();
+                check(mc.sounds.played.isEmpty()&&map.isEmpty(),"muted effects allocated sounds or consumed cooldowns");
+                ClientConfig.UI_VOLUME.value=0.5;UiSounds.playClick();
+                check(mc.sounds.played.size()==1,"unmute consumed first click");
+            }
+            case "invalid_gain" -> {
+                for(double v:new double[]{-1,Double.NaN,Double.POSITIVE_INFINITY}) {
+                    ClientConfig.UI_VOLUME.value=v;UiSounds.playClick();UiSounds.playRaw(new SoundEvent(),1,1);
+                }
+                check(mc.sounds.played.isEmpty()&&map.isEmpty(),"invalid config reached sound engine");
+                ClientConfig.UI_VOLUME.value=10.0;UiSounds.playRaw(new SoundEvent(),2,1);
+                check(mc.sounds.played.size()==1&&mc.sounds.played.get(0).volume==1,"gain not clamped");
+            }
+            case "invalid_raw" -> {
+                for(float v:new float[]{0,-1,Float.NaN,Float.POSITIVE_INFINITY}) UiSounds.playRaw(new SoundEvent(),v,1);
+                for(float p:new float[]{0,-1,Float.NaN,Float.POSITIVE_INFINITY}) UiSounds.playRaw(new SoundEvent(),1,p);
+                check(mc.sounds.played.isEmpty(),"invalid raw arguments reached engine");
+            }
             case "raw_no_manager" -> {
                 mc.sounds=null; UiSounds.playRaw(new SoundEvent(),1,1);
             }
@@ -205,7 +224,7 @@ CASES = ('first_negative_origin', 'cooldown_boundary', 'click_deduplicated', 'fa
          'expired_click', 'back_deduplicated', 'expired_back', 'hover_deduplicated', 'hover_dispatch_gate',
          'hover_dispatch_expires', 'no_client_retry', 'no_manager_retry', 'engine_failure_action_retry',
          'registry_failure_retry', 'empty_registry', 'volume_scaled', 'config_fallback',
-         'raw_volume_no_cooldown', 'raw_null_event', 'raw_no_client', 'raw_no_manager', 'raw_failure_action_retry')
+         'raw_volume_no_cooldown', 'raw_null_event', 'raw_no_client', 'raw_no_manager', 'raw_failure_action_retry', 'muted_retry', 'invalid_gain', 'invalid_raw')
 
 
 class Wiring(unittest.TestCase):

@@ -158,6 +158,39 @@ class Wiring(unittest.TestCase):
 
 
 class Executable(unittest.TestCase):
+    def test_outgoing_send(self):
+        if not shutil.which('javac') or not shutil.which('java'):
+            if '--require-java' in sys.argv:
+                self.fail('JDK 17 required')
+            self.skipTest('JDK unavailable; send regressions required in CI')
+        harness = r'''public class SendHarness {
+ static final int MAX_OUTGOING=256;
+ static class DispatchLibrary {static final int SLOT_COUNT=20;static String text;static String message(int slot){if(slot<0||slot>=20)throw new AssertionError("invalid slot read");return text;}}
+ static class Minecraft {Player player=new Player();}
+ static class Player {Connection connection=new Connection();}
+ static class Connection {String chat,command;boolean fail;void sendChat(String s){if(fail)throw new IllegalStateException("disconnected");chat=s;}void sendCommand(String s){if(fail)throw new IllegalStateException("disconnected");command=s;}}
+ __SEND__
+ static void check(boolean b,String s){if(!b)throw new AssertionError(s);}
+ public static void main(String[] args){
+  Minecraft mc=new Minecraft();DispatchLibrary.text="hello";
+  check(!send(null,0)&&!send(mc,-1)&&!send(mc,20),"invalid client/slot accepted");
+  check(send(mc,0)&&mc.player.connection.chat.equals("hello"),"chat not routed");
+  DispatchLibrary.text="/spawn";check(send(mc,0)&&mc.player.connection.command.equals("spawn"),"command routing failed");
+  for(String s:new String[]{null,"","   ","/","/   "}){DispatchLibrary.text=s;check(!send(mc,0),"empty command/message accepted");}
+  DispatchLibrary.text="x".repeat(255)+"\ud83d\ude00";check(send(mc,0),"unicode message rejected");
+  check(mc.player.connection.chat.equals("x".repeat(255)),"truncation split surrogate pair");
+  DispatchLibrary.text="x".repeat(254)+"\ud83d\ude00";check(send(mc,0)&&mc.player.connection.chat.length()==256,"whole emoji unnecessarily truncated");
+  mc.player.connection.fail=true;check(!send(mc,0),"disconnect exception escaped");
+  mc.player.connection=null;check(!send(mc,0),"missing connection accepted");mc.player=null;check(!send(mc,0),"missing player accepted");
+  System.out.println("Dispatch send: routing, invalid inputs, UTF-16 boundaries and disconnect passed");
+ }
+}'''
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / 'SendHarness.java'
+            path.write_text(harness.replace('__SEND__', method(SOURCE, 'public static boolean send(')))
+            subprocess.run(['javac', '--release', '17', '-d', tmp, str(path)], check=True, timeout=60)
+            subprocess.run(['java', '-cp', tmp, 'SendHarness'], check=True, timeout=30)
+
     def test_polling_methods(self):
         if not shutil.which('javac') or not shutil.which('java'):
             if '--require-java' in sys.argv:

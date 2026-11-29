@@ -1,3 +1,26 @@
+## En desarrollo — Controles, HUD y estados de sesión
+
+- Toggles: estado externo actualizado al dibujar y narrar; nulos controlados,
+  controles ocultos/inactivos no ejecutan acciones directas y valores largos
+  recortados dentro de la placa. Geometrías diminutas evitan texto y rectángulos
+  invertidos; se conserva la etiqueta completa para el narrador.
+- Barras: progreso no finito se trata como cero, estilo nulo seguro, geometrías
+  vacías/diminutas acotadas, etiqueta ajustada y marca del 100% dentro del área
+  interior. Pulso de alerta con reloj monotónico y respeto a movimiento reducido.
+- HUD: sesión, caché y aparición usan reloj monotónico, sin depender de ajustes
+  de fecha del SO. Caché sensible al idioma, lectura única del tiempo del mundo
+  y división coherente para días negativos. La hora civil sigue siendo real.
+- Desconexión: reinicia sesión del reloj y borra avisos activos/pendientes sin
+  tocar descubrimientos persistentes. Evita avisos heredados en otra partida.
+- Sonidos UI: volumen/pitch no finitos y negativos no llegan al motor; ganancia
+  acotada. Silencio no crea sonidos ni consume cooldowns al hacer clic/hover;
+  volver a activar volumen permite la primera respuesta inmediatamente.
+- Despachos: rechaza índices y comandos vacíos, no corta pares UTF-16 en su
+  límite defensivo y devuelve fallo ante desconexión en vez de abortar el tick.
+- Nuevas regresiones con clases reales y dobles GUI/red/reloj. Validación local
+  parcial: sin JDK; ejecución Java/Forge y Windows pendiente de CI. Sin bump ni
+  release; no sustituye una prueba de píxeles, escucha o servidor en Minecraft.
+
 ## En desarrollo — Recuperación no destructiva de la biblioteca
 
 - Se conservan los Ogg sin registrar incluso cuando falta el índice, está vacío,

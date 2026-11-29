@@ -158,10 +158,11 @@ public class UiSounds {
     // sonido al tocar en cualquier lado). UI_ERROR sigue cableado en error().
 
     public static void playRaw(SoundEvent sound, float volume, float pitch) {
+        float gain = scaledVolume(volume);
         Minecraft mc = Minecraft.getInstance();
-        if (sound == null || mc == null || mc.getSoundManager() == null) return;
+        if (sound == null || mc == null || mc.getSoundManager() == null || gain <= 0 || !Float.isFinite(pitch) || pitch <= 0) return;
         try {
-            mc.getSoundManager().play(SimpleSoundInstance.forUI(sound, pitch, scaledVolume(volume)));
+            mc.getSoundManager().play(SimpleSoundInstance.forUI(sound, pitch, gain));
         } catch (Exception ignored) {
             // Optional feedback must not abort the action that requested it.
         }
@@ -174,6 +175,7 @@ public class UiSounds {
     public static void playHover() {
         // v0.262.0: al barrer el puntero por una rejilla de botones el aviso
         // sonaba como una ametralladora. Se limita a uno cada 55 ms.
+        if (scaledVolume(VOL_HOVER_MAIN) <= 0) return;
         long now = System.nanoTime() / 1_000_000L;
         if (isCoolingDown("hover_dispatch", now, 55L)) return;
         lastPlayed.put("hover_dispatch", now);
@@ -194,6 +196,8 @@ public class UiSounds {
     }
 
     private static void play(String key, SoundEvent sound, float volume, float pitch) {
+        float gain = scaledVolume(volume);
+        if (gain <= 0 || !Float.isFinite(pitch) || pitch <= 0) return;
         // v0.23.0: reloj monotonico para los cooldowns (nanoTime, no se ajusta con el SO).
         long now = System.nanoTime() / 1_000_000L;
         long cd = COOLDOWNS.getOrDefault(key, 100L);
@@ -201,7 +205,7 @@ public class UiSounds {
         Minecraft mc = Minecraft.getInstance();
         if (mc == null || mc.getSoundManager() == null) return;
         try {
-            mc.getSoundManager().play(SimpleSoundInstance.forUI(sound, pitch, scaledVolume(volume)));
+            mc.getSoundManager().play(SimpleSoundInstance.forUI(sound, pitch, gain));
             // A missing/reloading engine must not consume the retry window.
             lastPlayed.put(key, now);
         } catch (Exception ignored) {
@@ -219,11 +223,12 @@ public class UiSounds {
     }
 
     private static float scaledVolume(float volume) {
-        try {
-            return volume * com.eternalcraft.gripeverde.config.ClientConfig.UI_VOLUME.get().floatValue();
-        } catch (Throwable ignored) {
-            return volume;
-        }
+        if (!Float.isFinite(volume)) return 0;
+        float setting = 1f;
+        try { setting = com.eternalcraft.gripeverde.config.ClientConfig.UI_VOLUME.get().floatValue(); }
+        catch (Throwable ignored) { /* Preserve feedback while config is loading. */ }
+        if (!Float.isFinite(setting)) return 0;
+        return Math.max(0, Math.min(1, volume)) * Math.max(0, Math.min(1, setting));
     }
 
     private static float rand(float range) {

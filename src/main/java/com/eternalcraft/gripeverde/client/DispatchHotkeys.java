@@ -110,20 +110,25 @@ public final class DispatchHotkeys {
 
     /** Envia una ranura: "/comando" va como comando y el resto como chat. */
     public static boolean send(Minecraft minecraft, int slot) {
-        if (minecraft == null || minecraft.player == null || minecraft.player.connection == null) {
+        if (slot < 0 || slot >= DispatchLibrary.SLOT_COUNT || minecraft == null || minecraft.player == null || minecraft.player.connection == null) {
             return false;
         }
         String message = DispatchLibrary.message(slot);
         if (message == null || message.isBlank()) return false;
         if (message.length() > MAX_OUTGOING) {
-            message = message.substring(0, MAX_OUTGOING);
+            int end = MAX_OUTGOING;
+            if (Character.isHighSurrogate(message.charAt(end - 1))) end--;
+            message = message.substring(0, end);
         }
-        if (message.startsWith("/") && message.length() > 1) {
-            minecraft.player.connection.sendCommand(message.substring(1));
-        } else {
-            minecraft.player.connection.sendChat(message);
+        if (message.startsWith("/") && message.substring(1).isBlank()) return false;
+        try {
+            if (message.startsWith("/")) minecraft.player.connection.sendCommand(message.substring(1));
+            else minecraft.player.connection.sendChat(message);
+            return true;
+        } catch (RuntimeException disconnected) {
+            // Disconnect/reload must not abort the client tick or the editor.
+            return false;
         }
-        return true;
     }
 
     private static boolean isDown(Minecraft minecraft, int binding) {

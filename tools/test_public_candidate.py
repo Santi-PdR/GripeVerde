@@ -21,6 +21,7 @@ HOUSE = (S / 'client/screens/DiaryHouseScreen.java').read_text()
 MODS = (S / 'client/screens/DiaryModListScreen.java').read_text()
 OPTIONS = (S / 'client/screens/DiaryOptionsScreen.java').read_text()
 STUBS = {
+ 'net/minecraft/Util.java': 'package net.minecraft;public class Util {public static long now=10000;public static long getMillis(){return now;}}',
  'net/minecraft/client/gui/Font.java': '''package net.minecraft.client.gui;
 public class Font {public int lineHeight=9;public int width(String s){return s.length()*6;}}''',
  'net/minecraft/client/gui/GuiGraphics.java': PACK['net/minecraft/client/gui/GuiGraphics.java'].replace(
@@ -46,7 +47,7 @@ import net.minecraft.client.gui.*;import net.minecraft.client.gui.screens.Screen
 public class Minecraft {public static Minecraft instance=new Minecraft();public Font font=new Font();public Object player=new Object();public Level level=new Level();public Screen screen;public Options options=new Options();
  public static Minecraft getInstance(){return instance;}public void setScreen(Screen s){screen=s;}
  public static class Options{public boolean hideGui,renderDebug;}
- public static class Level {public long time=24000;public boolean storm;public long getDayTime(){return time;}public boolean isRaining(){return false;}public boolean isThundering(){return storm;}public int hashCode(){return 1;}}}
+ public static class Level {public long time=24000;public boolean storm;public int timeReads;public long getDayTime(){timeReads++;return time;}public boolean isRaining(){return false;}public boolean isThundering(){return storm;}public int hashCode(){return 1;}}}
 ''',
  P+'GripeVerdeMod.java': 'package com.eternalcraft.gripeverde;public class GripeVerdeMod {public static final String VERSION="test";}',
  P+'client/widgets/DiaryButton.java': '''package com.eternalcraft.gripeverde.client.widgets;
@@ -79,7 +80,7 @@ public class DiaryChrome {
 }
 ''',
  P+'client/lore/Discoveries.java': '''package com.eternalcraft.gripeverde.client.lore;
-public class Discoveries{public static final String HINGE="hinge";public static int rewards;public static boolean isEnglish(){return false;}public static void discover(String id){rewards++;}public static void drawToast(net.minecraft.client.gui.GuiGraphics g,int w){}}
+public class Discoveries{public static boolean english;public static final String HINGE="hinge";public static int rewards;public static boolean isEnglish(){return english;}public static void discover(String id){rewards++;}public static void drawToast(net.minecraft.client.gui.GuiGraphics g,int w){}}
 ''',
  P+'client/lore/ChroniclerMemory.java': '''package com.eternalcraft.gripeverde.client.lore;
 public class ChroniclerMemory{public static int count;public static int bump(String key){return ++count;}public static int discoveredCount(){return 12;}public static int collectibleCount(){return 3;}}
@@ -217,6 +218,19 @@ public class PublicCandidateHarness {
   check(!a.texts.get(1).value().equals(b.texts.get(1).value()),"same-hash world reused previous world cache");
   mc.level.time=-1;mc.level=new Minecraft.Level();mc.level.time=-1;GuiGraphics negative=new GuiGraphics();WatchHud.render(negative,320,240);negative.flush();
   check(negative.texts.stream().noneMatch(t->t.value().contains(":-")),"negative world time rendered invalid minutes");
+  check(negative.texts.get(1).value().startsWith("dia 0 "),"negative world day used truncating division");
+  check(mc.level.timeReads==1,"HUD sampled world time twice for one line");
+  WatchHud.resetSession();net.minecraft.Util.now=-60000;mc.level=new Minecraft.Level();
+  GuiGraphics start=new GuiGraphics();WatchHud.render(start,320,240);start.flush();
+  net.minecraft.Util.now=0;GuiGraphics later=new GuiGraphics();WatchHud.render(later,320,240);later.flush();
+  check(later.texts.get(2).value().startsWith("1 min"),"negative clock origin restarted session timer");
+  com.eternalcraft.gripeverde.client.lore.Discoveries.english=true;
+  GuiGraphics translated=new GuiGraphics();WatchHud.render(translated,320,240);translated.flush();
+  check(translated.texts.get(1).value().startsWith("day "),"language change retained HUD cache");
+  com.eternalcraft.gripeverde.client.lore.Discoveries.english=false;WatchHud.resetSession();
+  net.minecraft.Util.now=10000;GuiGraphics reset=new GuiGraphics();WatchHud.render(reset,320,240);reset.flush();
+  check(reset.texts.get(2).value().startsWith("0 min"),"logout/reset retained previous session duration");
+
  }
  static void house(){int cases=0;
   for(int width:new int[]{240,280,320,360,480,854})for(int height:new int[]{180,190,200,210,220,240,280,320,324,360,480}){

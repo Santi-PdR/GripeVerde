@@ -2,6 +2,17 @@
 
 ## Addendum operativo actual (2026-11-13)
 
+- **Auditoría transversal de controles y sesión:** toggles sincronizan estado
+  externo/narración y ajustan valores largos; barras validan geometría/progreso,
+  etiqueta y marca final. HUD/avisos usan reloj monotónico (hora civil real
+  conservada); caché del reloj sensible al idioma y día negativo coherente.
+  LoggingOut limpia solo presentación de sesión, nunca descubrimientos durables.
+  Sonidos UI validan ganancia/pitch y no consumen cooldowns estando silenciados.
+  Despachos validan ranura/comando y contienen errores al desconectar; límite
+  defensivo UTF-16 seguro. Regresiones Java de widgets, reloj, avisos, sonido y
+  envío añadidas; local sin JDK, CI pendiente. No bump/release; helper permanece
+  en la candidata anterior validada hasta verificar esta nueva compilación.
+
 - **Recuperación no destructiva de música:** inicio deja de borrar Ogg sin
   registrar. Índice perdido/vacío/incompleto/dañado conserva audio; Más ofrece
   recuperar candidatos UUID/Ogg sin enlaces, hasta 40, manteniendo metadatos

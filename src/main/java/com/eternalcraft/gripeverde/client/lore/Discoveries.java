@@ -4,6 +4,7 @@ import com.eternalcraft.gripeverde.client.audio.ModSounds;
 import com.eternalcraft.gripeverde.client.audio.UiSounds;
 import com.eternalcraft.gripeverde.client.render.DiaryChrome;
 import com.eternalcraft.gripeverde.client.util.MotionPolicy;
+import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 
 /**
@@ -86,8 +87,8 @@ public final class Discoveries {
         if (ChroniclerMemory.isDiscovered(id)) return false;
         ChroniclerMemory.markDiscovered(id);
         toastName = nameFor(id);
-        toastUntilMs = System.currentTimeMillis() + 4600L;
-        toastStartMs = System.currentTimeMillis();
+        toastStartMs = Util.getMillis();
+        toastUntilMs = toastStartMs + 4600L;
         try {
             // Sonido de archivo: campanilla + papel, grave y seco.
             UiSounds.playCustom(ModSounds.UI_NOTIFICATION.get(), 0.16f, 0.62f);
@@ -110,7 +111,7 @@ public final class Discoveries {
     private static long toastStartMs = 0L;
 
     public static boolean hasActiveToast() {
-        return toastName != null && System.currentTimeMillis() < toastUntilMs;
+        return toastName != null && Util.getMillis() < toastUntilMs;
     }
 
     // v0.211.0: memorias del sello de descubrimiento.
@@ -127,7 +128,7 @@ public final class Discoveries {
     public static void drawToast(net.minecraft.client.gui.GuiGraphics g, int screenW) {
         Minecraft mc = Minecraft.getInstance();
         if (mc == null || mc.level != null || mc.font == null || !hasActiveToast()) return;
-        long now = System.currentTimeMillis();
+        long now = Util.getMillis();
         long remain = toastUntilMs - now;
         long age = now - toastStartMs;
         boolean reducedMotion = MotionPolicy.isReduced();
@@ -220,6 +221,17 @@ public final class Discoveries {
     private static long gameStartMs = 0L;
     private static long gameUntilMs = 0L;
 
+    /** Clear transient presentation only; persistent discoveries are untouched. */
+    public static void clearSessionToasts() {
+        toastName = null;
+        toastStartMs = toastUntilMs = 0L;
+        synchronized (gameQueue) {
+            gameQueue.clear();
+            gameName = null;
+            gameStartMs = gameUntilMs = 0L;
+        }
+    }
+
     public static void enqueueGameToast(String name) {
         if (name == null || name.isBlank()) return;
         synchronized (gameQueue) {
@@ -239,7 +251,7 @@ public final class Discoveries {
         if (mc.options != null && (mc.options.renderDebug || mc.options.hideGui)) return;
         if (screenW < 220 || screenH < 160) return;
 
-        long now = System.currentTimeMillis();
+        long now = Util.getMillis();
         if (gameName == null || now >= gameUntilMs) {
             synchronized (gameQueue) {
                 gameName = gameQueue.pollFirst();
@@ -384,10 +396,11 @@ public final class Discoveries {
      *  veces por frame; el cambio de idioma recarga resources y expira solo. */
     private static boolean cachedEnglish = true;
     private static long cachedEnglishUntilMs = 0L;
+    private static boolean languageCacheValid;
 
     public static boolean isEnglish() {
-        long now = System.currentTimeMillis();
-        if (now < cachedEnglishUntilMs) return cachedEnglish;
+        long now = Util.getMillis();
+        if (languageCacheValid && now < cachedEnglishUntilMs) return cachedEnglish;
         boolean result;
         try {
             String lang = Minecraft.getInstance().getLanguageManager().getSelected();
@@ -396,6 +409,7 @@ public final class Discoveries {
             result = true;
         }
         cachedEnglish = result;
+        languageCacheValid = true;
         cachedEnglishUntilMs = now + 250L;
         return result;
     }

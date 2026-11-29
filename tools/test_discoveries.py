@@ -20,7 +20,13 @@ SOURCE = PATH.read_text()
 CHROME = (ROOT / 'src/main/java/com/eternalcraft/gripeverde/client/render/DiaryChrome.java').read_text()
 
 STUBS = {
-    'com/eternalcraft/gripeverde/client/hud/WatchHud.java': 'package com.eternalcraft.gripeverde.client.hud;public class WatchHud {public static int gameToastTop(int h){return h-78;}}',
+    'net/minecraft/Util.java': 'package net.minecraft;public class Util{public static long now=10000;public static long getMillis(){return now;}}',
+    'com/eternalcraft/gripeverde/GripeVerdeMod.java': 'package com.eternalcraft.gripeverde;public class GripeVerdeMod{public static final String MOD_ID="gripeverde";}',
+    'net/minecraftforge/api/distmarker/Dist.java': 'package net.minecraftforge.api.distmarker;public enum Dist{CLIENT}',
+    'net/minecraftforge/fml/common/Mod.java': 'package net.minecraftforge.fml.common;public @interface Mod{public @interface EventBusSubscriber{String modid();net.minecraftforge.api.distmarker.Dist[] value();}}',
+    'net/minecraftforge/eventbus/api/SubscribeEvent.java': 'package net.minecraftforge.eventbus.api;public @interface SubscribeEvent{}',
+    'net/minecraftforge/client/event/ClientPlayerNetworkEvent.java': 'package net.minecraftforge.client.event;public class ClientPlayerNetworkEvent{public static class LoggingOut{}}',
+    'com/eternalcraft/gripeverde/client/hud/WatchHud.java': 'package com.eternalcraft.gripeverde.client.hud;public class WatchHud {public static int resets;public static void resetSession(){resets++;}public static int gameToastTop(int h){return h-78;}}',
     'net/minecraft/client/gui/Font.java': '''package net.minecraft.client.gui;
 public class Font {
     public int scale = 1, calls;
@@ -118,6 +124,21 @@ public class DiscoveriesHarness {
     public static void main(String[] args) throws Exception {
         Minecraft mc = Minecraft.instance;
         switch (args[0]) {
+            case "monotonic_expiry" -> {
+                net.minecraft.Util.now=-10000;language("es_uy");check(!Discoveries.isEnglish(),"negative origin returned uninitialized language cache");
+                check(Discoveries.discover(Discoveries.WATCH_KEY),"new discovery failed");
+                check((Long)field("toastStartMs")==-10000L,"toast did not use monotonic clock");
+                net.minecraft.Util.now=-5401;check(Discoveries.hasActiveToast(),"toast expired early");
+                net.minecraft.Util.now=-5400;check(!Discoveries.hasActiveToast(),"toast ignored exact deadline");
+            }
+            case "logout_clears_transient_only" -> {
+                mc.level=new Object();Discoveries.discover(Discoveries.WATCH_KEY);Discoveries.drawGameToast(new GuiGraphics(),300,200);
+                Discoveries.enqueueGameToast("queued");
+                com.eternalcraft.gripeverde.client.ClientSessionEvents.onLoggingOut(null);
+                check(!Discoveries.hasActiveToast()&&field("gameName")==null&&((Deque<?>)field("gameQueue")).isEmpty(),"logout retained notifications");
+                check(ChroniclerMemory.ids.contains(Discoveries.WATCH_KEY),"logout deleted persistent discoveries");
+                check(com.eternalcraft.gripeverde.client.hud.WatchHud.resets==1,"logout did not reset HUD session");
+            }
             case "invalid_discovery" -> {
                 toast("keep me"); set("toastStartMs", 123L);
                 for (String id : new String[] {null, "", " \t\r\n", "\u2003"})
@@ -245,10 +266,11 @@ class Executable(unittest.TestCase):
         cases = ('invalid_discovery', 'null_lookups', 'known_and_duplicate', 'unknown_supported',
                  'all_labels', 'count_change', 'cache_hit', 'language_change', 'width_change',
                  'font_change', 'name_change', 'narrow_window', 'in_game_queue', 'queue_bounds',
-                 'game_visibility_guards')
+                 'game_visibility_guards', 'monotonic_expiry', 'logout_clears_transient_only')
         with tempfile.TemporaryDirectory() as tmp:
             work = Path(tmp)
             sources = dict(STUBS)
+            sources['com/eternalcraft/gripeverde/client/ClientSessionEvents.java'] = (ROOT / 'src/main/java/com/eternalcraft/gripeverde/client/ClientSessionEvents.java').read_text()
             sources['com/eternalcraft/gripeverde/client/lore/Discoveries.java'] = SOURCE
             shorten = method(CHROME, 'public static String shorten(')
             sources['com/eternalcraft/gripeverde/client/render/DiaryChrome.java'] = (

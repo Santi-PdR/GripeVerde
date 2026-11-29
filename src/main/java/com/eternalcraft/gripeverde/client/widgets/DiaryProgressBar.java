@@ -51,7 +51,16 @@ public final class DiaryProgressBar {
      */
     public static void draw(GuiGraphics g, int x, int y, int w, int h, float progress,
                             String label, Style style, float marker) {
-        progress = Math.max(0f, Math.min(1f, progress));
+        if (g == null || w <= 0 || h <= 0) return;
+        progress = Float.isFinite(progress) ? Math.max(0f, Math.min(1f, progress)) : 0f;
+        if (style == null) style = Style.INK;
+        // A tiny bar has no room for a 2px inset or decorative border.
+        if (w < 5 || h < 5) {
+            g.fill(x, y, x + w, y + h, DiaryTheme.withAlpha(style.border, 24));
+            int filled = (int) (w * progress);
+            if (filled > 0) g.fill(x, y, x + filled, y + h, style.fill);
+            return;
+        }
 
         g.fill(x + 1, y + 1, x + w + 1, y + h + 1, 0x18000000);
         g.fill(x, y, x + w, y + h, 0xFFA89468);
@@ -69,7 +78,7 @@ public final class DiaryProgressBar {
         if (fillW > 0) {
             int pulse = 255;
             if (style == Style.ALERT && !MotionPolicy.isReduced()) {
-                pulse = 200 + (int) (55 * (0.5f + 0.5f * (float) Math.sin(System.currentTimeMillis() / 620.0)));
+                pulse = 200 + (int) (55 * (0.5f + 0.5f * (float) Math.sin((System.nanoTime() / 1_000_000L) / 620.0)));
             }
             g.fill(innerX, innerY, innerX + fillW, innerY + innerH, DiaryTheme.withAlpha(style.fill, pulse));
             g.fill(innerX, innerY, innerX + fillW, innerY + 1, style.highlight);
@@ -82,17 +91,20 @@ public final class DiaryProgressBar {
         }
 
         if (marker >= 0f && marker <= 1f) {
-            int mx = innerX + (int) (innerW * marker);
+            int mx = innerX + (int) ((innerW - 1) * marker);
             g.fill(mx, y - 1, mx + 1, y + h + 1, DiaryTheme.withAlpha(DiaryTheme.INK_BLACK, 120));
             DiaryChrome.drawDivisorLozenge(g, mx, y + h / 2);
         }
 
         if (label != null && !label.isEmpty()) {
             // v0.204.0: ancho memorizado por texto.
-            net.minecraft.client.gui.Font font = Minecraft.getInstance().font;
+            Minecraft mc = Minecraft.getInstance();
+            if (mc == null || mc.font == null || h < mc.font.lineHeight) return;
+            net.minecraft.client.gui.Font font = mc.font;
+            label = DiaryChrome.fitText(font, label, innerW);
             int lw = DiaryChrome.widthCached(font, label);
             int lx = x + (w - lw) / 2;
-            int ly = y + (h - 8) / 2;
+            int ly = y + (h - font.lineHeight) / 2;
             g.drawString(font, label, lx, ly, DiaryTheme.INK, false);
         }
     }
