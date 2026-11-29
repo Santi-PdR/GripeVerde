@@ -13,6 +13,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import traceback
 import unittest
 import zipfile
 
@@ -176,5 +177,15 @@ class PowerShellTransactions(unittest.TestCase):
                     self.assertFalse(list(work.glob('gripeverde-candidate-*')))
 
 
+class AnnotatedResult(unittest.TextTestResult):
+    def addSubTest(self, test, subtest, err):
+        super().addSubTest(test, subtest, err)
+        if err:
+            detail = (str(subtest) + '\n' + ''.join(traceback.format_exception(*err)))[-6500:]
+            escaped = detail.replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A')
+            print('::error title=Candidate installer fixture::' + escaped, flush=True)
+
+
 if __name__ == '__main__':
-    unittest.main(argv=[arg for arg in sys.argv if arg != '--require-powershell'])
+    unittest.main(argv=[arg for arg in sys.argv if arg != '--require-powershell'],
+                  testRunner=unittest.TextTestRunner(resultclass=AnnotatedResult))
