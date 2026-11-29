@@ -36,8 +36,8 @@ public DiaryButton(int x,int y,int w,int h,Component c,Icon i,Variant v,Runnable
 ''',
     P+'client/widgets/DiaryTextField.java': '''package com.eternalcraft.gripeverde.client.widgets;
 import net.minecraft.network.chat.Component;import net.minecraft.client.gui.Font;import net.minecraft.client.gui.components.AbstractWidget;
-public class DiaryTextField extends AbstractWidget {public String value="";public boolean focused,editable=true;public int max;
-public DiaryTextField(Font f,int x,int y,int w,int h,Component c){super(x,y,w,h);}public String getValue(){return value;}public void setValue(String s){value=s;}public boolean isFocused(){return focused;}public void setFocused(boolean f){focused=f;}public int getCursorPosition(){return value.length();}public void setCursorPosition(int p){}public void setMaxLength(int n){max=n;}public void setHint(Component c){}public void setEditable(boolean e){editable=e;}public void tick(){}}
+public class DiaryTextField extends AbstractWidget {public String value="";public boolean focused,editable=true;public int max,cursor;
+public DiaryTextField(Font f,int x,int y,int w,int h,Component c){super(x,y,w,h);}public String getValue(){return value;}public void setValue(String s){value=s;cursor=s.length();}public boolean isFocused(){return focused;}public void setFocused(boolean f){focused=f;}public int getCursorPosition(){return cursor;}public void setCursorPosition(int p){cursor=Math.max(0,Math.min(value.length(),p));}public void setMaxLength(int n){max=n;}public void setHint(Component c){}public void setEditable(boolean e){editable=e;}public void tick(){}}
 ''',
     P+'client/screens/DiaryConfirmScreen.java': '''package com.eternalcraft.gripeverde.client.screens;
 import net.minecraft.network.chat.Component;import net.minecraft.client.gui.screens.Screen;import java.util.function.Consumer;
@@ -120,6 +120,14 @@ public class MusicScreenHarness {
    ((DiaryConfirmScreen)Minecraft.instance.screen).action.accept(false);check(lib.removes==removes&&Minecraft.instance.screen==screen,"cancel deleted audio or lost screen");
    invoke(screen,"confirmRemove",tracks.get(0));((DiaryConfirmScreen)Minecraft.instance.screen).action.accept(true);
    check(lib.removes==removes+1,"confirmed removal missing");
+   LocalMenuMusic.playing="id0";lib.state=new LocalMusicLibrary.Snapshot(tracks,true,true,"importing");
+   invoke(screen,"confirmRemove",tracks.get(0));((DiaryConfirmScreen)Minecraft.instance.screen).action.accept(true);
+   check(lib.removes==removes+1&&"id0".equals(LocalMenuMusic.playing),"stale delete confirmation interrupted audio during another operation");
+   lib.state=new LocalMusicLibrary.Snapshot(tracks.subList(1,tracks.size()),true,false,"ready");
+   invoke(screen,"confirmRemove",tracks.get(0));((DiaryConfirmScreen)Minecraft.instance.screen).action.accept(true);
+   check(lib.removes==removes+1&&"id0".equals(LocalMenuMusic.playing),"removed-track confirmation interrupted unrelated playback");
+   LocalMenuMusic.playing=null;lib.state=new LocalMusicLibrary.Snapshot(tracks,true,false,"ready");
+
    int oldCancels=lib.cancels;lib.state=new LocalMusicLibrary.Snapshot(tracks,true,true,"saving");invoke(screen,"requestImport");
    check(lib.cancels==oldCancels&&lib.imports==imports+2,"Add during save cancelled another operation");
    LocalMenuMusic.error="playback_error";
@@ -174,15 +182,42 @@ public class MusicScreenHarness {
      for(var other:tools.renderables)if(other!=widget){var b=(AbstractWidget)other;check(!(a.x<b.x+b.width&&a.x+a.width>b.x&&a.y<b.y+b.height&&a.y+a.height>b.y),"tools overlap");}}
     invoke(tools,"changePage",1);
    }
+   int lastToolsPage=6/(int)field(tools,"perPage");
+   check(tools.keyPressed(268,0,0)&&(int)field(tools,"page")==0,"tools Home did not reset page");
+   check(!tools.keyPressed(267,0,2)&&(int)field(tools,"page")==0,"modified tools shortcut hijacked");
+   tools.keyPressed(267,0,0);check((int)field(tools,"page")==Math.min(1,lastToolsPage),"tools PageDown failed");
+   tools.keyPressed(269,0,0);check((int)field(tools,"page")==lastToolsPage,"tools End failed");
+   tools.keyPressed(266,0,0);check((int)field(tools,"page")==Math.max(0,lastToolsPage-1),"tools PageUp failed");
+   tools.keyPressed(268,0,0);int tx=(int)field(tools,"x"),ty=(int)field(tools,"y");
+   check(!tools.mouseScrolled(0,0,-1)&&!tools.mouseScrolled(tx+20,ty+35,Double.NaN),"invalid/outside tools wheel accepted");
+   check(tools.mouseScrolled(tx+20,ty+35,-1)&&(int)field(tools,"page")==Math.min(1,lastToolsPage),"tools wheel failed");
+   invoke(tools,"changePage",Integer.MAX_VALUE);check((int)field(tools,"page")==lastToolsPage,"tools large page overflow");
+   invoke(tools,"changePage",Integer.MIN_VALUE);check((int)field(tools,"page")==0,"tools negative page overflow");
+   boolean[] allowed={true};String[] liveLabel={"Old"};int[] runs={0};
+   var liveTools=new DiaryMusicToolsScreen(screen,Component.literal("Live"),List.of(new DiaryMusicToolsScreen.Action(()->liveLabel[0],()->allowed[0],()->runs[0]++)));
+   liveTools.rebuild(width,height);
+   @SuppressWarnings("unchecked") var liveButtons=(List<DiaryButton>)field(liveTools,"actionButtons");DiaryButton live=liveButtons.get(0);
+   allowed[0]=false;liveLabel[0]="Updated";live.action.run();check(runs[0]==0,"stale action ignored live predicate");
+   int liveWidgets=liveTools.renderables.size();liveTools.tick();check(!live.active&&live.message.getString().equals("Updated"),"tools state/label did not refresh");
+   allowed[0]=true;liveTools.tick();check(live.active&&((List<?>)field(liveTools,"actionButtons")).get(0)==live,"live tools rebuilt widgets or stayed disabled");
+   live.action.run();check(runs[0]==1,"re-enabled action failed");
+   for(int i=0;i<100;i++)liveTools.tick();check(liveWidgets==liveTools.renderables.size(),"live tools accumulated widgets");
    @SuppressWarnings("unchecked") var actions=(List<DiaryMusicToolsScreen.Action>)field(tools,"actions");
    actions.get(0).run().run();check(lib.shuffle(),"shuffle action did not update preference");
    actions.get(1).run().run();check(lib.repeatOne(),"repeat action did not update preference");
    actions.get(3).run().run();check(Minecraft.instance.keyboardHandler.clipboard.contains("Very long audio title")&&!Minecraft.instance.keyboardHandler.clipboard.contains("https://"),"copy action omitted titles or leaked links");
    LocalMenuMusic.paused=true;LocalMenuMusic.error="playback_error";actions.get(4).run().run();check(!LocalMenuMusic.paused&&LocalMenuMusic.error.isEmpty(),"retry action did not recover");
-   String[] renamed={null};var editor=new DiaryMusicToolsScreen(screen,Component.literal("Rename"),"old",value->renamed[0]=value);editor.rebuild(width,height);
-   DiaryTextField titleField=(DiaryTextField)field(editor,"field");titleField.setValue("new draft");editor.rebuild(width,height);
+   String[] renamed={null};int[] saves={0};var editor=new DiaryMusicToolsScreen(screen,Component.literal("Rename"),"old",value->{renamed[0]=value;saves[0]++;});editor.rebuild(width,height);
+   DiaryTextField titleField=(DiaryTextField)field(editor,"field");titleField.setValue("   ");editor.tick();
+   check(!((DiaryButton)field(editor,"save")).active,"blank rename enabled Save");
+   ((DiaryButton)field(editor,"save")).action.run();check(saves[0]==0,"blank rename committed");
+   titleField.setValue("new draft");titleField.setCursorPosition(3);editor.tick();
+   check(((DiaryButton)field(editor,"save")).active,"valid rename stayed disabled");editor.rebuild(width,height);
+   check(((DiaryTextField)field(editor,"field")).getCursorPosition()==3,"rename resize lost cursor");
+   check(!editor.keyPressed(267,0,0)&&!editor.mouseScrolled(width/2,height/2,-1),"rename editor hijacked paging gestures");
    check(((DiaryTextField)field(editor,"field")).getValue().equals("new draft"),"rename resize lost draft");
    editor.keyPressed(257,0,0);check("new draft".equals(renamed[0])&&Minecraft.instance.screen==screen,"rename did not save/return");
+   editor.keyPressed(257,0,0);editor.keyPressed(335,0,0);check(saves[0]==1,"repeated rename submission committed twice");
    renamed[0]=null;editor.onClose();check(renamed[0]==null,"Back committed rename");
    LocalMenuMusic.playing=null;screen.onClose();check(Minecraft.instance.screen==parent,"music library lost its parent");cases++;
   }

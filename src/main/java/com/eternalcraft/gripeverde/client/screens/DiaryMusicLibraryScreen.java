@@ -182,7 +182,9 @@ public final class DiaryMusicLibraryScreen extends Screen {
 
     private void confirmRemove(LocalMusicLibrary.Track track) {
         minecraft.setScreen(new DiaryConfirmScreen(accepted -> {
-            if (accepted) {
+            var library = LocalMenuMusic.library();
+            if (accepted && !library.snapshot().busy()
+                    && library.snapshot().tracks().stream().anyMatch(t -> t.id().equals(track.id()))) {
                 if (track.id().equals(LocalMenuMusic.currentId())) LocalMenuMusic.stop();
                 LocalMenuMusic.library().remove(track.id());
             }
@@ -198,7 +200,7 @@ public final class DiaryMusicLibraryScreen extends Screen {
                 () -> { library.setPlaybackOptions(!library.shuffle(), library.repeatOne()); minecraft.setScreen(this); }),
             new DiaryMusicToolsScreen.Action(() -> text("Repetir pista: ", "Repeat track: ") + (library.repeatOne() ? "ON" : "OFF"), idle,
                 () -> { library.setPlaybackOptions(library.shuffle(), !library.repeatOne()); minecraft.setScreen(this); }),
-            new DiaryMusicToolsScreen.Action(() -> text("Ir a la pista actual", "Find playing track"), () -> LocalMenuMusic.currentId() != null && !LocalMenuMusic.currentIsBundled(),
+            new DiaryMusicToolsScreen.Action(() -> text("Ir a la pista actual", "Find playing track"), () -> !LocalMenuMusic.currentIsBundled() && library.snapshot().tracks().stream().anyMatch(t -> t.id().equals(LocalMenuMusic.currentId())),
                 () -> { minecraft.setScreen(this); focusPlaying(); }),
             new DiaryMusicToolsScreen.Action(() -> text("Copiar títulos de esta vista", "Copy titles in this view"), () -> !displayed.isEmpty(),
                 () -> { minecraft.keyboardHandler.setClipboard(MusicLibraryView.exportTitles(displayed)); minecraft.setScreen(this); }),

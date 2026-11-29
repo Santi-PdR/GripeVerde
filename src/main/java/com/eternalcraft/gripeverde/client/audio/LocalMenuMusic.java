@@ -20,6 +20,12 @@ public final class LocalMenuMusic {
     private static boolean paused;
     private static long orderSeed = System.nanoTime();
     private static int orderRotation;
+    private static List<LocalMusicLibrary.Track> queuedTracks;
+    private static LocalMusicLibrary.Mode queuedMode;
+    private static boolean queuedShuffle;
+    private static long queuedSeed;
+    private static int queuedRotation;
+    private static List<Entry> cachedQueue = List.of();
     private static final Set<String> failed = new HashSet<>();
 
     private LocalMenuMusic() {}
@@ -47,6 +53,9 @@ public final class LocalMenuMusic {
     private static List<Entry> playlist() {
         var snapshot = library().snapshot();
         if (snapshot.mode() == LocalMusicLibrary.Mode.MOD) return List.of();
+        boolean shuffle = library().shuffle();
+        if (queuedTracks == snapshot.tracks() && queuedMode == snapshot.mode() && queuedShuffle == shuffle
+                && queuedSeed == orderSeed && queuedRotation == orderRotation) return cachedQueue;
         List<Entry> queue = new ArrayList<>();
         int locals = snapshot.tracks().size();
         int bundled = snapshot.mode() == LocalMusicLibrary.Mode.MIXED ? MenuMusic.bundledTrackCount() : 0;
@@ -57,11 +66,17 @@ public final class LocalMenuMusic {
                 queue.add(new Entry("mod:" + modIndex, modIndex++));
             } else queue.add(new Entry(snapshot.tracks().get(localIndex++).id(), -1));
         }
-        if (library().shuffle()) {
+        if (shuffle) {
             java.util.Collections.shuffle(queue, new java.util.Random(orderSeed));
             java.util.Collections.rotate(queue, orderRotation);
         }
-        return queue;
+        queuedTracks = snapshot.tracks();
+        queuedMode = snapshot.mode();
+        queuedShuffle = shuffle;
+        queuedSeed = orderSeed;
+        queuedRotation = orderRotation;
+        cachedQueue = List.copyOf(queue);
+        return cachedQueue;
     }
 
     private static boolean decodeFailed() {
@@ -145,7 +160,8 @@ public final class LocalMenuMusic {
         if (mc == null || mc.level != null || !enabled || paused) { stop(); return; }
         List<Entry> tracks = playlist();
         if (current != null && tracks.stream().noneMatch(track -> track.id().equals(currentId))) stop();
-        if (volume <= 0 || mc.options.getSoundSourceVolume(SoundSource.MASTER) <= 0) {
+        float master = mc.options.getSoundSourceVolume(SoundSource.MASTER);
+        if (volume <= 0 || !Float.isFinite(master) || master <= 0) {
             if (current != null) current.setDynamicVolume(0);
             return;
         }

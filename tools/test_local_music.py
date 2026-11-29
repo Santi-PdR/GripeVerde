@@ -277,6 +277,8 @@ public class LocalPlaybackHarness {
    LocalMenuMusic.tick(true,Float.NaN);LocalMenuMusic.tick(true,Float.POSITIVE_INFINITY);
    check(mc.engine.plays==0,"nonfinite mod gain attempted playback");
    mc.options.master=0;LocalMenuMusic.tick(true,1);check(mc.engine.plays==0,"zero master gain attempted playback");
+   mc.options.master=Float.NaN;LocalMenuMusic.tick(true,1);check(mc.engine.plays==0,"NaN master gain attempted playback");
+   mc.options.master=Float.POSITIVE_INFINITY;LocalMenuMusic.tick(true,1);check(mc.engine.plays==0,"infinite master gain attempted playback");
    mc.options.master=1;LocalMenuMusic.tick(true,0.3f);var first=LocalMusicInstance.last;
    check(LocalMenuMusic.isPlaying()&&mc.engine.active.size()==1&&LocalMenuMusic.trackNumber()==1,"initial local playback");
    LocalMenuMusic.tick(true,0.1f);check(first.volume==0.1f&&mc.engine.plays==1,"volume update restarted or duplicated sound");
@@ -341,6 +343,10 @@ public class MixedHarness {
    Minecraft mc=Minecraft.instance;MenuMusic.start();check(mc.engine.active.size()==1&&current()==null,"Mod mode did not use native playlist");
    state.set(lib,new LocalMusicLibrary.Snapshot(tracks,LocalMusicLibrary.Mode.MIXED,false,"ready"));MenuMusic.tick();
    check(LocalMenuMusic.trackCount()==7&&mc.engine.active.size()==1,"mixed switch overlapped owners or lost songs");
+   var queueMethod=LocalMenuMusic.class.getDeclaredMethod("playlist");queueMethod.setAccessible(true);
+   Object stableQueue=queueMethod.invoke(null);check(stableQueue==queueMethod.invoke(null),"unchanged queue allocated another playlist");
+   try{((List<?>)stableQueue).clear();throw new AssertionError("mutable cached queue");}catch(UnsupportedOperationException expected){}
+
    Set<String> ids=new HashSet<>();
    for(int i=0;i<7;i++){
     MenuMusic.tick();check(mc.engine.active.size()==1,"mixed playback overlaps songs");
@@ -349,6 +355,8 @@ public class MixedHarness {
    }
    check(ids.size()==7&&ids.stream().filter(id->id.startsWith("mod:")).count()==4,"mixed cycle missing bundled/local entries");
    lib.setPlaybackOptions(true,false);while(lib.snapshot().busy())Thread.sleep(10);
+   check(stableQueue!=queueMethod.invoke(null),"shuffle preference did not invalidate cached playlist");
+
    LocalMenuMusic.stop();var idField=LocalMenuMusic.class.getDeclaredField("currentId");idField.setAccessible(true);idField.set(null,null);
    MenuMusic.tick();Set<String> shuffled=new HashSet<>();
    for(int i=0;i<7;i++){
