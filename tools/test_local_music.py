@@ -1,0 +1,197 @@
+#!/usr/bin/env python3
+"""Real library filesystem/process tests with a fake extractor; never contacts providers.
+
+Also compiles the playback owner with a fake Minecraft sound engine. The Forge
+stream hook and screen compile in the full mod build; no native audio is tested.
+"""
+from pathlib import Path
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+P = 'com/eternalcraft/gripeverde/client/audio/'
+LIBRARY = (ROOT / f'src/main/java/{P}LocalMusicLibrary.java').read_text()
+OWNER = (ROOT / f'src/main/java/{P}LocalMenuMusic.java').read_text()
+FAKE = r'''#!/usr/bin/env python3
+import pathlib, sys, time, subprocess
+args = sys.argv[1:]
+assert args[-2] == '--'
+assert '--ignore-config' in args and '--no-plugin-dirs' in args
+assert args[args.index('--playlist-items') + 1] == '1'
+assert '--cookies' not in args and '--exec' not in args
+out = pathlib.Path(args[args.index('--output') + 1].replace('%(ext)s', 'ogg'))
+title = pathlib.Path(args[args.index('--print-to-file') + 2])
+url = args[-1]
+if '/slow' in url:
+    # Check cancellation kills the extractor and its child rather than leaving
+    # a separate conversion process behind.
+    child = subprocess.Popen([sys.executable, '-c', 'import time;time.sleep(60)'])
+    (out.parent.parent / 'child.pid').write_text(str(child.pid))
+    (out.parent.parent / 'started').write_text('yes')
+    time.sleep(60)
+if '/failure' in url:
+    out.write_bytes(b'OggSpartial')
+    sys.exit(1)
+if '/huge' in url:
+    with out.open('wb') as f:
+        f.write(b'OggS'); f.truncate(33 * 1024 * 1024)
+elif '/invalid' in url:
+    out.write_bytes(b'<html>not audio')
+else:
+    out.write_bytes(b'OggS' + bytes(100))
+title.write_text('Test song \u00a7a\nnext line', encoding='utf-8')
+'''
+
+HARNESS = r'''import java.nio.file.*;import java.util.*;
+import com.eternalcraft.gripeverde.client.audio.*;
+public class LocalLibraryHarness {
+ static void check(boolean ok,String why){if(!ok)throw new AssertionError(why);}
+ static void await(LocalMusicLibrary library)throws Exception {
+  long until=System.nanoTime()+10_000_000_000L;
+  while(library.snapshot().busy()&&System.nanoTime()<until)Thread.sleep(10);
+  check(!library.snapshot().busy(),"worker stuck: "+library.snapshot().status());
+ }
+ static void invalid(String link,String reason){try{LocalMusicLibrary.validateLink(link);throw new AssertionError("accepted "+link);}
+  catch(IllegalArgumentException e){check(e.getMessage().equals(reason),"wrong reason "+e.getMessage());}}
+ static void links(){
+  for(String link:List.of("https://www.youtube.com/watch?v=test", "https://youtu.be/test", "https://music.youtube.com/watch?v=test", "https://soundcloud.com/artist/song", "https://on.soundcloud.com/abc", "https://artist.bandcamp.com/track/song"))LocalMusicLibrary.validateLink(link);
+  for(String link:List.of("file:///etc/passwd","http://youtube.com/watch?v=x","https://user:password@youtube.com/watch?v=x","https://youtube.com:443/watch?v=x","https://youtube.com/#bad", "\n","https://[::1]/x"))invalid(link,"invalid_link");
+  for(String link:List.of("https://youtube.com.evil.test/", "https://127.0.0.1/x", "https://localhost/x", "https://evil.test/youtube.com", "https://youtube.com@evil.test/x"))invalid(link,link.contains("@")?"invalid_link":"unsupported");
+  invalid("https://open.spotify.com/track/abc","spotify");invalid("https://spotify.link/abc","spotify");
+  check(LocalMusicLibrary.cleanTitle("\n\u00a7a song\t").equals("a song"),"title control codes retained");
+ }
+ public static void main(String[] args)throws Exception{
+  links();Path root=Path.of(args[0]);String mode=args[1];
+  try(LocalMusicLibrary library=new LocalMusicLibrary(root)){
+   await(library);check(!library.snapshot().enabled(),"opt-in not default off");
+   if(mode.equals("corrupt")){check(library.snapshot().status().equals("storage_error"),"corrupt index not reported");return;}
+   check(library.snapshot().tracks().isEmpty(),"new library not empty");
+   try{library.trackPath("../outside");throw new AssertionError("unsafe track id");}catch(IllegalArgumentException expected){}
+   if(mode.equals("missing")){
+    library.importLink("https://youtu.be/good");await(library);check(library.snapshot().status().equals("missing_tools"),"missing tool error not surfaced");return;
+   }
+   if(mode.equals("cancel")){
+    library.importLink("https://youtu.be/slow");long until=System.nanoTime()+5_000_000_000L;
+    while(!Files.exists(root.resolve("started"))&&System.nanoTime()<until)Thread.sleep(10);
+    check(Files.exists(root.resolve("started")),"extractor not started");library.cancelImport();await(library);
+    check(library.snapshot().status().equals("cancelled")&&library.snapshot().tracks().isEmpty(),"cancel committed audio");
+    long pid=Long.parseLong(Files.readString(root.resolve("child.pid")));
+    Thread.sleep(150);check(ProcessHandle.of(pid).map(h->!h.isAlive()||isZombie(pid)).orElse(true),"conversion child orphaned");
+   } else {
+    for(String bad:List.of("failure","invalid","huge")){
+     library.importLink("https://youtu.be/"+bad);await(library);
+     check(library.snapshot().tracks().isEmpty(),"partial/invalid download committed");
+     check(library.snapshot().status().equals(bad.equals("huge")?"too_large":"import_failed"),"wrong failure "+library.snapshot().status());
+    }
+    library.importLink("https://youtu.be/good?x=%22%3Btouch%20unwanted");await(library);
+    check(library.snapshot().tracks().size()==1&&library.snapshot().status().equals("imported"),"successful import missing");
+    var track=library.snapshot().tracks().get(0);check(Files.exists(library.trackPath(track.id())),"index committed without audio");
+    check(track.title().equals("Test song a next line"),"untrusted title was not sanitized");
+    check(!library.snapshot().enabled(),"import opted player in without action");
+    library.setEnabled(true);await(library);check(library.snapshot().enabled(),"mode did not persist");
+   }
+   try(var files=Files.list(root)){check(files.noneMatch(p->p.getFileName().toString().startsWith("import-")),"staging leak");}
+  }
+  if(mode.equals("normal"))try(LocalMusicLibrary reloaded=new LocalMusicLibrary(root)){
+   await(reloaded);check(reloaded.snapshot().enabled()&&reloaded.snapshot().tracks().size()==1,"library not durable");
+   String id=reloaded.snapshot().tracks().get(0).id();reloaded.remove(id);await(reloaded);
+   check(reloaded.snapshot().tracks().isEmpty()&&!Files.exists(reloaded.trackPath(id)),"remove left track/index");
+  }
+ }
+ static boolean isZombie(long pid){try{return Files.readString(Path.of("/proc/"+pid+"/stat")).contains(") Z");}catch(Exception ignored){return false;}}
+}'''
+
+OWNER_STUBS = {
+ 'net/minecraftforge/fml/loading/FMLPaths.java': '''package net.minecraftforge.fml.loading;public class FMLPaths {public static final Entry GAMEDIR=new Entry();public static class Entry {public java.nio.file.Path get(){return java.nio.file.Path.of(".");}}}''',
+ 'net/minecraft/client/Minecraft.java': '''package net.minecraft.client;import com.eternalcraft.gripeverde.client.audio.LocalMusicInstance;
+public class Minecraft {public static Minecraft instance=new Minecraft();public Object level;public Engine engine=new Engine();public static Minecraft getInstance(){return instance;}public Engine getSoundManager(){return engine;}
+ public static class Engine {public int plays,stops;public java.util.Set<LocalMusicInstance> active=new java.util.HashSet<>();public void play(LocalMusicInstance i){plays++;active.add(i);}public boolean isActive(LocalMusicInstance i){return active.contains(i);}public void stop(LocalMusicInstance i){stops++;active.remove(i);}}}''',
+ P+'LocalMusicInstance.java': '''package com.eternalcraft.gripeverde.client.audio;public class LocalMusicInstance {public static LocalMusicInstance last;public long elapsed;public float volume;public boolean done;
+ public LocalMusicInstance(java.nio.file.Path p,float v){last=this;volume=v;}public boolean isStopped(){return done;}public void markDone(){done=true;}public void setDynamicVolume(float v){volume=v;}public long getElapsedMs(){return elapsed;}}''',
+}
+OWNER_HARNESS = r'''import java.nio.file.*;import java.lang.reflect.*;import java.util.*;
+import com.eternalcraft.gripeverde.client.audio.*;import net.minecraft.client.Minecraft;
+public class LocalPlaybackHarness {
+ static void check(boolean ok,String why){if(!ok)throw new AssertionError(why);}
+ public static void main(String[] args)throws Exception{
+  try(var lib=new LocalMusicLibrary(Path.of(args[0]))){
+   while(lib.snapshot().busy())Thread.sleep(10);
+   var snapshot=new LocalMusicLibrary.Snapshot(List.of(new LocalMusicLibrary.Track("00000000-0000-0000-0000-000000000001","one"),new LocalMusicLibrary.Track("00000000-0000-0000-0000-000000000002","two")),true,false,"ready");
+   Field state=LocalMusicLibrary.class.getDeclaredField("snapshot");state.setAccessible(true);state.set(lib,snapshot);
+   Field library=LocalMenuMusic.class.getDeclaredField("library");library.setAccessible(true);library.set(null,lib);
+   Minecraft mc=Minecraft.instance;LocalMenuMusic.tick(true,0.3f);var first=LocalMusicInstance.last;
+   check(LocalMenuMusic.isPlaying()&&mc.engine.active.size()==1&&LocalMenuMusic.trackNumber()==1,"initial local playback");
+   LocalMenuMusic.tick(true,0.1f);check(first.volume==0.1f&&mc.engine.plays==1,"volume update restarted or duplicated sound");
+   LocalMenuMusic.skip(1);check(mc.engine.active.isEmpty(),"skip left previous track");LocalMenuMusic.tick(true,0.5f);
+   check(LocalMenuMusic.trackNumber()==2&&mc.engine.active.size()==1,"skip failed to select next");
+   LocalMenuMusic.skip(-1);LocalMenuMusic.tick(true,0.5f);check(LocalMenuMusic.trackNumber()==1,"previous direction wrong");
+   LocalMenuMusic.togglePause();LocalMenuMusic.tick(true,1);check(mc.engine.active.isEmpty(),"pause did not silence");
+   LocalMenuMusic.togglePause();LocalMenuMusic.tick(true,1);check(mc.engine.active.size()==1,"resume did not play");
+   mc.level=new Object();LocalMenuMusic.tick(true,1);check(mc.engine.active.isEmpty(),"menu sound in world");
+   mc.level=null;LocalMenuMusic.tick(true,1);LocalMenuMusic.tick(false,1);check(mc.engine.active.isEmpty(),"menu toggle ignored");
+   LocalMenuMusic.tick(true,1);LocalMusicInstance.last.elapsed=5000;mc.engine.active.clear();LocalMenuMusic.tick(true,1);
+   check(mc.engine.active.size()==1,"natural completion failed to advance");
+   for(int i=0;i<5;i++){LocalMusicInstance.last.elapsed=2000;mc.engine.active.clear();LocalMenuMusic.tick(true,1);}
+   check(mc.engine.active.isEmpty()&&LocalMenuMusic.playbackStatus().equals("playback_error"),"broken tracks retried forever");
+   LocalMenuMusic.play(snapshot.tracks().get(0).id());LocalMenuMusic.tick(true,1);check(mc.engine.active.size()==1,"explicit retry did not clear failures");
+   LocalMenuMusic.stop();check(mc.engine.active.isEmpty(),"stop orphaned audio");
+  }
+ }
+}'''
+
+
+class Wiring(unittest.TestCase):
+    def test_no_shell_or_automatic_tools(self):
+        self.assertIn('new ProcessBuilder(args)', LIBRARY)
+        for forbidden in ('"cmd"', '"powershell"', '"bash"', '--cookies', '--exec', 'Runtime.getRuntime().exec'):
+            self.assertNotIn(forbidden, LIBRARY)
+        self.assertIn('StandardCopyOption.ATOMIC_MOVE', LIBRARY)
+        self.assertIn('child.descendants()', LIBRARY)
+
+    def test_ci_and_menu_access(self):
+        for path in ('.github/workflows/build.yml', 'tools/ci/build.yml'):
+            self.assertIn('python3 tools/test_local_music.py --require-java', (ROOT / path).read_text())
+        self.assertIn('new DiaryMusicLibraryScreen(this)', (ROOT / 'src/main/java/com/eternalcraft/gripeverde/client/screens/DiaryHouseScreen.java').read_text())
+        stream = (ROOT / f'src/main/java/{P}LocalMusicInstance.java').read_text()
+        self.assertIn('CompletableFuture<AudioStream> getStream', stream)
+        self.assertIn('new OggAudioStream(input)', stream)
+        self.assertIn('ConstantFloat.of(1)', stream)
+
+
+class Executable(unittest.TestCase):
+    def test_library_and_playback_owner(self):
+        if not shutil.which('java') or not shutil.which('javac'):
+            if '--require-java' in sys.argv:
+                self.fail('JDK 17 required')
+            self.skipTest('JDK unavailable; CI requires executable tests')
+        with tempfile.TemporaryDirectory() as temp:
+            work = Path(temp)
+            sources = {P+'LocalMusicLibrary.java': LIBRARY, P+'LocalMenuMusic.java': OWNER,
+                       'LocalLibraryHarness.java': HARNESS, 'LocalPlaybackHarness.java': OWNER_HARNESS, **OWNER_STUBS}
+            paths = []
+            for name, content in sources.items():
+                path = work / name
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(content)
+                paths.append(str(path))
+            subprocess.run(['javac', '--release', '17', '-encoding', 'UTF-8', '-d', temp, *paths], check=True, timeout=60)
+            for case in ('normal', 'cancel', 'missing', 'corrupt'):
+                with self.subTest(case=case):
+                    root = work / ('music with spaces ' + case)
+                    (root / 'tools').mkdir(parents=True)
+                    if case != 'missing':
+                        tool = root / 'tools/yt-dlp'
+                        tool.write_text(FAKE.replace('#!/usr/bin/env python3', '#!' + sys.executable))
+                        tool.chmod(0o755)
+                    if case == 'corrupt':
+                        (root / 'library.properties').write_text('count=not a number\n')
+                    subprocess.run(['java', '-cp', temp, 'LocalLibraryHarness', str(root), case], check=True, timeout=30)
+            subprocess.run(['java', '-cp', temp, 'LocalPlaybackHarness', str(work / 'playback')], check=True, timeout=20)
+
+
+if __name__ == '__main__':
+    unittest.main(argv=[arg for arg in sys.argv if arg != '--require-java'])

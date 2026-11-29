@@ -98,6 +98,8 @@ public class Marginalia{public static final String N_HINGE="hinge";public static
 import java.util.*;public class AbstractSelectionList<T>{public List<T> kids=new ArrayList<>();public double scroll;public int getRowLeft(){return 60;}public int getRowWidth(){return 180;}public int getTop(){return 100;}public int getBottom(){return 220;}public List<T> children(){return kids;}public double getScrollAmount(){return scroll;}public T getSelected(){return null;}}
 ''',
 }
+STUBS[P+'client/screens/DiaryMusicLibraryScreen.java'] = '''package com.eternalcraft.gripeverde.client.screens;public class DiaryMusicLibraryScreen extends net.minecraft.client.gui.screens.Screen{public DiaryMusicLibraryScreen(net.minecraft.client.gui.screens.Screen parent){super(parent.title);}}'''
+
 # Full House screen shares these GUI/config doubles with Credits/Watch.
 STUBS.update({
  'net/minecraft/client/gui/components/AbstractWidget.java': '''package net.minecraft.client.gui.components;
@@ -232,7 +234,7 @@ public class PublicCandidateHarness {
      check(!(t.x()<a.x+a.width&&t.x()+t.width()>a.x&&t.y()<a.y+a.height&&t.y()+t.height()>a.y),"house help/header overlaps control");
     }}
    }
-   s.rebuild(width,height);check(s.renderables.size()==(height-24>=300?12:9),"house resize duplicated/lost controls");cases++;
+   s.rebuild(width,height);check(s.renderables.size()==(height-24>=300?13:10),"house resize duplicated/lost controls");cases++;
   }
   System.out.println("House: "+cases+" compact/roomy sizes with help and resize passed");
  }

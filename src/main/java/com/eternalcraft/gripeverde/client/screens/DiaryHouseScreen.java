@@ -160,19 +160,24 @@ public class DiaryHouseScreen extends Screen {
         addWithHelp(corner, help("Donde se cuelga el reloj de la partida. Aprieta para cambiarlo.",
             "Where the in-game watch hangs. Click to change it."));
 
-        int backW = Math.min(122, Math.max(64, (this.panelW - 24) / 2 - 6));
+        int backW = (this.panelW - 32 - 12) / 3;
         int backY = this.panelY + this.panelH - 32;
-        int rowX = (this.width - (backW * 2 + 10)) / 2;
-        DiaryButton reset = new DiaryButton(
+        int rowX = this.panelX + 16;
+        addRenderableWidget(new DiaryButton(
             rowX, backY, backW, 22,
-            label("A su sitio", "Put back"),
+            label("Biblioteca", "Library"),
+            DiaryButton.Icon.SCROLL, DiaryButton.Variant.SECONDARY, DiaryButton.SoundProfile.OPTION_OPEN,
+            () -> this.minecraft.setScreen(new DiaryMusicLibraryScreen(this))));
+        DiaryButton reset = new DiaryButton(
+            rowX + backW + 6, backY, backW, 22,
+            label("Restaurar", "Reset"),
             DiaryButton.Icon.SCROLL, DiaryButton.Variant.SECONDARY, DiaryButton.SoundProfile.BACK,
             this::resetHouse);
         addWithHelp(reset, help("Devuelve pestillos, volumenes y esquina a como vienen de fabrica.",
             "Returns latches, volumes and corner to their factory values."));
 
         addRenderableWidget(new DiaryButton(
-            rowX + backW + 10, backY, backW, 22,
+            rowX + (backW + 6) * 2, backY, backW, 22,
             Component.translatable("gripeverde.options.button.done"),
             DiaryButton.Icon.DOOR, DiaryButton.Variant.PRIMARY, DiaryButton.SoundProfile.BACK,
             this::onClose

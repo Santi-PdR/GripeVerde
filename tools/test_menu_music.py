@@ -18,6 +18,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SOURCE = (ROOT / 'src/main/java/com/eternalcraft/gripeverde/client/audio/MenuMusic.java').read_text()
 
 STUBS = {
+    'com/eternalcraft/gripeverde/client/audio/LocalMenuMusic.java': '''package com.eternalcraft.gripeverde.client.audio;public class LocalMenuMusic {public static boolean selected,playing;public static int ticks,skips;public static float volume;public static boolean selected(){return selected;}public static boolean isPlaying(){return playing;}public static void stop(){playing=false;}public static void tick(boolean e,float v){ticks++;volume=v;playing=e&&net.minecraft.client.Minecraft.instance.level==null;}public static void skip(int d){skips+=d;}public static int trackCount(){return 7;}public static int trackNumber(){return 2;}}''',
     'org/slf4j/Logger.java': '''package org.slf4j;
 public class Logger { public void info(String s, Object... args) {} public void warn(String s, Object... args) {} }''',
     'com/mojang/logging/LogUtils.java': '''package com.mojang.logging;
@@ -142,6 +143,26 @@ public class MenuMusicHarness {
     public static void main(String[] args) throws Exception {
         Minecraft mc = Minecraft.instance;
         switch (args[0]) {
+            case "local_start" -> {
+                LocalMenuMusic.selected=true;MenuMusic.start();
+                check(mc.sounds.active.isEmpty()&&LocalMenuMusic.playing,"local start also started bundled music");
+                check(MenuMusic.getTrackCount()==7&&MenuMusic.getCurrentTrackNumber()==2,"local playlist metadata not delegated");
+                MenuMusic.skipToNext();check(LocalMenuMusic.skips==1,"existing next button did not advance local tracks");
+                MenuMusic.stop();check(!LocalMenuMusic.playing&&!MenuMusic.isActive(),"global stop left local audio");
+            }
+            case "local_switch" -> {
+                MenuMusic.start();LocalMenuMusic.selected=true;MenuMusic.tick();
+                check(mc.sounds.active.isEmpty()&&LocalMenuMusic.playing,"bundled audio overlapped local switch");
+                LocalMenuMusic.selected=false;MenuMusic.tick();expectOneTrack();
+                check(!LocalMenuMusic.playing,"return to bundled audio left local instance");
+            }
+            case "local_world_disabled" -> {
+                LocalMenuMusic.selected=true;MenuMusic.start();mc.level=new Object();MenuMusic.tick();
+                check(!LocalMenuMusic.playing&&mc.sounds.active.isEmpty(),"local audio leaked into world");
+                int skips=LocalMenuMusic.skips;MenuMusic.skipToNext();check(skips==LocalMenuMusic.skips,"world input skipped local playlist");
+                mc.level=null;ClientConfig.MENU_MUSIC_ENABLED.set(false);MenuMusic.tick();
+                check(!LocalMenuMusic.playing,"disabled menu music played local tracks");
+            }
             case "start_in_world", "start_active_world" -> {
                 if (args[0].equals("start_active_world")) MenuMusic.start();
                 mc.level = new Object();
@@ -272,7 +293,7 @@ class Executable(unittest.TestCase):
             if '--require-java' in sys.argv:
                 self.fail('JDK 17 required')
             self.skipTest('JDK unavailable; CI requires executable checks')
-        cases = ('skip_in_gap', 'gap_expires', 'skip_failure_retry', 'registry_failure_retry',
+        cases = ('local_start', 'local_switch', 'local_world_disabled', 'skip_in_gap', 'gap_expires', 'skip_failure_retry', 'registry_failure_retry',
                  'ghost_pause_skip', 'crossfade_ignores_skip', 'inactive_skip', 'stop_in_gap',
                  'world_entry', 'disabled_during_gap', 'regular_start', 'start_in_world', 'start_active_world',
                  'stop_without_client', 'stop_failure', 'stop_clears_timers', 'skip_in_world', 'ghost_skip_in_world')

@@ -1,0 +1,116 @@
+package com.eternalcraft.gripeverde.client.audio;
+
+import net.minecraft.client.Minecraft;
+import net.minecraftforge.fml.loading.FMLPaths;
+
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
+/** Client-thread playback owner. Downloads/index IO live exclusively in LocalMusicLibrary. */
+public final class LocalMenuMusic {
+    private static LocalMusicLibrary library;
+    private static LocalMusicInstance current;
+    private static String currentId;
+    private static String requestedId;
+    private static String playbackStatus = "";
+    private static boolean paused;
+    private static final Set<String> failed = new HashSet<>();
+
+    private LocalMenuMusic() {}
+
+    public static LocalMusicLibrary library() {
+        if (library == null) {
+            library = new LocalMusicLibrary(FMLPaths.GAMEDIR.get().resolve("config/gripeverde/music"));
+            try { Runtime.getRuntime().addShutdownHook(new Thread(library::close, "gripeverde-music-shutdown")); }
+            catch (IllegalStateException | SecurityException ignored) {}
+        }
+        return library;
+    }
+
+    public static boolean selected() {
+        var snapshot = library().snapshot();
+        return snapshot.enabled() && !snapshot.tracks().isEmpty();
+    }
+
+    public static boolean isPlaying() { return current != null && !current.isStopped(); }
+    public static boolean isPaused() { return paused; }
+    public static String currentId() { return currentId; }
+    public static String playbackStatus() { return playbackStatus; }
+    public static int trackCount() { return library().snapshot().tracks().size(); }
+    public static int trackNumber() {
+        var tracks = library().snapshot().tracks();
+        for (int i = 0; i < tracks.size(); i++) if (tracks.get(i).id().equals(currentId)) return i + 1;
+        return 0;
+    }
+
+    public static void play(String id) {
+        requestedId = id;
+        paused = false;
+        failed.clear();
+        playbackStatus = "";
+        stop();
+        if (!library().snapshot().enabled()) library().setEnabled(true);
+    }
+
+    public static void togglePause() {
+        paused = !paused;
+        if (paused) { requestedId = currentId; stop(); }
+    }
+
+    public static void skip(int direction) {
+        var tracks = library().snapshot().tracks();
+        if (tracks.isEmpty()) return;
+        int index = -1;
+        for (int i = 0; i < tracks.size(); i++) if (tracks.get(i).id().equals(currentId)) index = i;
+        requestedId = tracks.get(Math.floorMod(index + direction, tracks.size())).id();
+        paused = false;
+        failed.clear();
+        stop();
+    }
+
+    public static void stop() {
+        if (current != null) {
+            current.markDone();
+            Minecraft mc = Minecraft.getInstance();
+            try { if (mc != null) mc.getSoundManager().stop(current); } catch (RuntimeException ignored) {}
+            current = null;
+        }
+    }
+
+    public static void tick(boolean enabled, float volume) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc == null || mc.level != null || !enabled || paused) { stop(); return; }
+        List<LocalMusicLibrary.Track> tracks = library().snapshot().tracks();
+        if (current != null && tracks.stream().noneMatch(track -> track.id().equals(currentId))) stop();
+        if (current != null) {
+            current.setDynamicVolume(volume);
+            if (current.getElapsedMs() < 1500) return;
+            if (!current.isStopped() && mc.getSoundManager().isActive(current)) return;
+            // A decoder/device failure must not spin forever through broken files.
+            if (current.getElapsedMs() < 3000) {
+                failed.add(currentId);
+                playbackStatus = "playback_error";
+            }
+            stop();
+        }
+        if (tracks.isEmpty()) return;
+        int index = -1;
+        for (int i = 0; i < tracks.size(); i++) if (tracks.get(i).id().equals(currentId)) index = i;
+        if (requestedId != null) {
+            for (int i = 0; i < tracks.size(); i++) if (tracks.get(i).id().equals(requestedId)) index = i - 1;
+            requestedId = null;
+        }
+        for (int attempt = 0; attempt < tracks.size(); attempt++) {
+            index = Math.floorMod(index + 1, tracks.size());
+            var track = tracks.get(index);
+            if (failed.contains(track.id())) continue;
+            currentId = track.id();
+            try {
+                current = new LocalMusicInstance(library().trackPath(track.id()), volume);
+                mc.getSoundManager().play(current);
+                return;
+            } catch (RuntimeException failure) { failed.add(track.id()); stop(); playbackStatus = "playback_error"; }
+        }
+    }
+}

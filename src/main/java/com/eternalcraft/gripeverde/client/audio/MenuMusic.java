@@ -62,6 +62,7 @@ public class MenuMusic {
      */
     private static long nowMs() { return System.nanoTime() / 1_000_000L; }
 
+    private static boolean localWasSelected = false;
     private static boolean active = false;
     private static FadingMusicInstance currentInstance = null;
     private static FadingMusicInstance previousInstance = null;
@@ -185,6 +186,14 @@ public class MenuMusic {
             stop();
             return;
         }
+        if (LocalMenuMusic.selected()) {
+            stopBundled();
+            localWasSelected = true;
+            suppressVanillaMenuMusic(mc);
+            LocalMenuMusic.tick(isMusicEnabled(), getUserVolume() * MAX_VOLUME * computeDuckMultiplier(nowMs()));
+            return;
+        }
+        LocalMenuMusic.stop();
         if (!isMusicEnabled()) {
             stop();
             suppressVanillaMenuMusic(mc);
@@ -224,6 +233,11 @@ public class MenuMusic {
     }
 
     public static void stop() {
+        LocalMenuMusic.stop();
+        stopBundled();
+    }
+
+    private static void stopBundled() {
         Minecraft mc = Minecraft.getInstance();
         retireInstance(mc, currentInstance);
         retireInstance(mc, previousInstance);
@@ -246,6 +260,19 @@ public class MenuMusic {
     public static void tick() {
         Minecraft mc = Minecraft.getInstance();
         if (mc == null) return;
+
+        if (LocalMenuMusic.selected()) {
+            if (active) stopBundled();
+            localWasSelected = true;
+            if (mc.level == null) suppressVanillaMenuMusic(mc);
+            LocalMenuMusic.tick(isMusicEnabled(), getUserVolume() * MAX_VOLUME * computeDuckMultiplier(nowMs()));
+            return;
+        }
+        if (localWasSelected) {
+            LocalMenuMusic.stop();
+            localWasSelected = false;
+            start();
+        }
 
         // Seguridad: si el jugador entro a un mundo, detener musica del menu
         if (mc.level != null) {
@@ -325,7 +352,9 @@ public class MenuMusic {
         // Input can arrive before the next tick stops menu music on world entry.
         // Guard here too: never advance the playlist or trigger the ghost piece.
         Minecraft mc = Minecraft.getInstance();
-        if (mc == null || mc.level != null || !active || crossfading) return;
+        if (mc == null || mc.level != null) return;
+        if (LocalMenuMusic.selected()) { LocalMenuMusic.skip(1); return; }
+        if (!active || crossfading) return;
         manualSkipsThisSession++;
         // La pieza fantasma: tras agotar las cuatro piezas, la quinta vuelta
         // del gramofono trae lo que el cronista nunca grabo.
@@ -382,7 +411,7 @@ public class MenuMusic {
     }
 
     public static boolean isActive() {
-        return active;
+        return active || LocalMenuMusic.isPlaying();
     }
 
     public static boolean isMusicEnabled() {
@@ -395,13 +424,14 @@ public class MenuMusic {
 
     /** One-based playlist position, or 0 while no regular record is playing. */
     public static int getCurrentTrackNumber() {
+        if (LocalMenuMusic.selected()) return LocalMenuMusic.trackNumber();
         return active && currentInstance != null && !currentInstance.isStopped() && currentIndex >= 0
             ? currentIndex + 1
             : 0;
     }
 
     public static int getTrackCount() {
-        return PLAYLIST.size();
+        return LocalMenuMusic.selected() ? LocalMenuMusic.trackCount() : PLAYLIST.size();
     }
 
     public static boolean isDucking() {

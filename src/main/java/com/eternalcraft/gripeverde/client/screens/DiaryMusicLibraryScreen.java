@@ -1,0 +1,205 @@
+package com.eternalcraft.gripeverde.client.screens;
+
+import com.eternalcraft.gripeverde.client.audio.LocalMenuMusic;
+import com.eternalcraft.gripeverde.client.audio.LocalMusicLibrary;
+import com.eternalcraft.gripeverde.client.lore.Discoveries;
+import com.eternalcraft.gripeverde.client.render.DiaryChrome;
+import com.eternalcraft.gripeverde.client.render.PaperTexture;
+import com.eternalcraft.gripeverde.client.render.QuarantineSceneRenderer;
+import com.eternalcraft.gripeverde.client.widgets.DiaryButton;
+import com.eternalcraft.gripeverde.client.widgets.DiaryTextField;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
+import org.lwjgl.glfw.GLFW;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/** Paginated local library: no remote images, credentials or network operations in render/tick. */
+public final class DiaryMusicLibraryScreen extends Screen {
+    private final Screen parent;
+    private DiaryTextField link;
+    private DiaryButton add;
+    private DiaryButton mode;
+    private DiaryButton pause;
+    private final List<DiaryButton> mutations = new ArrayList<>();
+    private List<LocalMusicLibrary.Track> displayed = List.of();
+    private int page;
+    private int perPage;
+    private int x, y, w, h;
+
+    public DiaryMusicLibraryScreen(Screen parent) {
+        super(Component.literal("Local music"));
+        this.parent = parent;
+    }
+
+    private static boolean en() { return Discoveries.isEnglish(); }
+    private static String text(String es, String english) { return en() ? english : es; }
+    private static Component label(String es, String english) { return Component.literal(text(es, english)); }
+
+    @Override
+    protected void init() {
+        String savedLink = link == null ? "" : link.getValue();
+        boolean focused = link == null || link.isFocused();
+        mutations.clear();
+        w = Math.min(480, Math.max(180, width - 24));
+        h = Math.min(360, Math.max(160, height - 16));
+        x = (width - w) / 2;
+        y = (height - h) / 2;
+        var snapshot = LocalMenuMusic.library().snapshot();
+        displayed = snapshot.tracks();
+        perPage = Math.max(1, (h - 120) / 22);
+        page = Math.max(0, Math.min(page, Math.max(0, (displayed.size() - 1) / perPage)));
+        link = new DiaryTextField(font, x + 10, y + 36, w - 98, 20, label("Enlace HTTPS", "HTTPS link"));
+        link.setMaxLength(2048);
+        link.setHint(label("Pega un enlace HTTPS", "Paste an HTTPS link"));
+        link.setValue(savedLink);
+        addRenderableWidget(link);
+        add = button(x + w - 82, y + 36, 72, text("Añadir", "Add"), this::requestImport);
+        for (int row = 0; row < perPage && page * perPage + row < displayed.size(); row++) {
+            var track = displayed.get(page * perPage + row);
+            String title = DiaryChrome.fitText(font, track.title(), w - 72);
+            DiaryButton play = button(x + 10, y + 62 + row * 22, w - 52, title, () -> LocalMenuMusic.play(track.id()));
+            mutations.add(play);
+            DiaryButton remove = button(x + w - 36, y + 62 + row * 22, 26, "X", () -> confirmRemove(track));
+            mutations.add(remove);
+        }
+        int gap = 4;
+        int cell = (w - 20 - gap * 3) / 4;
+        int controlsY = y + h - 52;
+        mode = button(x + 10, controlsY, cell, "", () -> {
+            var state = LocalMenuMusic.library().snapshot();
+            LocalMenuMusic.library().setEnabled(!state.enabled());
+        });
+        pause = button(x + 10 + cell + gap, controlsY, cell, "", LocalMenuMusic::togglePause);
+        button(x + 10 + (cell + gap) * 2, controlsY, cell, "<", () -> LocalMenuMusic.skip(-1));
+        button(x + 10 + (cell + gap) * 3, controlsY, cell, ">", () -> LocalMenuMusic.skip(1));
+        button(x + 10, y + h - 26, 52, text("Ayuda", "Help"), this::showHelp);
+        button(x + 68, y + h - 26, Math.max(44, w - 138), text("Volver", "Back"), this::onClose);
+        button(x + w - 64, y + h - 26, 24, "<", () -> changePage(-1));
+        button(x + w - 36, y + h - 26, 26, ">", () -> changePage(1));
+        if (focused) setInitialFocus(link);
+        updateControls();
+    }
+
+    private DiaryButton button(int bx, int by, int bw, String title, Runnable action) {
+        return addRenderableWidget(new DiaryButton(bx, by, bw, 20, Component.literal(title),
+            DiaryButton.Icon.NONE, DiaryButton.Variant.SECONDARY, action));
+    }
+
+    private void changePage(int direction) {
+        page = Math.max(0, Math.min(page + direction, Math.max(0, (displayed.size() - 1) / perPage)));
+        rebuildWidgets();
+    }
+
+    private void requestImport() {
+        var library = LocalMenuMusic.library();
+        if (library.snapshot().busy()) { library.cancelImport(); return; }
+        String url = link.getValue();
+        try { LocalMusicLibrary.validateLink(url); }
+        catch (IllegalArgumentException invalid) { library.importLink(url); return; }
+        minecraft.setScreen(new DiaryConfirmScreen(accepted -> {
+            if (accepted) library.importLink(url);
+            minecraft.setScreen(this);
+        }, label("Descargar audio local", "Download local audio"),
+            label("Solo contenido que tengas permiso de descargar. Se usará yt-dlp/FFmpeg y tu conexión; no se enviará al servidor. Una pista, máximo 20 min / 32 MiB. ¿Continuar?",
+                "Only download content you have permission to use. Uses yt-dlp/FFmpeg and your connection; nothing is sent to the server. One track, max 20 min / 32 MiB. Continue?"), this));
+    }
+
+    private void confirmRemove(LocalMusicLibrary.Track track) {
+        minecraft.setScreen(new DiaryConfirmScreen(accepted -> {
+            if (accepted) {
+                if (track.id().equals(LocalMenuMusic.currentId())) LocalMenuMusic.stop();
+                LocalMenuMusic.library().remove(track.id());
+            }
+            minecraft.setScreen(this);
+        }, label("Eliminar audio local", "Remove local audio"), Component.literal(track.title()), this));
+    }
+
+    private void showHelp() {
+        minecraft.setScreen(new DiaryConfirmScreen(ignored -> minecraft.setScreen(this),
+            label("Música por enlaces", "Music from links"),
+            label("Instala yt-dlp y FFmpeg/ffprobe en PATH o config/gripeverde/music/tools. Admite YouTube, SoundCloud y Bandcamp según el extractor; no Spotify/DRM. Se guarda local, no requiere cuenta. Ver docs/MUSICA_LOCAL.md.",
+                "Install yt-dlp and FFmpeg/ffprobe on PATH or in config/gripeverde/music/tools. YouTube, SoundCloud and Bandcamp depend on the extractor; no Spotify/DRM. Local storage, no account required. See docs/MUSICA_LOCAL.md."),
+            label("Entendido", "OK"), label("Volver", "Back"), this));
+    }
+
+    private void updateControls() {
+        var snapshot = LocalMenuMusic.library().snapshot();
+        boolean downloading = snapshot.busy() && snapshot.status().equals("importing");
+        add.setMessage(label(downloading ? "Cancelar" : "Añadir", downloading ? "Cancel" : "Add"));
+        add.active = downloading || (!snapshot.busy() && !link.getValue().isBlank());
+        link.setEditable(!snapshot.busy());
+        mode.setMessage(label(snapshot.enabled() ? "Local: sí" : "Local: no", snapshot.enabled() ? "Local: on" : "Local: off"));
+        mode.active = !snapshot.busy();
+        pause.setMessage(label(LocalMenuMusic.isPaused() ? "Seguir" : "Pausa", LocalMenuMusic.isPaused() ? "Resume" : "Pause"));
+        pause.active = snapshot.enabled() && !snapshot.tracks().isEmpty();
+        for (DiaryButton mutation : mutations) mutation.active = !snapshot.busy();
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        QuarantineSceneRenderer.tick(1f / 20f);
+        link.tick();
+        if (!LocalMenuMusic.library().snapshot().tracks().equals(displayed)) rebuildWidgets();
+        updateControls();
+    }
+
+    @Override
+    public boolean keyPressed(int key, int scan, int modifiers) {
+        if ((key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER) && link.isFocused()) {
+            if (add.active) requestImport();
+            return true;
+        }
+        return super.keyPressed(key, scan, modifiers);
+    }
+
+    private static String status(String code) {
+        return switch (code) {
+            case "loading" -> text("Leyendo biblioteca…", "Loading library…");
+            case "saving" -> text("Guardando…", "Saving…");
+            case "importing" -> text("Descargando y convirtiendo…", "Downloading and converting…");
+            case "imported" -> text("Añadida. Activa Local o elige una pista.", "Added. Enable Local or choose a track.");
+            case "removed" -> text("Audio eliminado.", "Audio removed.");
+            case "invalid_link" -> text("Pega un enlace HTTPS válido, sin credenciales.", "Paste a valid HTTPS link without credentials.");
+            case "spotify" -> text("Spotify no ofrece descarga directa. Usa otra fuente autorizada.", "Spotify does not offer direct downloads. Use another authorized source.");
+            case "unsupported" -> text("Fuentes: YouTube, SoundCloud y Bandcamp.", "Sources: YouTube, SoundCloud and Bandcamp.");
+            case "missing_tools" -> text("Falta yt-dlp. Instala también FFmpeg y ffprobe; ver Ayuda.", "yt-dlp missing. Also install FFmpeg and ffprobe; see Help.");
+            case "full" -> text("Límite: 40 pistas. Elimina alguna antes de añadir.", "Limit: 40 tracks. Remove one before adding more.");
+            case "cache_full" -> text("Caché llena (512 MiB). Elimina pistas.", "Cache full (512 MiB). Remove tracks.");
+            case "too_large" -> text("Audio demasiado grande; máximo 32 MiB por pista.", "Audio too large; maximum 32 MiB per track.");
+            case "timeout" -> text("Descarga detenida: superó cinco minutos.", "Download stopped: exceeded five minutes.");
+            case "cancelled" -> text("Descarga cancelada.", "Download cancelled.");
+            case "storage_error" -> text("Error de almacenamiento; revisa permisos y espacio libre.", "Storage error; check permissions and free space.");
+            case "playback_error" -> text("No se pudo reproducir una pista. Revisa el audio/dispositivo.", "A track could not play. Check the audio/device.");
+            case "import_failed" -> text("Falló: revisa herramientas/enlace. Sin directos, DRM ni acceso privado.", "Failed: check tools/link. No live, DRM or private access.");
+            default -> text("Local al menú · YouTube / SoundCloud / Bandcamp", "Local to menus · YouTube / SoundCloud / Bandcamp");
+        };
+    }
+
+    @Override
+    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        QuarantineSceneRenderer.renderDiaryBackground(graphics, width, height);
+        DiaryChrome.drawPanelShadow(graphics, x, y, w, h);
+        PaperTexture.drawTornSheet(graphics, x, y, w, h, PaperTexture.PaperKind.OFFICIAL);
+        var snapshot = LocalMenuMusic.library().snapshot();
+        String title = text("Música local", "Local music") + "  " + snapshot.tracks().size() + "/40"
+            + "  " + (page + 1) + "/" + Math.max(1, (displayed.size() + perPage - 1) / perPage);
+        graphics.drawString(font, DiaryChrome.fitText(font, title, w - 20), x + 10, y + 8, DiaryChrome.INK_TITLE, false);
+        String code = snapshot.status();
+        if (code.equals("ready") && !LocalMenuMusic.playbackStatus().isEmpty()) code = LocalMenuMusic.playbackStatus();
+        graphics.drawString(font, DiaryChrome.fitText(font, status(code), w - 20), x + 10, y + 22, DiaryChrome.INK_SUBTITLE, false);
+        if (displayed.isEmpty()) {
+            graphics.drawString(font, DiaryChrome.fitText(font, text("Añade una canción con su enlace. Ayuda: requisitos.",
+                "Add a song using its link. Help: requirements."), w - 20), x + 10, y + 66, DiaryChrome.INK_SUBTITLE, false);
+        }
+        super.render(graphics, mouseX, mouseY, partialTick);
+    }
+
+    @Override
+    public void onClose() {
+        if (minecraft != null) minecraft.setScreen(parent);
+    }
+}
