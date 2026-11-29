@@ -360,8 +360,19 @@ jobs:
       - name: Publish standalone JAR as prerelease without replacing stable
         run: |
           set -euo pipefail
-          gh release create candidate-87f1d97 candidate/gripeverde-0.401.0.jar \
-            --target 87f1d97a7003a7969754e22b46ee8fea58b69d09 \
-            --title 'GripeVerde candidata sin reloj (87f1d97)' \
-            --prerelease --latest=false \
-            --notes 'Candidata de cliente sin reloj de partida y con diez mejoras de La casa. Mismo JAR validado por CI 46315703190, sin recompilar. Minecraft 1.20.1 / Forge 47.x. Motor musical Windows integrado. No instalar en servidor dedicado. SHA-256: 822d700e500184e51c3a9304b67a35b681ace706885c5a2771e5f8c997092672. Revision visual y escucha en el modpack pendientes. No reemplaza la release estable.'
+          python3 - <<'PYVERIFY'
+          import json, os, subprocess
+          repo = os.environ['GH_REPO']
+          def api(path):
+              return json.loads(subprocess.check_output(['gh', 'api', f'repos/{repo}/{path}']))
+          release = api('releases/tags/candidate-87f1d97')
+          tag = api('git/ref/tags/candidate-87f1d97')
+          if not release['prerelease'] or release['draft'] or tag['object']['sha'] != '87f1d97a7003a7969754e22b46ee8fea58b69d09':
+              raise SystemExit('Destination must be the approved prerelease, never stable')
+          if any(asset['name'] == 'gripeverde-0.401.0.jar' for asset in release['assets']):
+              raise SystemExit('Asset already exists; refusing to overwrite it')
+          PYVERIFY
+          if ! gh release upload candidate-87f1d97 candidate/gripeverde-0.401.0.jar > "$RUNNER_TEMP/upload.log" 2>&1; then
+            echo "::error::$(tr '\n' ' ' < "$RUNNER_TEMP/upload.log")"
+            exit 1
+          fi

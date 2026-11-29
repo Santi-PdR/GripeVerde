@@ -49,8 +49,9 @@ class CandidateDelivery(unittest.TestCase):
         job = WORKFLOW.split('  deliver-verified-candidate:', 1)[1]
         self.assertIn("github.event_name == 'workflow_dispatch' && inputs.deliver_verified_candidate == true && inputs.publish_release != true", job)
         self.assertIn("github.event_name == 'push' && github.ref == 'refs/heads/arena/48be547c-gripeverde' && startsWith(github.event.head_commit.message, '[deliver verified candidate 87f1d97]')", job)
-        self.assertIn('--prerelease --latest=false', job)
-        self.assertIn('gh release create candidate-87f1d97', job)
+        self.assertIn("not release['prerelease'] or release['draft']", job)
+        self.assertIn('gh release upload candidate-87f1d97', job)
+        self.assertIn('refusing to overwrite it', job)
         self.assertNotIn('--clobber', job)
         self.assertNotIn('gh release delete', job)
         self.assertIn('jar.stat().st_size != 157429092', job)
