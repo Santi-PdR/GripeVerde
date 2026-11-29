@@ -58,6 +58,11 @@ No se cuentan commits, documentación ni pruebas como funcionalidades adicionale
 
 ## Límites de comportamiento
 
+**Actualización posterior:** la revisión `45b9cb9` reemplaza la limpieza de Ogg
+huérfanos descrita en el contexto original de esta tanda por conservación y
+recuperación explícita. Solo se limpian temporales de importación. Ver
+[recuperación y copias del índice](MUSICA_LOCAL.md#recuperación-de-audios-sin-volver-a-descargarlos).
+
 - Las preferencias aleatorio/repetir se aplican al propietario Local/Mezcla. Mod
   conserva su motor original. La ordenación/búsqueda/favoritos de la pantalla no
   editan ni filtran automáticamente la cola de audio.

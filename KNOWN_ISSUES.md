@@ -9,6 +9,18 @@ que una seccion posterior lo mencione expresamente.
 
 Estado comprobado en la rama `arena/48be547c-gripeverde`:
 
+- **Recuperación no destructiva de música:** inicio deja de borrar Ogg sin
+  registrar. Índice perdido/vacío/incompleto/dañado conserva audio; Más ofrece
+  recuperar candidatos UUID/Ogg sin enlaces, hasta 40, manteniendo metadatos
+  existentes y sin cambiar modo. Backups de bytes antes de sustituir el índice:
+  previous normal y damaged para daño, acotados a 64 KiB; fallo de backup aborta
+  la edición/recuperación. Salidas importadas vacías/truncadas rechazadas igual
+  que en carga; metadatos con lectura acotada. Guía MUSICA_LOCAL actualizada.
+  CI 46303960873 (45b9cb9) aprobó Java/Forge, GUI en 80 tamaños, PowerShell y
+  runtime Windows real. Helper fijado a artefacto 15327092182 / JAR 157431683 bytes,
+  SHA-256 94890f91470db3bbb263cc266dd6baac21239dea197ae06f8a76ff9dc39bbcd7.
+  Sin bump/release; escucha/proveedores/píxeles con el modpack siguen pendientes.
+
 - **Herramientas reactivas y consultas de cola:** Más refresca etiquetas y
   disponibilidad sin recrear widgets, y comprueba la condición al clicar. Rueda,
   Page Up/Down/Home/End y tooltips completos; editor sin doble guardado, cursor

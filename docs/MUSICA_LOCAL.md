@@ -12,19 +12,19 @@ La nueva build incluye el motor dentro del JAR para **Windows 10/11 x64**; no
 necesita instalar yt-dlp, FFmpeg, ffprobe ni Deno, ni modificar PATH.
 No se cambia la versión 0.401.0 ni se publica una release automáticamente.
 
-Código **461280951635b360e2560198e1df3927cd9ba7e5**:
-[CI 46296833259 aprobada](https://github.com/Santi-PdR/GripeVerde/actions/runs/46296833259),
+Código **45b9cb9fbdbdcbb2a1cc3d72f2b6fd24cb1e8bf0**:
+[CI 46303960873 aprobada](https://github.com/Santi-PdR/GripeVerde/actions/runs/46303960873),
 incluyendo Java/Forge, puente opcional, instalador en PowerShell 5.1/7 y prueba
 Windows de los ejecutables extraídos del JAR (sin herramientas en PATH),
 conversión a Vorbis y eval JS.
 
-- Artefacto: **GripeVerde-jar / 15324547760**, ZIP **157310225 bytes**.
-- JAR comprobado en Windows: **157429628 bytes**.
+- Artefacto: **GripeVerde-jar / 15327092182**, ZIP **157312323 bytes**.
+- JAR comprobado en Windows: **157431683 bytes**.
 - SHA-256 del **JAR**, calculado por la prueba nativa:
-  `92238c78dbb4090d730b3b01cb34872e75105efbc89b65c6e5d76fe14f118678`.
+  `94890f91470db3bbb263cc266dd6baac21239dea197ae06f8a76ff9dc39bbcd7`.
 
 ```powershell
-gh run download 46296833259 --repo Santi-PdR/GripeVerde --name GripeVerde-jar --dir .\candidata-musica
+gh run download 46303960873 --repo Santi-PdR/GripeVerde --name GripeVerde-jar --dir .\candidata-musica
 ```
 
 Cerrar Minecraft antes de instalar. La release anterior no contiene estos cambios.
@@ -86,6 +86,43 @@ Para instalar/verificar en `test-1`, ver [el instalador de candidata](INSTALAR_C
   el mensaje genérico. No se han probado proveedores reales en esta tanda.
 
 Detalle: [20 correcciones + 20 mejoras](TANDA_20_20.md).
+
+### Recuperación de audios sin volver a descargarlos
+
+La biblioteca **ya no borra audios por no figurar en el índice**. Si
+`library.properties` desaparece, está vacío/truncado o contiene entradas dañadas,
+los Ogg que queden en disco se conservan. La carga muestra un aviso; no cambia
+el índice por sí sola.
+
+1. Abre **Más → Recuperar audios: N**. El número se obtiene en el worker al
+   cargar/importar/borrar/recuperar, nunca recorriendo archivos al dibujar.
+2. Se agregan solo archivos regulares con UUID canónico y cabecera OggS, hasta
+   completar 40 pistas. Se ignoran enlaces, nombres ajenos, archivos vacíos y
+   cabeceras inválidas, **sin borrarlos**. Esto no garantiza que todo el audio se
+   pueda decodificar: el reproductor conserva su manejo de errores.
+3. Los títulos/favoritos que ya estaban en la lista se mantienen. Las pistas
+   rescatadas sin metadatos reciben un nombre `Recovered audio …`, editable con
+   **…**. No se puede reconstruir un título perdido solo a partir del UUID.
+4. No descarga nada, no duplica pistas ya listadas ni activa Local/Mezcla por
+   sí solo. Si se perdió el índice, el modo inicial sigue siendo Mod.
+5. Si copias archivos manualmente, cierra Minecraft antes y vuelve a abrirlo
+   para actualizar el número de candidatos. Una biblioteca llena no permite
+   recuperar más hasta liberar espacio en la lista.
+
+Antes de sustituir un índice existente, el mod conserva sus bytes (hasta 64 KiB):
+**`library.previous.properties`** para el estado anterior normal, o
+**`library.damaged.properties`** si detectó daño al cargar. Archivar un índice
+dañado no pisa la copia anterior normal. Son dos copias rotatorias, no un
+historial ilimitado ni copias del audio. Si no se puede guardar esa copia por
+permisos, espacio, enlace inseguro o un índice excesivo, **no se sustituye el
+índice ni se publica la edición/recuperación en memoria**. En ese caso cierra el
+juego, respalda la carpeta `music` completa y revisa permisos/archivos; no borres
+la única copia del índice o de las canciones para forzar la reparación.
+
+Lo que se eliminó físicamente no puede recuperarse con este botón. Si Windows
+impidió borrar un Ogg al quitarlo de la lista, el archivo se conserva y se avisa;
+puede eliminarse manualmente con el juego cerrado o recuperarse explícitamente.
+Solo se limpian automáticamente los temporales de importación abandonados.
 
 ### Progreso visible
 
@@ -202,8 +239,11 @@ cuando falta. No se fija la versión del mod externo.
 
 Todo vive bajo **`<instancia>/config/gripeverde/music/`**:
 
-- `library.properties`: identificadores locales, títulos y elección Local sí/no;
-  no guarda URLs de origen, credenciales ni cuentas.
+- `library.properties`: identificadores locales, títulos, favoritos, modo Mod /
+  Local / Mezcla y preferencias aleatorio/repetir; no guarda URLs de origen,
+  credenciales ni cuentas.
+- `library.previous.properties` y `library.damaged.properties`: copias rotatorias
+  del índice antes de sustituirlo, no del audio. No se ejecutan ni se envían.
 - `<UUID>.ogg`: audio convertido, nombrado por el mod, no por el título remoto.
 - `import-<número>/`: trabajo temporal y log del extractor; se elimina al terminar,
   fallar o cancelar. Tras un cierre abrupto se limpia al siguiente arranque.
@@ -217,9 +257,9 @@ en los directorios temporales. Los títulos se acotan y limpian de controles de
 formato. Los UUID se validan antes de construir rutas. El índice se sustituye
 transaccionalmente, después de confirmar el audio. Un modo inválido conserva las
 pistas válidas y usa el valor anterior `enabled` con aviso; no reescribe el índice
-al cargar. Si un huérfano no puede borrarse, avisa sin ocultar la biblioteca. Si falla la descarga, no se
-publica una pista parcial. Si Windows retiene un archivo borrado, se retira del
-índice y se avisa; el archivo huérfano se limpia al siguiente arranque.
+al cargar. Si falla la descarga o la salida está vacía/truncada, no se publica
+una pista parcial. El audio sin registrar se conserva para recuperación explícita,
+no se elimina al siguiente arranque. El índice previo se archiva antes de cambiarlo.
 
 El enlace sí llega al proveedor y a sus CDN a través del extractor: local **no**
 significa anónimo. Un log temporal de error puede incluir el enlace; no se envía

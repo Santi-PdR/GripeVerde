@@ -1,3 +1,23 @@
+## En desarrollo — Recuperación no destructiva de la biblioteca
+
+- Se conservan los Ogg sin registrar incluso cuando falta el índice, está vacío,
+  incompleto o dañado. El arranque limpia temporales de importación, no canciones.
+- Más → Recuperar audios: N agrega archivos UUID/Ogg regulares sin enlaces,
+  conserva títulos/favoritos existentes, limita a 40 y no cambia el modo musical.
+  Reparación idempotente sin red; títulos perdidos reciben un nombre genérico.
+- Copias rotatorias exactas del índice antes de reemplazar: previous para estado
+  normal y damaged para índice dañado, sin pisar previous con bytes dañados.
+  Si falla archivar o el índice supera 64 KiB, la operación no sustituye el índice.
+- Índices vacíos o sin count se tratan como dañados en vez de biblioteca vacía
+  válida. Avisos diferenciados para lista parcial, candidatos y recuperación.
+- La importación usa la misma comprobación de cabecera/tamaño mínimo que la
+  carga y abre audio sin seguir enlaces. Metadatos leídos con límite estricto.
+- Regresiones de índice perdido/roto/vacío/sin contador, mezcla con metadatos,
+  límite de pistas, backup bloqueado/excesivo, idempotencia y salida vacía/truncada.
+- CI 46303960873 aprobada: Java/Forge, biblioteca y GUI en 80 tamaños, PowerShell
+  y ejecutables Windows incluidos. Sin bump ni release; escucha/proveedores y
+  píxeles en el modpack real siguen pendientes.
+
 ## En desarrollo — Herramientas musicales reactivas
 
 - Más actualiza etiquetas y disponibilidad al terminar una operación o cambiar

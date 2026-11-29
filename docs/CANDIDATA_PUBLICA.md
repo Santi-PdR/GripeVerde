@@ -8,7 +8,7 @@ no solo por su nombre.
 
 ## Candidata actual: motor musical incluido y botón opcional
 
-La build **4612809** incluye dentro del JAR el motor musical para **Windows
+La build **45b9cb9** incluye dentro del JAR el motor musical para **Windows
 10/11 x64** (yt-dlp, FFmpeg/ffprobe y Deno). El jugador no instala herramientas
 aparte. Sustituye la implementación anterior `bc00339`, que sí las exigía.
 
@@ -17,19 +17,19 @@ Eternal**, sin duplicar callback/dibujo, sin fijar versión y sin dependencia en
 Gradle ni mods.toml. Sin el mod no aparece botón ni hueco extra. Darkest Hours
 no se incrusta: el runtime musical y la compatibilidad son cosas independientes.
 
-Código **461280951635b360e2560198e1df3927cd9ba7e5**:
-[CI 46296833259 aprobada](https://github.com/Santi-PdR/GripeVerde/actions/runs/46296833259),
+Código **45b9cb9fbdbdcbb2a1cc3d72f2b6fd24cb1e8bf0**:
+[CI 46303960873 aprobada](https://github.com/Santi-PdR/GripeVerde/actions/runs/46303960873),
 incluyendo Java/Forge, puente opcional, instalador en PowerShell 5.1/7 y prueba
 Windows de los ejecutables extraídos del JAR (sin herramientas en PATH),
 conversión a Vorbis y eval JS.
 
-- Artefacto: **GripeVerde-jar / 15324547760**, ZIP **157310225 bytes**.
-- JAR comprobado en Windows: **157429628 bytes**.
+- Artefacto: **GripeVerde-jar / 15327092182**, ZIP **157312323 bytes**.
+- JAR comprobado en Windows: **157431683 bytes**.
 - SHA-256 del **JAR**, calculado por la prueba nativa:
-  `92238c78dbb4090d730b3b01cb34872e75105efbc89b65c6e5d76fe14f118678`.
+  `94890f91470db3bbb263cc266dd6baac21239dea197ae06f8a76ff9dc39bbcd7`.
 
 ```powershell
-gh run download 46296833259 --repo Santi-PdR/GripeVerde --name GripeVerde-jar --dir .\candidata-musica
+gh run download 46303960873 --repo Santi-PdR/GripeVerde --name GripeVerde-jar --dir .\candidata-musica
 ```
 
 Cerrar Minecraft antes de instalar. La release anterior no contiene estos cambios.
@@ -61,6 +61,13 @@ fuente de audio descargable por incluir estas herramientas.
 
 ## Fallos corregidos en esta revisión
 
+- **Recuperación no destructiva:** ya no se eliminan audios sin registrar al
+  cargar, ni siquiera con índice perdido/vacío/dañado. Más permite recuperar
+  candidatos UUID/Ogg sin enlaces, sin red, hasta 40, conservando metadatos
+  actuales y modo. Backups exactos previos del índice en previous/damaged;
+  fallo al archivar impide el reemplazo. Nuevos avisos y rechazo consistente
+  de salidas importadas vacías/truncadas. Probados daño/pérdida, límite,
+  idempotencia, copia bloqueada/excesiva y acción GUI en los 80 tamaños.
 - **Herramientas reactivas:** Más refresca estado/etiquetas sin reconstruir botones,
   revalida al pulsar y añade rueda, teclado y tooltips completos. Editor con
   cursor conservado, Guardar vacío desactivado y envío único. Borrado obsoleto no
@@ -75,7 +82,7 @@ fuente de audio descargable por incluir estas herramientas.
 - **Recuperación musical:** fallos del decoder retiran incluso canales todavía
   activos; quitar una pista también cierra su canal con volumen a cero. Un modo
   inválido recurre a enabled sin descartar canciones ni reescribir el índice al
-  cargar. Fallar la limpieza de un huérfano no oculta la biblioteca. Mantener
+  cargar. Los Ogg sin registrar ahora se conservan para recuperación. Mantener
   Enter sobre el enlace no cancela la importación: Cancelar es acción explícita.
   Regresiones de recuperación y teclado incluidas en esta CI aprobada.
 - **Progreso musical y modos:** porcentaje real de descarga, fases separadas de
