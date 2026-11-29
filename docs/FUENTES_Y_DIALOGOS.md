@@ -46,7 +46,7 @@ segunda confirmación al añadir una canción.
 Estas suites y Forge/Java pasaron en [CI 46286733937](https://github.com/Santi-PdR/GripeVerde/actions/runs/46286733937),
 código `5d05cbfb426febdc78d0c03c010ffb6889482a4d`. La candidata y su SHA-256
 están en [CANDIDATA_PUBLICA.md](CANDIDATA_PUBLICA.md); el helper de instalación
-se fija a ese artefacto, no a una build posterior sin verificar.
+se fija al artefacto vigente indicado allí, no a una build sin verificar.
 
 Estas comprobaciones verifican llamadas de render y geometría con dobles. No son
 una comparación de píxeles ni una prueba de la fuente/escala del modpack real.

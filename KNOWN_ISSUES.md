@@ -9,13 +9,24 @@ que una seccion posterior lo mencione expresamente.
 
 Estado comprobado en la rama `arena/48be547c-gripeverde`:
 
+- **Petición actual: progreso y tres modos musicales:** cabecera con porcentaje
+  real del extractor y barra, fases preparando/conectando/convirtiendo/guardando
+  sin porcentaje ficticio. Cola de reproducción Mod / Local / Mezcla persistida
+  en library.properties (migración de enabled anterior); mezcla distribuye las
+  cuatro piezas originales entre las locales, una reproducción a la vez. Local
+  vacío queda en silencio; Mezcla vacía vuelve a la lista nativa. CI 46288335157,
+  código d5911d3, aprobó biblioteca, parser incremental de progreso, persistencia,
+  ambos propietarios reales coordinados, 80 tamaños GUI y Windows nativo. Helper
+  de candidata fijado al artefacto 15320858630 y SHA-256 del JAR comprobado en CI.
+  Falta importar/escuchar con el modpack real. Sin bump ni release.
+
 - **Corrección de la captura: tipografía y solapamientos:** párrafos de confirmación
   dibujados una sola vez y sin sombra, descripciones de packs con NoShadow/texto
   plano. Separados título/registro/cuerpo/nota/botones; la nota del gabinete no
   invade decisiones y se omite si no cabe. Texto largo con recorte, barra y
   desplazamiento sin aceptar/cancelar. Añadir/Enter importa música directamente,
-  sin modal Sí/No adicional; se conserva la confirmación de borrado. CI 46286733937
-  (5d05cbf) aprobada: 100 combinaciones de diálogo, 80 tamaños de biblioteca,
+  sin modal Sí/No adicional; se conserva la confirmación de borrado. CI 46288335157
+  (d5911d3) aprobada: 100 combinaciones de diálogo, 80 tamaños de biblioteca,
   Forge/Java, PowerShell y ejecutables Windows del JAR. Guía FUENTES_Y_DIALOGOS;
   validación visual con la fuente/escala del modpack todavía pendiente.
 
@@ -25,9 +36,9 @@ Estado comprobado en la rama `arena/48be547c-gripeverde`:
   al parar, reintento explícito tras fallar todas las pistas y clics obsoletos
   ignorados durante guardado. Avisos de reproducción visibles tras importar y
   limpiados cuando se confirma una pista sana, sin tapar errores de almacenamiento.
-  CI 46286733937 (código 5d05cbf) aprobada: 80 tamaños de GUI, transporte con tres
+  CI 46288335157 (código d5911d3) aprobada: 80 tamaños de GUI, transporte con tres
   pistas, Forge/Java, 28 escenarios PowerShell y ejecutables Windows del JAR.
-  Helper de candidata fijado al artefacto 15320656039 y al SHA del recibo Windows;
+  Helper de candidata fijado al artefacto 15320858630 y al SHA del recibo Windows;
   `docs/MUSICA_LOCAL.md` y `docs/CANDIDATA_PUBLICA.md` actualizados. Sin release.
 
 - **Corrección de alcance: motor imbuido + botón opcional de Darkest Hours:**
@@ -48,11 +59,11 @@ Estado comprobado en la rama `arena/48be547c-gripeverde`:
   nombres/clases arbitrariamente cambiados en futuras actualizaciones.
   Suites Java: importador/GUI/propiedad, 35 layouts del puente opcional, packaging
   y extracción offline/hash/ZIP/caché con fixtures; local 169 tests, 38 skips sin
-  JDK/PowerShell. Código 5d05cbf / CI 46286733937 success: Forge + Windows nativo con
+  JDK/PowerShell. Código d5911d3 / CI 46288335157 success: Forge + Windows nativo con
   PATH recortado, EXE/DLL extraídos, Vorbis y eval JS aprobados; también
   instalador PowerShell 5.1/7 con 14 casos por host (fixtures sin red). Artefacto
-  GripeVerde-jar 15320656039 (ZIP 157284148 bytes), JAR 157401866 bytes, SHA256
-  da5e3ae41c5ec822e1496c78b5c9d606064fcef4f0f22d141a5fc48ab8b6127b.
+  GripeVerde-jar 15320858630 (ZIP 157291540 bytes), JAR 157410481 bytes, SHA256
+  fdc3fb4c43e46c1cdbe17ce8be2716c31ab4ae2021914586c8e775626cf93ecf.
   Release v0.401.0 reconsultada intacta (asset 778229607, digest dd37...ee88).
   La primera smoke falló por un comando de test inexistente `deno license`,
   después de pasar versiones y conversión Vorbis; sustituido por eval JS real.
@@ -68,7 +79,7 @@ Estado comprobado en la rama `arena/48be547c-gripeverde`:
   cancelación de proceso/hijos, límites 40 pistas/20min/32MiB/512MiB, staging e
   índice transaccional. UUID seguros, títulos acotados, sin shell ni cookies ni
   configuración/plugins del extractor. Audio Ogg local por hook Forge sobre
-  mezclador Minecraft; cambia original/local sin duplicar, respeta maestro,
+  mezclador Minecraft; ofrece Mod/Local/Mezcla sin duplicar, respeta maestro,
   volumen/interruptor del mod y entrada al mundo. Parar/repetir reinicia la pista,
   no hay seek/pausa temporal. UI paginada y acceso desde el pie de La casa; sin
   credenciales ni URLs en índice. Documentación: `docs/MUSICA_LOCAL.md`.

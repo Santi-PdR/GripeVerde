@@ -12,19 +12,19 @@ La nueva build incluye el motor dentro del JAR para **Windows 10/11 x64**; no
 necesita instalar yt-dlp, FFmpeg, ffprobe ni Deno, ni modificar PATH.
 No se cambia la versión 0.401.0 ni se publica una release automáticamente.
 
-Código **5d05cbfb426febdc78d0c03c010ffb6889482a4d**:
-[CI 46286733937 aprobada](https://github.com/Santi-PdR/GripeVerde/actions/runs/46286733937),
+Código **d5911d34cecb99783fbd6795704c839e38ed1060**:
+[CI 46288335157 aprobada](https://github.com/Santi-PdR/GripeVerde/actions/runs/46288335157),
 incluyendo Java/Forge, puente opcional, instalador en PowerShell 5.1/7 y prueba
 Windows de los ejecutables extraídos del JAR (sin herramientas en PATH),
 conversión a Vorbis y eval JS.
 
-- Artefacto: **GripeVerde-jar / 15320656039**, ZIP **157284148 bytes**.
-- JAR comprobado en Windows: **157401866 bytes**.
+- Artefacto: **GripeVerde-jar / 15320858630**, ZIP **157291540 bytes**.
+- JAR comprobado en Windows: **157410481 bytes**.
 - SHA-256 del **JAR**, calculado por la prueba nativa:
-  `da5e3ae41c5ec822e1496c78b5c9d606064fcef4f0f22d141a5fc48ab8b6127b`.
+  `fdc3fb4c43e46c1cdbe17ce8be2716c31ab4ae2021914586c8e775626cf93ecf`.
 
 ```powershell
-gh run download 46286733937 --repo Santi-PdR/GripeVerde --name GripeVerde-jar --dir .\candidata-musica
+gh run download 46288335157 --repo Santi-PdR/GripeVerde --name GripeVerde-jar --dir .\candidata-musica
 ```
 
 Cerrar Minecraft antes de instalar. La release anterior no contiene estos cambios.
@@ -42,14 +42,38 @@ Para instalar/verificar en `test-1`, ver [el instalador de candidata](INSTALAR_C
    del proveedor. Pegar un enlace por sí solo no inicia una descarga.
 4. Espera a que finalice la descarga/conversión; puedes cancelarla sin cerrar el juego.
    Salir de la pantalla no cancela una importación que ya iniciaste.
-5. Pulsa **Local: sí** o elige la canción para sustituir la música original del menú.
-   La pista seleccionada tiene un prefijo `>` mientras se reproduce.
+5. El botón inferior alterna **Mod → Local → Mezcla**. Selecciona el modo que
+   quieras; se guarda para la siguiente sesión. La pista local activa tiene un
+   prefijo `>` mientras se reproduce. Elegir una pista desde Mod activa Local;
+   elegirla estando en Mezcla conserva Mezcla.
 6. `<` / `>` de la fila de transporte cambian de canción; los del pie cambian de página.
    **Parar / Repetir** detienen la pista y la vuelven a reproducir **desde el principio**:
    no son una pausa con búsqueda temporal. Al terminar una canción pasa a la siguiente
    en orden de importación y vuelve al inicio al terminar la lista.
-7. **X** pide confirmación antes de eliminar una canción local. Si eliminas todas,
-   vuelve la banda sonora original. **Local: no** también vuelve a la original.
+7. **X** pide confirmación antes de eliminar una canción local. **Mod** usa solo
+   la banda sonora original; **Local** usa solo las importadas; **Mezcla** combina
+   ambas bibliotecas en una cola, sin superponer canciones. Si Local queda vacío
+   permanece en silencio; Mezcla vacía vuelve a la biblioteca original.
+
+### Progreso visible
+
+Mientras se importa, la cabecera muestra la fase y una barra que no invade el
+campo del enlace ni las filas:
+
+- **Preparando motor incluido:** extracción/verificación local, sin porcentaje
+  inventado. La barra se anima mientras se prepara.
+- **Conectando** y **Descargando: N%:** el porcentaje procede de yt-dlp. Si el
+  proveedor no da un total, se indica descarga con barra indeterminada.
+- **Convirtiendo a Ogg** y **Guardando canción:** fases distintas de la descarga;
+  llegar al 100% descargado no se presenta como instalación finalizada.
+- **Cancelar** sigue disponible. Salir y volver a la biblioteca conserva el
+  trabajo/progreso; renderizar solo consulta datos en memoria, no abre procesos.
+
+El modo Mod conserva la lista original, shuffle y crossfade. En Mezcla se recorre
+una cola estable con cada canción una vez por ciclo: las cuatro del mod se
+reparten entre las locales. No se reproducen ambas fuentes simultáneamente ni se
+busca audio externo al elegir un modo. La selección anterior `enabled=true` se
+migra a Local y `false` a Mod; el nuevo valor `mode` conserva Mezcla entre reinicios.
 
 ### Navegación y recuperación
 
@@ -76,7 +100,8 @@ volumen maestro de Minecraft siguen mandando. Igual que la banda sonora original
 el control vanilla «Música» no es el volumen propio del gramófono. El audio pasa
 por el motor de Minecraft (stream Ogg); no abre un reproductor externo ni un
 segundo mezclador del sistema. El botón Siguiente de Sonidos también avanza la
-biblioteca local. No se mezcla con las pistas originales del mod.
+cola seleccionada: locales en Local, originales y locales en Mezcla. En Mod
+se conserva el transporte original del gramófono.
 
 ## Enlaces admitidos y límites reales
 
@@ -179,11 +204,15 @@ instales este sistema en el servidor dedicado.
   espacios/porcentajes, fallos parciales, tamaño, cancelación con proceso hijo,
   limpieza, persistencia, límites de pistas/caché y borrado. Reproductor real con motor de sonido doble:
   siguiente/anterior, volumen, parar/repetir, entrada al mundo y fallos acotados.
+  Además ejecuta MenuMusic y LocalMenuMusic reales juntos: ciclo mixto con las
+  cuatro originales y tres locales, cambio de modos sin duplicados, índices
+  anteriores, persistencia de Mezcla y progreso fragmentado/porcentajes inválidos.
 - `tools/test_menu_music.py`: conserva regresiones de la banda sonora original y
   añade cambio original/local, metadatos y siguiente compartido, sin duplicados.
 - `tools/test_music_library_screen.py`: clase completa con dobles GUI; 80 tamaños,
   paginación, resize, texto introducido, importación directa sin modal,
-  confirmación de borrado, cancelación y retorno.
+  confirmación de borrado, cancelación y retorno; selector de modos y barra
+  determinada/indeterminada sin invadir las cajas de los controles.
 - CI exige Java 17 en las suites y compila contra Forge real.
 
 **No sustituyen una prueba dentro de Minecraft.** Antes de distribuir, en `test-1`:

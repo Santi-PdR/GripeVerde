@@ -8,7 +8,7 @@ no solo por su nombre.
 
 ## Candidata actual: motor musical incluido y botón opcional
 
-La build **5d05cbf** incluye dentro del JAR el motor musical para **Windows
+La build **d5911d3** incluye dentro del JAR el motor musical para **Windows
 10/11 x64** (yt-dlp, FFmpeg/ffprobe y Deno). El jugador no instala herramientas
 aparte. Sustituye la implementación anterior `bc00339`, que sí las exigía.
 
@@ -17,19 +17,19 @@ Eternal**, sin duplicar callback/dibujo, sin fijar versión y sin dependencia en
 Gradle ni mods.toml. Sin el mod no aparece botón ni hueco extra. Darkest Hours
 no se incrusta: el runtime musical y la compatibilidad son cosas independientes.
 
-Código **5d05cbfb426febdc78d0c03c010ffb6889482a4d**:
-[CI 46286733937 aprobada](https://github.com/Santi-PdR/GripeVerde/actions/runs/46286733937),
+Código **d5911d34cecb99783fbd6795704c839e38ed1060**:
+[CI 46288335157 aprobada](https://github.com/Santi-PdR/GripeVerde/actions/runs/46288335157),
 incluyendo Java/Forge, puente opcional, instalador en PowerShell 5.1/7 y prueba
 Windows de los ejecutables extraídos del JAR (sin herramientas en PATH),
 conversión a Vorbis y eval JS.
 
-- Artefacto: **GripeVerde-jar / 15320656039**, ZIP **157284148 bytes**.
-- JAR comprobado en Windows: **157401866 bytes**.
+- Artefacto: **GripeVerde-jar / 15320858630**, ZIP **157291540 bytes**.
+- JAR comprobado en Windows: **157410481 bytes**.
 - SHA-256 del **JAR**, calculado por la prueba nativa:
-  `da5e3ae41c5ec822e1496c78b5c9d606064fcef4f0f22d141a5fc48ab8b6127b`.
+  `fdc3fb4c43e46c1cdbe17ce8be2716c31ab4ae2021914586c8e775626cf93ecf`.
 
 ```powershell
-gh run download 46286733937 --repo Santi-PdR/GripeVerde --name GripeVerde-jar --dir .\candidata-musica
+gh run download 46288335157 --repo Santi-PdR/GripeVerde --name GripeVerde-jar --dir .\candidata-musica
 ```
 
 Cerrar Minecraft antes de instalar. La release anterior no contiene estos cambios.
@@ -61,6 +61,13 @@ fuente de audio descargable por incluir estas herramientas.
 
 ## Fallos corregidos en esta revisión
 
+- **Progreso musical y modos:** porcentaje real de descarga, fases separadas de
+  preparación/conversión/guardado y barra sin superponer controles. Selector
+  persistente Mod / Local / Mezcla, con migración de índices anteriores. Cola
+  mixta de originales/locales sin reproducirlas a la vez. Mod conserva su motor
+  original; Local vacío queda en silencio y Mezcla vacía usa la banda original.
+  Probados los dos propietarios reales juntos, persistencia, valores/fragmentos
+  de progreso y barra/modos en los 80 tamaños de biblioteca.
 - **Captura de fuentes/confirmación:** texto de diálogos sin la sombra vanilla
   que provocaba apariencia de negrita duplicada; descripciones de packs también
   sin sombra ni estilos heredados. Regiones separadas para título/registro,

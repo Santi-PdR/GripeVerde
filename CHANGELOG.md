@@ -1,3 +1,18 @@
+## En desarrollo — Progreso visible y modos Mod / Local / Mezcla
+
+- Importación con porcentaje real de yt-dlp y fases de preparación, conexión,
+  conversión a Ogg y guardado. Barra indeterminada si no existe un total; no se
+  inventa un porcentaje ni se confunde descargar al 100% con terminar de importar.
+- Selector persistente de tres modos: originales del mod, solo locales o una
+  cola mixta con ambas bibliotecas. Cada canción aparece una vez por ciclo,
+  sin dos reproductores sonando a la vez. Mod conserva su shuffle/crossfade.
+- Migración del índice anterior enabled→Mod/Local; Mezcla se conserva al importar,
+  eliminar y reiniciar. Local vacío queda en silencio; Mezcla vacía usa Mod.
+- Regresiones de progreso fragmentado, fases, porcentajes inválidos, persistencia,
+  cola mixta con los dos propietarios reales y barra sin solapamientos en 80 tamaños.
+- Sin cambio de versión ni nueva release; descargas y escucha en Minecraft siguen
+  pendientes con el modpack real.
+
 ## En desarrollo — Tipografía limpia, diálogos sin solapamientos e importación directa
 
 - Eliminada la sombra implícita de los párrafos de confirmación y de las
