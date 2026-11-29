@@ -6,21 +6,41 @@ en el servidor. No se ha cambiado la versión 0.401.0 ni autorizado una release
 nueva: identificar esta candidata por commit, ejecución CI y SHA-256 del JAR,
 no solo por su nombre.
 
-## Extensión optativa posterior: música local por enlaces
+## Candidata actual: motor musical incluido y botón opcional
 
-La candidata de navegación documentada más abajo es la base histórica. La nueva
-build **bc00339** añade **La casa → Biblioteca** para YouTube, SoundCloud y Bandcamp
-mediante yt-dlp + FFmpeg/ffprobe instalados por el jugador. Spotify no admite
-la descarga directa y muestra su limitación: no está soportado como fuente de audio.
-Música solo de menú, guardada localmente; no requiere cambios del servidor.
+La build **7aa5298** incluye dentro del JAR el motor musical para **Windows
+10/11 x64** (yt-dlp, FFmpeg/ffprobe y Deno). El jugador no instala herramientas
+aparte. Sustituye la implementación anterior `bc00339`, que sí las exigía.
 
-**Build actual con esta función:** [CI 46221503899 aprobada](https://github.com/Santi-PdR/GripeVerde/actions/runs/46221503899),
-artefacto **GripeVerde-jar / 15293644292**, ZIP **10746457 bytes**.
-Incluye suites nuevas de importación/procesos y 48 tamaños GUI, regresiones
-anteriores y build Forge. No incluye las herramientas externas, ni cambia la
-versión ni la release publicada. No se verificó la descarga de proveedores ni
-la reproducción nativa en este entorno. Añadir las pruebas de
-[docs/MUSICA_LOCAL.md](MUSICA_LOCAL.md) al checklist antes de distribuir.
+Darkest Hours es opcional: en Sonidos se recoloca su botón original **Volumenes
+Eternal**, sin duplicar callback/dibujo, sin fijar versión y sin dependencia en
+Gradle ni mods.toml. Sin el mod no aparece botón ni hueco extra. Darkest Hours
+no se incrusta: el runtime musical y la compatibilidad son cosas independientes.
+
+Código **7aa5298ebf395de51625247be060b2e46f4d2dc7**:
+[CI 46223698961 aprobada](https://github.com/Santi-PdR/GripeVerde/actions/runs/46223698961),
+incluyendo Java/Forge, puente opcional y prueba Windows de los ejecutables
+extraídos del JAR (sin herramientas en PATH), conversión a Vorbis y eval JS.
+
+- Artefacto: **GripeVerde-jar / 15295415822**, ZIP **157282141 bytes**.
+- JAR comprobado en Windows: **157399860 bytes**.
+- SHA-256 del **JAR**, calculado por la prueba nativa:
+  `7cde20bcba315059ed763ef93441045f50d9773fafab20b06e50c7e97f7661b4`.
+
+```powershell
+gh run download 46223698961 --repo Santi-PdR/GripeVerde --name GripeVerde-jar --dir .\candidata-musica
+```
+
+Cerrar Minecraft antes de instalar. La release anterior no contiene estos cambios.
+Descargar desde esta ejecución, no con el instalador de «última release».
+
+Las pruebas de proveedores, escucha, interacción y render Minecraft con el
+modpack siguen pendientes, igual que revisar avisos/fuentes antes de publicar.
+Las suites nuevas cubren 35 layouts del puente opcional y extracción offline,
+además de las regresiones de la biblioteca y las anteriores del mod.
+Guías: [Música local](MUSICA_LOCAL.md), [compatibilidad](COMPAT_MUSICA.md) y
+[terceros/procedencia](THIRD_PARTY_MUSIC.md). Spotify no se convierte en una
+fuente de audio descargable por incluir estas herramientas.
 
 ## Fallos corregidos en esta revisión
 

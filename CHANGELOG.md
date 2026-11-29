@@ -1,3 +1,13 @@
+## En desarrollo — Motor musical incluido y botón opcional de Sonidos
+
+- Windows x64: el JAR incluye yt-dlp, FFmpeg/ffprobe y Deno; no hay que instalar
+  programas aparte. Extracción offline verificada y prueba nativa de ejecutables
+  y conversión Vorbis. Distribuciones, hashes, licencias y procedencia conservados.
+- Darkest Hours opcional: se recoloca su botón original Volumenes Eternal en una
+  fila propia de Sonidos, sin duplicar dibujo/acción ni fijar versión del mod.
+  Ausente, no se crea botón ni se reserva espacio. No se incrusta ese mod externo.
+- Sin nueva release ni cambio de versión. Prueba Minecraft real pendiente.
+
 ## En desarrollo — Biblioteca musical local (sin nueva release)
 
 - La casa → Biblioteca: importación optativa desde enlaces autorizados de YouTube,

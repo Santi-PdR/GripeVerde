@@ -17,12 +17,15 @@ Lo que no cambia: el juego sigue siendo el juego. El mod **no** añade bloques, 
 ## Música local por enlaces (optativa)
 
 **La casa → Biblioteca** permite importar canciones autorizadas de YouTube,
-SoundCloud y Bandcamp con `yt-dlp` + FFmpeg/ffprobe instalados aparte. Biblioteca
+SoundCloud y Bandcamp. En Windows 10/11 x64, el JAR **incluye** el motor musical
+(yt-dlp, FFmpeg/ffprobe y Deno): el jugador no instala herramientas aparte. Biblioteca
 local, elección de pista, anterior/siguiente y borrado con confirmación; solo
 suena en menús y utiliza el volumen del mod y el maestro de Minecraft.
 **Spotify no ofrece descarga directa y no está soportado como fuente de audio.**
-No se piden cuentas/cookies ni se instalan ejecutables automáticamente.
-[Requisitos, límites y guía de uso](docs/MUSICA_LOCAL.md).
+No se piden cuentas/cookies ni se descargan ejecutables desde el juego; se extraen
+las copias verificadas del JAR. Darkest Hours es opcional: si existe, su botón de
+Sonidos conserva su acción y ocupa una fila propia; si no, no se genera.
+[Plataforma, límites y guía de uso](docs/MUSICA_LOCAL.md).
 
 ## Requisitos
 

@@ -9,9 +9,39 @@ que una seccion posterior lo mencione expresamente.
 
 Estado comprobado en la rama `arena/48be547c-gripeverde`:
 
+- **Corrección de alcance: motor imbuido + botón opcional de Darkest Hours:**
+  El jugador ya NO instala herramientas. El JAR contiene yt-dlp 2026.10.26,
+  FFmpeg/ffprobe LGPL shared y Deno 2.9.8 para Windows 10/11 x64. Extracción
+  offline en worker desde recursos, SHA-256 de archivos/EXE/DLL, caché versionada,
+  staging y rutas explícitas (sin PATH ni descargas de código desde el cliente).
+  Lock y licencias/fuentes en `tools/music-runtime.lock.json` y
+  `docs/THIRD_PARTY_MUSIC.md`; binarios grandes solo bajo build/caché, no en Git.
+  Otras plataformas conservan el mod, pero el importador embebido avisa que esta
+  build no les incluye runtime. JAR aproximado 150 MiB, no confundir ZIP con JAR.
+  Darkest Hours NO se incrusta ni se declara dependencia/version: se inspeccionó
+  el JAR deps-v1.0.0 (SHA 1fa02dda...aec44d), modId darkesthours, hook privado
+  EternalVolumeHooks.button (dibujo Post y clic Pre manuales). Se recoloca ese
+  mismo objeto y se registra solo input/narración, sin clon ni segundo render.
+  Fila reservada, viewport de lista reducido y rebind al resize; ausente no hay
+  botón ni hueco. Adaptador tolerante si cambia el contrato privado; no garantiza
+  nombres/clases arbitrariamente cambiados en futuras actualizaciones.
+  Suites Java: importador/GUI/propiedad, 35 layouts del puente opcional, packaging
+  y extracción offline/hash/ZIP/caché con fixtures; local 165 tests, 37 skips sin
+  JDK. Código 7aa5298 / CI 46223698961 success: Forge + Windows nativo con
+  PATH recortado, EXE/DLL extraídos, Vorbis y eval JS aprobados. Artefacto
+  GripeVerde-jar 15295415822 (ZIP 157282141 bytes), JAR 157399860 bytes, SHA256
+  7cde20bcba315059ed763ef93441045f50d9773fafab20b06e50c7e97f7661b4.
+  Release v0.401.0 reconsultada intacta (asset 778229607, digest dd37...ee88).
+  La primera smoke falló por un comando de test inexistente `deno license`,
+  después de pasar versiones y conversión Vorbis; sustituido por eval JS real.
+  Sin bump/release. Falta Minecraft real con/sin el mod, descarga de proveedores,
+  escucha y revisión de avisos/fuentes antes de publicar. Guías MUSICA_LOCAL y
+  COMPAT_MUSICA actualizadas; la candidata anterior sin runtime queda histórica.
+
 - **Biblioteca de música local por enlaces (optativa):** La casa → Biblioteca,
   YouTube/YouTube Music, SoundCloud y Bandcamp mediante yt-dlp + FFmpeg/ffprobe
-  instalados por el jugador. Spotify se reconoce pero NO descarga: no se elude
+  (inicialmente externos; reemplazados por el runtime embebido descrito arriba).
+  Spotify se reconoce pero NO descarga: no se elude
   DRM ni se sustituye por búsquedas encubiertas. Importación en worker, confirmación,
   cancelación de proceso/hijos, límites 40 pistas/20min/32MiB/512MiB, staging e
   índice transaccional. UUID seguros, títulos acotados, sin shell ni cookies ni

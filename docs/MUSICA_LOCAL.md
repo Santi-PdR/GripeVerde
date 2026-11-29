@@ -4,22 +4,31 @@ Función optativa de cliente para Minecraft 1.20.1 / Forge 47.x. No requiere
 instalar nada en el servidor y no transmite enlaces ni canciones a otros jugadores.
 La banda sonora original sigue siendo el valor predeterminado.
 
-## Build de prueba verificada
+## Nueva build autocontenida
 
-Código **bc00339b111cdb53d51a70336880fe13b94ad055**.
-[CI 46221503899 aprobada](https://github.com/Santi-PdR/GripeVerde/actions/runs/46221503899):
-suites Java de biblioteca/GUI, regresiones previas y compilación Forge completas.
-Artefacto **GripeVerde-jar / 15293644292**, ZIP **10746457 bytes** (no es el tamaño
-ni el SHA-256 del JAR). No se publicó una release ni se cambió la versión 0.401.0.
+La revisión anterior `bc00339`/CI 46221503899 exigía herramientas aparte y queda
+como evidencia histórica, **no** como candidata para la petición actual.
+La nueva build incluye el motor dentro del JAR para **Windows 10/11 x64**; no
+necesita instalar yt-dlp, FFmpeg, ffprobe ni Deno, ni modificar PATH.
+No se cambia la versión 0.401.0 ni se publica una release automáticamente.
+
+Código **7aa5298ebf395de51625247be060b2e46f4d2dc7**:
+[CI 46223698961 aprobada](https://github.com/Santi-PdR/GripeVerde/actions/runs/46223698961),
+incluyendo Java/Forge, puente opcional y prueba Windows de los ejecutables
+extraídos del JAR (sin herramientas en PATH), conversión a Vorbis y eval JS.
+
+- Artefacto: **GripeVerde-jar / 15295415822**, ZIP **157282141 bytes**.
+- JAR comprobado en Windows: **157399860 bytes**.
+- SHA-256 del **JAR**, calculado por la prueba nativa:
+  `7cde20bcba315059ed763ef93441045f50d9773fafab20b06e50c7e97f7661b4`.
 
 ```powershell
-gh run download 46221503899 --repo Santi-PdR/GripeVerde --name GripeVerde-jar --dir .\candidata-musica
+gh run download 46223698961 --repo Santi-PdR/GripeVerde --name GripeVerde-jar --dir .\candidata-musica
 ```
 
-Descarga esta ejecución, no la release antigua. Instala con Minecraft cerrado,
-conservando los demás mods. Las herramientas de audio se instalan aparte.
-La validación local descubrió 159 tests, 35 omitidos por falta de JDK; la
-validación Java/Forge se hizo en CI. Descargas reales y escucha quedan pendientes.
+Cerrar Minecraft antes de instalar. La release anterior no contiene estos cambios.
+Descargar desde esta ejecución, no con el instalador de «última release».
+
 
 ## Uso
 
@@ -74,40 +83,39 @@ biblioteca local. No se mezcla con las pistas originales del mod.
 - Las canciones importadas funcionan después **sin conexión**. Añadirlas necesita
   conexión a los proveedores desde la máquina del jugador.
 
-## Herramientas necesarias (no incluidas)
+## Motor incluido: sin instalaciones del jugador
 
-El jugador debe instalar **yt-dlp**, **FFmpeg** y **ffprobe** desde fuentes de
-confianza. No son mods de Forge. No se descargan ni ejecutan instaladores
-silenciosamente; el mod solo ejecuta las herramientas locales al aceptar Añadir.
+El JAR contiene yt-dlp, FFmpeg/ffprobe (con sus DLL compartidas) y Deno para
+**Windows 10/11 x86-64**, plataforma de `test-1`. El jugador solo instala el mod.
+La primera importación aceptada extrae estas copias en un worker, sin descargar
+programas ni abrir instaladores. El resto de plataformas conserva el mod normal,
+pero esta build informa que su importador embebido no está disponible: no se
+prometen paquetes para Linux, macOS o ARM que no se hayan incluido/probado.
 
-Fuentes de referencia:
+- SHA-256 fijo tanto de los archivos empaquetados como de cada EXE/DLL extraído.
+- Reutiliza una extracción válida; un ejecutable modificado no se reutiliza y
+  se intenta reconstruir desde los recursos del JAR.
+- Usa rutas explícitas al extractor, FFmpeg y Deno. No busca programas en PATH,
+  no lee configuración/plugins del extractor ni cookies del navegador.
+- El JAR crece aproximadamente 150 MiB y necesita varios cientos de MiB libres
+  para extracción, temporales y biblioteca. Cambiar el motor exige actualizar
+  los archivos bloqueados del build, no bajar código mutable desde el juego.
+- Las distribuciones originales, licencias y procedencia se conservan dentro
+  del JAR: [avisos de terceros](THIRD_PARTY_MUSIC.md).
 
-- yt-dlp: https://github.com/yt-dlp/yt-dlp#installation
-- Guía de FFmpeg para yt-dlp: https://github.com/yt-dlp/yt-dlp#dependencies
-- YouTube y runtime JavaScript/EJS según versión del extractor:
-  https://github.com/yt-dlp/yt-dlp/wiki/EJS
+Para desarrolladores: `prepareEmbeddedMusicRuntime` descarga solo en el build,
+verifica `tools/music-runtime.lock.json`, conserva caché en Gradle y genera
+recursos bajo `build/`. No guardar binarios grandes en Git. La CI ejecuta los
+EXE extraídos del JAR en Windows con PATH recortado y convierte un tono a Vorbis
+sin contactar proveedores. Revisar licencias/fuentes antes de redistribuir.
 
-Usa versiones actuales, mantenlas actualizadas y comprueba procedencia/hashes.
-YouTube puede exigir un runtime JavaScript compatible (por ejemplo Deno en PATH)
-y los componentes que documente la versión instalada de yt-dlp. El mod no los
-instala automáticamente ni promete que cualquier vídeo vaya a funcionar.
+## Botón opcional de Darkest Hours
 
-Puedes dejarlas en el **PATH del proceso que abre Minecraft** (reinicia el launcher
-si acabas de cambiar PATH), o colocar los ejecutables en esta carpeta de la instancia:
-
-```text
-config/gripeverde/music/tools/
-  yt-dlp.exe
-  ffmpeg.exe
-  ffprobe.exe
-```
-
-En Linux/macOS: nombres sin `.exe`, con permiso de ejecución. Se prefieren las
-herramientas de `tools/`; las ausentes se buscan en PATH. Si pones FFmpeg en
-`tools/`, coloca también ffprobe allí. Los argumentos se pasan por separado,
-**sin shell**. La configuración y los directorios de plugins automáticos de
-`yt-dlp` se desactivan para esta importación. No se leen cookies del navegador.
-Un extractor es código de terceros: utiliza solo binarios de confianza.
+Si Darkest Hours está instalado, Sonidos reserva una fila para su botón
+**Volumenes Eternal**, conservando el mismo objeto, dibujo y acción. No se
+incorpora Darkest Hours en este JAR, no es dependencia y no se crea ese botón
+cuando falta. No se fija la versión del mod externo.
+[Detalles de compatibilidad](COMPAT_MUSICA.md).
 
 ## Archivos y privacidad
 
@@ -118,7 +126,10 @@ Todo vive bajo **`<instancia>/config/gripeverde/music/`**:
 - `<UUID>.ogg`: audio convertido, nombrado por el mod, no por el título remoto.
 - `import-<número>/`: trabajo temporal y log del extractor; se elimina al terminar,
   fallar o cancelar. Tras un cierre abrupto se limpia al siguiente arranque.
-- `tools/`: herramientas que instaló el usuario. El mod no las elimina.
+- `runtime/<identificador>/`: EXE y DLL incluidos, extraídos/verificados desde el JAR.
+- `runtime/invalid-<UUID>/`: copia de una extracción alterada que no se ejecutará;
+  se puede eliminar con el juego cerrado. Las carpetas antiguas `tools/` no se
+  borran pero ya no se usan como requisito ni como fuente automática de programas.
 
 La carpeta está reservada para estos archivos: no guardes documentos personales
 en los directorios temporales. Los títulos se acotan y limpian de controles de
@@ -134,6 +145,12 @@ instales este sistema en el servidor dedicado.
 
 ## Comprobaciones
 
+- `tools/test_optional_sound_button.py`: adaptador real y geometría en 35 tamaños,
+  identidad del botón/callback y ausencia sin dependencia.
+- `tools/test_bundled_music_tools.py`: empaquetado/extracción con fixtures inertes,
+  hash, caché alterada, plataforma y rutas ZIP contenidas.
+- `tools/test_embedded_runtime_windows.py`: EXE/DLL reales del JAR, versiones,
+  conversión Vorbis, FFprobe y eval JavaScript, sin PATH externo ni proveedores.
 - `tools/test_local_music.py`: ejecuta la biblioteca real con archivos temporales
   y extractor simulado. Validación de URLs/Spotify, argv sin shell, rutas con
   espacios/porcentajes, fallos parciales, tamaño, cancelación con proceso hijo,
@@ -147,8 +164,9 @@ instales este sistema en el servidor dedicado.
 
 **No sustituyen una prueba nativa.** Antes de distribuir, en `test-1`:
 
-- [ ] Sin herramientas: mensaje útil y banda sonora original intacta.
-- [ ] Instalar herramientas; importar una pista propia/autorizada de cada fuente.
+- [ ] Windows x64 limpio, sin herramientas en PATH: importar una pista propia/autorizada.
+- [ ] Primera extracción, poco espacio/antivirus, cancelación y reapertura sin red.
+- [ ] Sin/con Darkest Hours: botón ausente/presente, clic único y retorno a Sonidos.
 - [ ] Spotify muestra la limitación, no una descarga ficticia.
 - [ ] Cancelar una descarga lenta y volver a intentarlo; sin procesos huérfanos.
 - [ ] Elegir canciones, fin natural, anterior/siguiente, parar/repetir, borrar,
@@ -159,6 +177,7 @@ instales este sistema en el servidor dedicado.
       no bloquea el juego ni reintenta sin fin. Seleccionar la pista reintenta.
 - [ ] Reiniciar sin conexión: conserva lista, elección y audio local.
 - [ ] Windows con rutas con espacios y, si corresponde, caracteres no ASCII.
+- [ ] Revisar procedencia, licencias y disponibilidad de fuentes antes de publicar.
 
 No se validaron aquí descargas de proveedores ni audio real: este entorno no
 permite contactar esos servicios ni ejecutar Minecraft.
