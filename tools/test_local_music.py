@@ -23,8 +23,8 @@ assert args[-2] == '--'
 assert '--ignore-config' in args and '--no-plugin-dirs' in args
 assert args[args.index('--playlist-items') + 1] == '1'
 assert '--cookies' not in args and '--exec' not in args
-out = pathlib.Path(args[args.index('--output') + 1].replace('%(ext)s', 'ogg'))
-title = pathlib.Path(args[args.index('--print-to-file') + 2])
+out = pathlib.Path(args[args.index('--output') + 1].replace('%(ext)s', 'ogg').replace('%%', '%'))
+title = pathlib.Path(args[args.index('--print-to-file') + 2].replace('%%', '%'))
 url = args[-1]
 if '/slow' in url:
     # Check cancellation kills the extractor and its child rather than leaving
@@ -69,6 +69,16 @@ public class LocalLibraryHarness {
   try(LocalMusicLibrary library=new LocalMusicLibrary(root)){
    await(library);check(!library.snapshot().enabled(),"opt-in not default off");
    if(mode.equals("corrupt")){check(library.snapshot().status().equals("storage_error"),"corrupt index not reported");return;}
+   if(mode.equals("limits")){
+    check(library.snapshot().tracks().size()==40,"valid full library did not load");
+    library.importLink("https://youtu.be/good");check(library.snapshot().status().equals("full")&&!library.snapshot().busy(),"track cap did not reject before spawn");return;
+   }
+   if(mode.equals("cache")){
+    try(var file=java.nio.channels.FileChannel.open(root.resolve("reserved.ogg"),StandardOpenOption.CREATE,StandardOpenOption.WRITE)){
+     file.position(LocalMusicLibrary.MAX_CACHE_BYTES-1);file.write(java.nio.ByteBuffer.wrap(new byte[]{0}));
+    }
+    library.importLink("https://youtu.be/good");await(library);check(library.snapshot().status().equals("cache_full"),"disk cap not enforced");return;
+   }
    check(library.snapshot().tracks().isEmpty(),"new library not empty");
    try{library.trackPath("../outside");throw new AssertionError("unsafe track id");}catch(IllegalArgumentException expected){}
    if(mode.equals("missing")){
@@ -106,12 +116,13 @@ public class LocalLibraryHarness {
 }'''
 
 OWNER_STUBS = {
+ 'net/minecraft/sounds/SoundSource.java': 'package net.minecraft.sounds;public enum SoundSource{MASTER}',
  'net/minecraftforge/fml/loading/FMLPaths.java': '''package net.minecraftforge.fml.loading;public class FMLPaths {public static final Entry GAMEDIR=new Entry();public static class Entry {public java.nio.file.Path get(){return java.nio.file.Path.of(".");}}}''',
  'net/minecraft/client/Minecraft.java': '''package net.minecraft.client;import com.eternalcraft.gripeverde.client.audio.LocalMusicInstance;
-public class Minecraft {public static Minecraft instance=new Minecraft();public Object level;public Engine engine=new Engine();public static Minecraft getInstance(){return instance;}public Engine getSoundManager(){return engine;}
+public class Minecraft {public static Minecraft instance=new Minecraft();public Object level;public Options options=new Options();public static class Options{public float master=1;public float getSoundSourceVolume(net.minecraft.sounds.SoundSource source){return master;}}public Engine engine=new Engine();public static Minecraft getInstance(){return instance;}public Engine getSoundManager(){return engine;}
  public static class Engine {public int plays,stops;public java.util.Set<LocalMusicInstance> active=new java.util.HashSet<>();public void play(LocalMusicInstance i){plays++;active.add(i);}public boolean isActive(LocalMusicInstance i){return active.contains(i);}public void stop(LocalMusicInstance i){stops++;active.remove(i);}}}''',
  P+'LocalMusicInstance.java': '''package com.eternalcraft.gripeverde.client.audio;public class LocalMusicInstance {public static LocalMusicInstance last;public long elapsed;public float volume;public boolean done;
- public LocalMusicInstance(java.nio.file.Path p,float v){last=this;volume=v;}public boolean isStopped(){return done;}public void markDone(){done=true;}public void setDynamicVolume(float v){volume=v;}public long getElapsedMs(){return elapsed;}}''',
+ public LocalMusicInstance(java.nio.file.Path p,float v){last=this;volume=v;}public boolean isStopped(){return done;}public boolean decodeFailed(){return elapsed==2000;}public void markDone(){done=true;}public void setDynamicVolume(float v){volume=v;}public long getElapsedMs(){return elapsed;}}''',
 }
 OWNER_HARNESS = r'''import java.nio.file.*;import java.lang.reflect.*;import java.util.*;
 import com.eternalcraft.gripeverde.client.audio.*;import net.minecraft.client.Minecraft;
@@ -123,7 +134,10 @@ public class LocalPlaybackHarness {
    var snapshot=new LocalMusicLibrary.Snapshot(List.of(new LocalMusicLibrary.Track("00000000-0000-0000-0000-000000000001","one"),new LocalMusicLibrary.Track("00000000-0000-0000-0000-000000000002","two")),true,false,"ready");
    Field state=LocalMusicLibrary.class.getDeclaredField("snapshot");state.setAccessible(true);state.set(lib,snapshot);
    Field library=LocalMenuMusic.class.getDeclaredField("library");library.setAccessible(true);library.set(null,lib);
-   Minecraft mc=Minecraft.instance;LocalMenuMusic.tick(true,0.3f);var first=LocalMusicInstance.last;
+   Minecraft mc=Minecraft.instance;
+   LocalMenuMusic.tick(true,0);check(mc.engine.plays==0,"zero mod gain attempted playback");
+   mc.options.master=0;LocalMenuMusic.tick(true,1);check(mc.engine.plays==0,"zero master gain attempted playback");
+   mc.options.master=1;LocalMenuMusic.tick(true,0.3f);var first=LocalMusicInstance.last;
    check(LocalMenuMusic.isPlaying()&&mc.engine.active.size()==1&&LocalMenuMusic.trackNumber()==1,"initial local playback");
    LocalMenuMusic.tick(true,0.1f);check(first.volume==0.1f&&mc.engine.plays==1,"volume update restarted or duplicated sound");
    LocalMenuMusic.skip(1);check(mc.engine.active.isEmpty(),"skip left previous track");LocalMenuMusic.tick(true,0.5f);
@@ -179,14 +193,21 @@ class Executable(unittest.TestCase):
                 path.write_text(content)
                 paths.append(str(path))
             subprocess.run(['javac', '--release', '17', '-encoding', 'UTF-8', '-d', temp, *paths], check=True, timeout=60)
-            for case in ('normal', 'cancel', 'missing', 'corrupt'):
+            for case in ('normal', 'cancel', 'missing', 'corrupt', 'limits', 'cache'):
                 with self.subTest(case=case):
-                    root = work / ('music with spaces ' + case)
+                    root = work / ('music with spaces 100% ' + case)
                     (root / 'tools').mkdir(parents=True)
                     if case != 'missing':
                         tool = root / 'tools/yt-dlp'
                         tool.write_text(FAKE.replace('#!/usr/bin/env python3', '#!' + sys.executable))
                         tool.chmod(0o755)
+                    if case == 'limits':
+                        entries = ['count=40', 'enabled=false']
+                        for number in range(40):
+                            track_id = '00000000-0000-0000-0000-' + f'{number:012d}'
+                            entries.extend([f'{number}.id={track_id}', f'{number}.title=track {number}'])
+                            (root / (track_id + '.ogg')).write_bytes(b'OggS' + bytes(100))
+                        (root / 'library.properties').write_text('\n'.join(entries))
                     if case == 'corrupt':
                         (root / 'library.properties').write_text('count=not a number\n')
                     subprocess.run([shutil.which('java'), '-cp', temp, 'LocalLibraryHarness', str(root), case], check=True, timeout=30,

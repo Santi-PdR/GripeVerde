@@ -19,6 +19,9 @@ import java.util.concurrent.CompletionException;
 /** Forge's stream hook keeps local audio on Minecraft's mixer, not a second OS player. */
 public final class LocalMusicInstance extends FadingMusicInstance {
     private final Path file;
+    private volatile boolean decodeFailed;
+
+    public boolean decodeFailed() { return decodeFailed; }
 
     public LocalMusicInstance(Path file, float volume) {
         // Resolve a registered streaming sound; only its input stream is replaced.
@@ -48,7 +51,10 @@ public final class LocalMusicInstance extends FadingMusicInstance {
                 InputStream input = Files.newInputStream(file);
                 try { return new OggAudioStream(input); }
                 catch (Throwable failure) { input.close(); throw failure; }
-            } catch (Exception failure) { throw new CompletionException(failure); }
+            } catch (Exception failure) {
+                decodeFailed = true;
+                throw new CompletionException(failure);
+            }
         }, Util.backgroundExecutor());
     }
 }

@@ -2,6 +2,21 @@
 
 ## Addendum operativo actual (2026-11-13)
 
+- **Biblioteca de música local por enlaces (optativa):** La casa → Biblioteca,
+  YouTube/YouTube Music, SoundCloud y Bandcamp mediante yt-dlp + FFmpeg/ffprobe
+  instalados por el jugador. Spotify se reconoce pero NO descarga: no se elude
+  DRM ni se sustituye por búsquedas encubiertas. Importación en worker, confirmación,
+  cancelación de proceso/hijos, límites 40 pistas/20min/32MiB/512MiB, staging e
+  índice transaccional. UUID seguros, títulos acotados, sin shell ni cookies ni
+  configuración/plugins del extractor. Audio Ogg local por hook Forge sobre
+  mezclador Minecraft; cambia original/local sin duplicar, respeta maestro,
+  volumen/interruptor del mod y entrada al mundo. Parar/repetir reinicia la pista,
+  no hay seek/pausa temporal. UI paginada y acceso desde el pie de La casa; sin
+  credenciales ni URLs en índice. Documentación: `docs/MUSICA_LOCAL.md`.
+  Suites de proceso/propiedad con dobles y 48 tamaños GUI, más regresiones del
+  reproductor original. Falta descarga real de proveedores, escucha nativa y
+  Windows con herramientas instaladas. Sin bump ni publicación.
+
 - **Cierre de navegación/controles (posterior a `dad3c03`):**
   Diario/Versiones vuelven al padre real y conservan posiciones independientes;
   resize conserva la lectura sin repetir efectos de apertura. Barra con agarre

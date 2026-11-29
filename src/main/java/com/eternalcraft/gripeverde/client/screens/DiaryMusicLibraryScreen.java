@@ -23,6 +23,8 @@ public final class DiaryMusicLibraryScreen extends Screen {
     private DiaryButton add;
     private DiaryButton mode;
     private DiaryButton pause;
+    private DiaryButton previous;
+    private DiaryButton next;
     private final List<DiaryButton> trackButtons = new ArrayList<>();
     private final List<DiaryButton> mutations = new ArrayList<>();
     private List<LocalMusicLibrary.Track> displayed = List.of();
@@ -76,8 +78,8 @@ public final class DiaryMusicLibraryScreen extends Screen {
             LocalMenuMusic.library().setEnabled(!state.enabled());
         });
         pause = button(x + 10 + cell + gap, controlsY, cell, "", LocalMenuMusic::togglePause);
-        button(x + 10 + (cell + gap) * 2, controlsY, cell, "<", () -> LocalMenuMusic.skip(-1));
-        button(x + 10 + (cell + gap) * 3, controlsY, cell, ">", () -> LocalMenuMusic.skip(1));
+        previous = button(x + 10 + (cell + gap) * 2, controlsY, cell, "<", () -> LocalMenuMusic.skip(-1));
+        next = button(x + 10 + (cell + gap) * 3, controlsY, cell, ">", () -> LocalMenuMusic.skip(1));
         button(x + 10, y + h - 26, 52, text("Ayuda", "Help"), this::showHelp);
         button(x + 68, y + h - 26, Math.max(44, w - 138), text("Volver", "Back"), this::onClose);
         button(x + w - 64, y + h - 26, 24, "<", () -> changePage(-1));
@@ -138,6 +140,8 @@ public final class DiaryMusicLibraryScreen extends Screen {
         mode.active = !snapshot.busy();
         pause.setMessage(label(LocalMenuMusic.isPaused() ? "Repetir" : "Parar", LocalMenuMusic.isPaused() ? "Play" : "Stop"));
         pause.active = snapshot.enabled() && !snapshot.tracks().isEmpty();
+        previous.active = pause.active;
+        next.active = pause.active;
         for (DiaryButton mutation : mutations) mutation.active = !snapshot.busy();
         for (int i = 0; i < trackButtons.size(); i++) {
             var track = displayed.get(page * perPage + i);
@@ -193,6 +197,7 @@ public final class DiaryMusicLibraryScreen extends Screen {
         QuarantineSceneRenderer.renderDiaryBackground(graphics, width, height);
         DiaryChrome.drawPanelShadow(graphics, x, y, w, h);
         PaperTexture.drawTornSheet(graphics, x, y, w, h, PaperTexture.PaperKind.OFFICIAL);
+        super.render(graphics, mouseX, mouseY, partialTick);
         var snapshot = LocalMenuMusic.library().snapshot();
         String title = text("Música local", "Local music") + "  " + snapshot.tracks().size() + "/40"
             + "  " + (page + 1) + "/" + Math.max(1, (displayed.size() + perPage - 1) / perPage);
@@ -204,7 +209,6 @@ public final class DiaryMusicLibraryScreen extends Screen {
             graphics.drawString(font, DiaryChrome.fitText(font, text("Añade una canción con su enlace. Ayuda: requisitos.",
                 "Add a song using its link. Help: requirements."), w - 20), x + 10, y + 66, DiaryChrome.INK_SUBTITLE, false);
         }
-        super.render(graphics, mouseX, mouseY, partialTick);
     }
 
     @Override

@@ -184,8 +184,9 @@ public final class LocalMusicLibrary implements AutoCloseable {
                 "--socket-timeout", "15", "--retries", "1", "--fragment-retries", "1",
                 "--match-filters", "!is_live & duration > 0 & duration <= 1200", "--max-filesize", "64M",
                 "--format", "bestaudio/best", "--extract-audio", "--audio-format", "vorbis", "--audio-quality", "5",
-                "--output", staging.resolve("audio.%(ext)s").toString(),
-                "--print-to-file", "after_move:%(title).160s", titleFile.toString(), "--", link.toASCIIString()));
+                "--postprocessor-args", "ExtractAudio+ffmpeg_o:-t 1200",
+                "--output", staging.toString().replace("%", "%%") + "/audio.%(ext)s",
+                "--print-to-file", "after_move:%(title).160s", titleFile.toString().replace("%", "%%"), "--", link.toASCIIString()));
             Path localFfmpeg = Path.of(tool("ffmpeg"));
             if (localFfmpeg.isAbsolute()) args.addAll(1, List.of("--ffmpeg-location", localFfmpeg.getParent().toString()));
             Process child;
@@ -285,8 +286,8 @@ public final class LocalMusicLibrary implements AutoCloseable {
     }
 
     public static String cleanTitle(String title) {
-        String clean = title.replaceAll("[\\p{Cntrl}§]", " ").strip().replaceAll("\\s+", " ");
-        if (clean.length() > 120) clean = clean.substring(0, 120);
+        String clean = title.replaceAll("[\\p{Cntrl}\\p{Cf}§]", " ").strip().replaceAll("(?U)\\s+", " ");
+        if (clean.codePointCount(0, clean.length()) > 120) clean = clean.substring(0, clean.offsetByCodePoints(0, 120));
         return clean.isEmpty() ? "Local audio" : clean;
     }
 

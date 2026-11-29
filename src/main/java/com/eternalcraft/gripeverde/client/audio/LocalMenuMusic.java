@@ -1,6 +1,7 @@
 package com.eternalcraft.gripeverde.client.audio;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.sounds.SoundSource;
 import net.minecraftforge.fml.loading.FMLPaths;
 
 import java.util.HashSet;
@@ -11,6 +12,7 @@ import java.util.Set;
 public final class LocalMenuMusic {
     private static LocalMusicLibrary library;
     private static LocalMusicInstance current;
+    private static boolean observedActive;
     private static String currentId;
     private static String requestedId;
     private static String playbackStatus = "";
@@ -81,14 +83,20 @@ public final class LocalMenuMusic {
     public static void tick(boolean enabled, float volume) {
         Minecraft mc = Minecraft.getInstance();
         if (mc == null || mc.level != null || !enabled || paused) { stop(); return; }
+        if (volume <= 0 || mc.options.getSoundSourceVolume(SoundSource.MASTER) <= 0) {
+            if (current != null) current.setDynamicVolume(0);
+            return;
+        }
         List<LocalMusicLibrary.Track> tracks = library().snapshot().tracks();
         if (current != null && tracks.stream().noneMatch(track -> track.id().equals(currentId))) stop();
         if (current != null) {
             current.setDynamicVolume(volume);
+            boolean active = mc.getSoundManager().isActive(current);
+            observedActive |= active;
             if (current.getElapsedMs() < 1500) return;
-            if (!current.isStopped() && mc.getSoundManager().isActive(current)) return;
+            if (!current.isStopped() && active) return;
             // A decoder/device failure must not spin forever through broken files.
-            if (current.getElapsedMs() < 3000) {
+            if (current.decodeFailed() || !observedActive) {
                 failed.add(currentId);
                 playbackStatus = "playback_error";
             }
@@ -108,6 +116,7 @@ public final class LocalMenuMusic {
             currentId = track.id();
             try {
                 current = new LocalMusicInstance(library().trackPath(track.id()), volume);
+                observedActive = false;
                 mc.getSoundManager().play(current);
                 return;
             } catch (RuntimeException failure) { failed.add(track.id()); stop(); playbackStatus = "playback_error"; }

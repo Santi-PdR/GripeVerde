@@ -53,6 +53,8 @@ jobs:
         run: python3 tools/lint_java.py
       - name: Test local music import, cancellation, persistence and playback ownership
         run: python3 tools/test_local_music.py --require-java
+      - name: Test music library screen geometry, pagination and download consent
+        run: python3 tools/test_music_library_screen.py --require-java
       - name: Test confirmation decision safety and lifecycle
         run: python3 tools/test_confirm_screen.py --require-java
       - name: Test destructive debug shortcut focus, screen and held-key guards

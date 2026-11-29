@@ -14,6 +14,16 @@ El mod viste el menú, los ajustes y el HUD como un gabinete de papeles: portada
 
 Lo que no cambia: el juego sigue siendo el juego. El mod **no** añade bloques, ni menas, ni mobs, ni progresión. Es interfaz y nada más.
 
+## Música local por enlaces (optativa)
+
+**La casa → Biblioteca** permite importar canciones autorizadas de YouTube,
+SoundCloud y Bandcamp con `yt-dlp` + FFmpeg/ffprobe instalados aparte. Biblioteca
+local, elección de pista, anterior/siguiente y borrado con confirmación; solo
+suena en menús y utiliza el volumen del mod y el maestro de Minecraft.
+**Spotify no ofrece descarga directa y no está soportado como fuente de audio.**
+No se piden cuentas/cookies ni se instalan ejecutables automáticamente.
+[Requisitos, límites y guía de uso](docs/MUSICA_LOCAL.md).
+
 ## Requisitos
 
 | cosa | versión |

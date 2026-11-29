@@ -184,6 +184,12 @@ public class DiaryHouseScreen extends Screen {
         ));
     }
 
+    @Override
+    public void tick() {
+        super.tick();
+        QuarantineSceneRenderer.tick(1f / 20f);
+    }
+
     private static DiarySlider createMusicSlider(int x, int y, int width) {
         return new DiarySlider(x, y, width, 20, MenuMusic.getUserVolume(),
             v -> (en() ? "music " : "musica ") + pct(v),
