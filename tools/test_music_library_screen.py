@@ -102,12 +102,12 @@ public class MusicScreenHarness {
    invoke(screen,"requestImport");((DiaryConfirmScreen)Minecraft.instance.screen).action.accept(true);check(lib.imports==imports+1,"accepted download not requested exactly once");
    LocalMenuMusic.error="playback_error";
    for(String code:List.of("ready","imported","removed","cancelled")){
-    lib.state=new LocalMusicLibrary.Snapshot(tracks,true,false,code);GuiGraphics error=new GuiGraphics();screen.render(error,0,0,0);
+    lib.state=new LocalMusicLibrary.Snapshot(tracks,true,false,code);GuiGraphics error=new GuiGraphics();screen.render(error,0,0,0);error.flush();
     check(error.texts.stream().anyMatch(t->t.value().startsWith("No se pudo reproducir")),"playback error hidden by "+code);
    }
-   lib.state=new LocalMusicLibrary.Snapshot(tracks,true,false,"storage_error");GuiGraphics storage=new GuiGraphics();screen.render(storage,0,0,0);
+   lib.state=new LocalMusicLibrary.Snapshot(tracks,true,false,"storage_error");GuiGraphics storage=new GuiGraphics();screen.render(storage,0,0,0);storage.flush();
    check(storage.texts.stream().anyMatch(t->t.value().startsWith("Error de almacenamiento")),"playback error hid storage failure");
-   lib.state=new LocalMusicLibrary.Snapshot(tracks,false,false,"ready");GuiGraphics disabled=new GuiGraphics();screen.render(disabled,0,0,0);
+   lib.state=new LocalMusicLibrary.Snapshot(tracks,false,false,"ready");GuiGraphics disabled=new GuiGraphics();screen.render(disabled,0,0,0);disabled.flush();
    check(disabled.texts.stream().noneMatch(t->t.value().startsWith("No se pudo reproducir")),"stale playback error shown with local disabled");
    lib.state=new LocalMusicLibrary.Snapshot(tracks,true,true,"importing");screen.tick();check(((DiaryButton)field(screen,"add")).message.getString().equals("Cancelar"),"busy did not expose cancel");
    int cancels=lib.cancels;invoke(screen,"requestImport");check(lib.cancels==cancels+1,"cancel did not reach importer");
