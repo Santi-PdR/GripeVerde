@@ -87,7 +87,16 @@ Datos reproducibles, SHA-256, duración y RMS: [UI_AUDIO_LEVELS.json](qa/UI_AUDI
   mono/frecuencia/duración, muestras finitas y pico 0.60–0.95 tras decodificar.
 - Tests Java: clases/métodos reales con dobles para audio, entrada y fallos.
   El constructor del slider se prueba además contra la jerarquía real de Forge.
-- Local sin JDK: suites Java omitidas; ejecución obligatoria en CI pendiente.
+- Local sin JDK: 185 tests, 44 omitidos; los 3 tests de assets pasan aparte
+  con decodificación real de los 22 Ogg.
+- **CI completa aprobada** sobre `c2150a5072f28c1256f464576f641cf4245018b3`:
+  [run 46320970882](https://github.com/Santi-PdR/GripeVerde/actions/runs/46320970882).
+  Java 17/Forge, todas las suites Java obligatorias (incluido constructor real
+  del slider), decodificación Ogg, instalador PowerShell y conversión offline
+  con ejecutables embebidos reales en Windows.
+- JAR verificado por el trabajo Windows: 157422839 bytes, SHA-256
+  `4b0774da9fc52d28ed6bead11f33b5193c4520202d7b099148b9901bc66328ea`.
+  Artifact `GripeVerde-jar`, ID `15333344632`. No se publicó como nueva release.
 - Escucha y comprobación en el modpack/dispositivo del usuario pendientes.
 - Sin reloj de partida, sin bump, sin sobrescribir la prerelease anterior.
   El runtime musical sigue incluido: esta tanda no adelgaza el JAR.

@@ -11,8 +11,9 @@
 - Botones: acciones directas y hover protegidos, feedback de teclado y fallos
   de audio aislados. Sliders: valores/coordenadas no finitos, etiquetas nulas,
   render diminuto y release de propietario ausente. Vista/exportación robustas.
-- Decodificación real de 22 Ogg aprobada localmente; suites Java obligatorias
-  en CI pendientes (sin JDK local). Falta prueba de escucha en el modpack real.
+- Decodificación real de 22 Ogg, suites Java/Forge, instalador PowerShell y
+  runtime nativo Windows aprobados en CI 46320970882. Falta prueba de escucha
+  en el modpack real.
 
 ## En desarrollo — Sin reloj de partida y diez mejoras de La casa
 
