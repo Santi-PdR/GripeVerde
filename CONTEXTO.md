@@ -2,6 +2,18 @@
 
 ## Addendum operativo actual (2026-11-13)
 
+- **Herramientas reactivas y consultas de cola:** Más refresca etiquetas y
+  disponibilidad sin recrear widgets, y comprueba la condición al clicar. Rueda,
+  Page Up/Down/Home/End y tooltips completos; editor sin doble guardado, cursor
+  preservado y Guardar vacío desactivado. Confirmaciones obsoletas no interrumpen
+  la pista durante otra operación; localizar pista comprueba que siga presente.
+  Caché de cola inmutable invalidada por biblioteca/modo/aleatorio/ciclo y maestro
+  no finito tratado como silencio. Regresiones ampliadas en 80 tamaños.
+  CI 46296833259 (4612809) aprobó Forge/Java, 80 tamaños GUI, PowerShell y
+  runtime Windows real. Helper fijado a artefacto 15324547760, JAR 157429628 bytes,
+  SHA-256 92238c78dbb4090d730b3b01cb34872e75105efbc89b65c6e5d76fe14f118678.
+  Sin bump ni release, escucha/proveedores/píxeles del modpack pendientes.
+
 - **Tanda solicitada de 20 correcciones + 20 mejoras:** registro completo en
   docs/TANDA_20_20.md. Búsqueda/orden, favoritos, rename transaccional, preferencias
   de aleatorio/repetición en Local/Mezcla, cabecera origen/título/reloj, consumo

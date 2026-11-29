@@ -12,19 +12,19 @@ La nueva build incluye el motor dentro del JAR para **Windows 10/11 x64**; no
 necesita instalar yt-dlp, FFmpeg, ffprobe ni Deno, ni modificar PATH.
 No se cambia la versión 0.401.0 ni se publica una release automáticamente.
 
-Código **21867e7f77530c0489d25c1bd0d7aefe2e1fc56b**:
-[CI 46291038769 aprobada](https://github.com/Santi-PdR/GripeVerde/actions/runs/46291038769),
+Código **461280951635b360e2560198e1df3927cd9ba7e5**:
+[CI 46296833259 aprobada](https://github.com/Santi-PdR/GripeVerde/actions/runs/46296833259),
 incluyendo Java/Forge, puente opcional, instalador en PowerShell 5.1/7 y prueba
 Windows de los ejecutables extraídos del JAR (sin herramientas en PATH),
 conversión a Vorbis y eval JS.
 
-- Artefacto: **GripeVerde-jar / 15322470685**, ZIP **157308524 bytes**.
-- JAR comprobado en Windows: **157428091 bytes**.
+- Artefacto: **GripeVerde-jar / 15324547760**, ZIP **157310225 bytes**.
+- JAR comprobado en Windows: **157429628 bytes**.
 - SHA-256 del **JAR**, calculado por la prueba nativa:
-  `cf5127c8c866f45c7423a7821b6a1f1acce24ea05e7f5791033f5ee005a822b6`.
+  `92238c78dbb4090d730b3b01cb34872e75105efbc89b65c6e5d76fe14f118678`.
 
 ```powershell
-gh run download 46291038769 --repo Santi-PdR/GripeVerde --name GripeVerde-jar --dir .\candidata-musica
+gh run download 46296833259 --repo Santi-PdR/GripeVerde --name GripeVerde-jar --dir .\candidata-musica
 ```
 
 Cerrar Minecraft antes de instalar. La release anterior no contiene estos cambios.
@@ -71,6 +71,12 @@ Para instalar/verificar en `test-1`, ver [el instalador de candidata](INSTALAR_C
 - **Más** abre una hoja paginada: aleatorio, repetir pista, ir a canción actual,
   copiar títulos de la vista, reintentar reproducción, uso de audio y ayuda.
   Aleatorio/repetir se guardan entre sesiones y afectan Local/Mezcla, no Mod.
+- En **Más**, los botones y etiquetas se actualizan al cambiar la biblioteca o
+  finalizar un trabajo; no necesitas salir y volver. La rueda dentro de la lista
+  y Page Up/Page Down/Home/End cambian sus páginas. Sus tooltips muestran las
+  etiquetas completas si no caben en el botón.
+- El editor de nombre conserva borrador y cursor al redimensionar. Guardar queda
+  desactivado si solo hay espacios, y una repetición de Enter no duplica el guardado.
 - **Espacio** reproduce/para y **Alt+izquierda/derecha** cambia de pista solo
   fuera de los campos. Escribir no dispara el transporte.
 - La vista favorita o filtrada no limita la cola. «Ir a la pista actual» limpia

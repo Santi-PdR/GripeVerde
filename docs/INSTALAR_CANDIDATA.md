@@ -66,7 +66,7 @@ build fallida, artefacto caducado/ajeno, errores de sesión/API/descarga y JARs
 ambiguos. CI Windows lo exige con `--require-powershell`; en máquinas sin
 PowerShell la ejecución se declara omitida, no aprobada por simulación estática.
 
-Validación aprobada: [CI 46291038769](https://github.com/Santi-PdR/GripeVerde/actions/runs/46291038769),
+Validación aprobada: [CI 46296833259](https://github.com/Santi-PdR/GripeVerde/actions/runs/46296833259),
 job `candidate-installer-windows`, **14 casos en cada uno de PowerShell 5.1 y 7**.
 El mismo CI aprobó Forge/Java y el motor musical extraído del JAR. Las regresiones
 Java incluyen cancelación antes de preparar el runtime y cierre durante esa

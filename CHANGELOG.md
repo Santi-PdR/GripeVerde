@@ -1,3 +1,23 @@
+## En desarrollo — Herramientas musicales reactivas
+
+- Más actualiza etiquetas y disponibilidad al terminar una operación o cambiar
+  la biblioteca, sin reconstruir widgets ni perder el foco cada tick. Revalida
+  cada acción al pulsar para evitar usar un permiso obsoleto entre dos ticks.
+- Navegación de herramientas con rueda acotada al listado, Page Up/Page Down y
+  Home/End; ignora deltas no finitos y combinaciones con modificadores. Etiquetas
+  recortadas accesibles mediante tooltip completo.
+- Editor de títulos: Guardar se desactiva con texto vacío, conserva cursor y
+  borrador al redimensionar, y una pulsación/Enter repetidos no guardan dos veces.
+- Confirmaciones de borrado obsoletas no paran la pista si ya no existe o si hay
+  otra operación en curso. Ir a pista actual se desactiva si ya fue retirada.
+- Cola Local/Mezcla inmutable reutilizada mientras no cambien biblioteca, modo,
+  aleatorio o ciclo; evita reconstruirla en cada consulta de la interfaz.
+- Volumen maestro NaN/infinito no inicia audio ni deja pasar ganancia inválida.
+- Regresiones de estado en vivo, acciones tardías, paginación, editor y borrado
+  en 80 tamaños; identidad/inmutabilidad e invalidación de caché en el propietario
+  real. CI 46296833259 aprobó Forge/Java, PowerShell y ejecutables Windows reales.
+  Sin bump ni release; la validación visual/escucha del modpack sigue pendiente.
+
 ## En desarrollo — Tanda de 20 correcciones + 20 mejoras
 
 - [Registro completo numerado y evidencia](docs/TANDA_20_20.md).
