@@ -148,6 +148,10 @@ class PowerShellTransactions(unittest.TestCase):
                                             env={**os.environ, 'GV_WORK': tmp, 'GV_CASE': case, 'TEMP': tmp, 'TMP': tmp},
                                             text=True, capture_output=True, timeout=45)
                     success = case in ('online', 'offline')
+                    if (result.returncode == 0) != success:
+                        detail = (Path(host).name + '/' + case + ': ' + result.stdout + '\n' + result.stderr)[-5500:]
+                        escaped = detail.replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A')
+                        print('::error title=Candidate installer transaction::' + escaped, flush=True)
                     self.assertEqual(result.returncode == 0, success, result.stdout + result.stderr)
                     self.assertEqual(old.read_bytes(), payload if success else b'old same-name jar')
                     self.assertEqual(previous.exists(), not success)

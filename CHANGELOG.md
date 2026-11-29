@@ -1,3 +1,16 @@
+## En desarrollo — Instalación verificada y cancelación temprana
+
+- Instalador específico de candidata para `test-1`: verifica la build, artefacto,
+  tamaño y SHA-256; admite ZIP manual sin red ni GitHub CLI. No sustituye una
+  descarga fallida por una release antigua. Guía: `docs/INSTALAR_CANDIDATA.md`.
+- La limpieza solo retira nombres versionados de GripeVerde; conserva también
+  archivos como `gripeverde-backup.jar`, además de todos los demás mods.
+- Cancelar antes de comenzar no prepara el motor. Cerrar durante la extracción
+  informa cancelación, no motor dañado. Los procesos trabajan en su temporal
+  y Deno no consulta actualizaciones de forma implícita.
+- Regresiones nativas de PowerShell en CI Windows con fixtures offline y casos
+  de rechazo. Sin nueva release ni cambio de versión.
+
 ## En desarrollo — Motor musical incluido y botón opcional de Sonidos
 
 - Windows x64: el JAR incluye yt-dlp, FFmpeg/ffprobe y Deno; no hay que instalar

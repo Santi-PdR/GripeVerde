@@ -28,6 +28,8 @@ gh run download 46223698961 --repo Santi-PdR/GripeVerde --name GripeVerde-jar --
 
 Cerrar Minecraft antes de instalar. La release anterior no contiene estos cambios.
 Descargar desde esta ejecución, no con el instalador de «última release».
+Para instalar/verificar en `test-1`, ver [el instalador de candidata](INSTALAR_CANDIDATA.md)
+(con descarga automática o ZIP manual sin GitHub CLI).
 
 
 ## Uso
