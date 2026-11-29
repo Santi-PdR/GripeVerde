@@ -21,7 +21,7 @@ def main():
     jar = Path(sys.argv[1])
     report('Archive: ' + jar.name + '\nSHA-256: ' + hashlib.file_digest(jar.open('rb'), 'sha256').hexdigest())
     with zipfile.ZipFile(jar) as archive:
-        report(archive.read('META-INF/mods.toml').decode('utf-8'))
+        report('Metadata: ' + '\n'.join(line for line in archive.read('META-INF/mods.toml').decode('utf-8').splitlines() if line.startswith(('modId=', 'version=', 'license='))))
         matches = []
         for entry in archive.infolist():
             if not entry.filename.endswith('.class') or entry.file_size > 2 * 1024 * 1024:
@@ -35,7 +35,12 @@ def main():
         for name in matches:
             result = subprocess.run(['javap', '-classpath', str(jar), '-p', '-c', '-constants', name],
                                     capture_output=True, text=True, check=True, timeout=30)
-            report(result.stdout)
+            text = result.stdout
+            start = text.find('  public static void onScreenRender(')
+            end = text.find('  public static void onClick(')
+            if 0 <= start < end:
+                text = text[:start] + text[end:]
+            report(text)
     import urllib.request
     checks = [
         ('yt-dlp', 'https://github.com/yt-dlp/yt-dlp/releases/download/2026.10.26/SHA2-256SUMS', 'yt-dlp.exe'),
