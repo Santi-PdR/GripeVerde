@@ -154,8 +154,10 @@ try {
 
     $cleanupFailures = @()
     try {
+        # Name comparison avoids deleting the installed JAR when FullName
+        # expands an 8.3 directory alias differently from the supplied path.
         $oldJars = @(Get-ChildItem -LiteralPath $mods -File -Filter 'gripeverde-*.jar' -ErrorAction Stop |
-            Where-Object { $_.FullName -ne $dest })
+            Where-Object { $_.Name -match '^gripeverde-[0-9]+\.[0-9]+\.[0-9]+\.jar$' -and $_.Name -ne $asset.name })
         foreach ($jar in $oldJars) {
             try { Remove-Item -LiteralPath $jar.FullName -Force -ErrorAction Stop }
             catch { $cleanupFailures += $jar.Name }

@@ -4,7 +4,9 @@
   tamaño y SHA-256; admite ZIP manual sin red ni GitHub CLI. No sustituye una
   descarga fallida por una release antigua. Guía: `docs/INSTALAR_CANDIDATA.md`.
 - La limpieza solo retira nombres versionados de GripeVerde; conserva también
-  archivos como `gripeverde-backup.jar`, además de todos los demás mods.
+  archivos como `gripeverde-backup.jar`, además de todos los demás mods. Tanto
+  candidatas como releases comparan nombres dentro de la carpeta para no borrar
+  el JAR instalado al recibir una ruta abreviada Windows (alias 8.3).
 - Cancelar antes de comenzar no prepara el motor. Cerrar durante la extracción
   informa cancelación, no motor dañado. Los procesos trabajan en su temporal
   y Deno no consulta actualizaciones de forma implícita.

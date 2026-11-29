@@ -142,8 +142,10 @@ try {
     }
 
     # Retirar solo otras versiones de GripeVerde DESPUES de verificar la nueva.
+    # Compare names within this single directory: FullName can expand a Windows
+    # 8.3 alias (RUNNER~1) differently from $Mods and match the installed file.
     $previous = @(Get-ChildItem -LiteralPath $Mods -File -Filter 'gripeverde-*.jar' |
-        Where-Object { $_.Name -match $pattern -and $_.FullName -ne $destination })
+        Where-Object { $_.Name -match $pattern -and $_.Name -ne $jar.Name })
     foreach ($old in $previous) {
         Remove-Item -LiteralPath $old.FullName -Force
         Write-Host "Retirado:   $($old.Name)"

@@ -55,6 +55,9 @@ class InstallerSafetyTests(unittest.TestCase):
         self.assertLess(installed_hash_check, list_old)
         self.assertLess(list_old, remove_old)
         self.assertNotIn("Copy-Item", SCRIPT)
+        self.assertIn("$_.Name -ne $asset.name", SCRIPT)
+        self.assertIn("$_.Name -match '^gripeverde-[0-9]+\\.[0-9]+\\.[0-9]+\\.jar$'", SCRIPT)
+        self.assertNotIn("$_.FullName -ne $dest", SCRIPT)
 
     def test_cleanup_of_legacy_backups_only_happens_after_successful_install(self):
         install = self.pos("Move-Item -LiteralPath $temp -Destination $dest")

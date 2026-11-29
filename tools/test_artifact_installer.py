@@ -16,7 +16,8 @@ class ArtifactInstallerSafety(unittest.TestCase):
                   'Remove-Item -LiteralPath $old.FullName -Force']
         positions = [SCRIPT.index(token) for token in tokens]
         self.assertEqual(positions, sorted(positions))
-        self.assertIn('Where-Object { $_.Name -match $pattern -and $_.FullName -ne $destination }', SCRIPT)
+        self.assertIn('Where-Object { $_.Name -match $pattern -and $_.Name -ne $jar.Name }', SCRIPT)
+        self.assertNotIn('$_.FullName -ne $destination', SCRIPT)
         self.assertNotIn('Copy-Item -LiteralPath $jar.FullName -Destination $destination', SCRIPT)
 
     def test_identity_checks_precede_staging(self):
