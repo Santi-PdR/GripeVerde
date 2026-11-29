@@ -23,6 +23,7 @@ public final class DiaryMusicLibraryScreen extends Screen {
     private DiaryButton add;
     private DiaryButton mode;
     private DiaryButton pause;
+    private final List<DiaryButton> trackButtons = new ArrayList<>();
     private final List<DiaryButton> mutations = new ArrayList<>();
     private List<LocalMusicLibrary.Track> displayed = List.of();
     private int page;
@@ -43,6 +44,7 @@ public final class DiaryMusicLibraryScreen extends Screen {
         String savedLink = link == null ? "" : link.getValue();
         boolean focused = link == null || link.isFocused();
         mutations.clear();
+        trackButtons.clear();
         w = Math.min(480, Math.max(180, width - 24));
         h = Math.min(360, Math.max(160, height - 16));
         x = (width - w) / 2;
@@ -62,6 +64,7 @@ public final class DiaryMusicLibraryScreen extends Screen {
             String title = DiaryChrome.fitText(font, track.title(), w - 72);
             DiaryButton play = button(x + 10, y + 62 + row * 22, w - 52, title, () -> LocalMenuMusic.play(track.id()));
             mutations.add(play);
+            trackButtons.add(play);
             DiaryButton remove = button(x + w - 36, y + 62 + row * 22, 26, "X", () -> confirmRemove(track));
             mutations.add(remove);
         }
@@ -133,9 +136,14 @@ public final class DiaryMusicLibraryScreen extends Screen {
         link.setEditable(!snapshot.busy());
         mode.setMessage(label(snapshot.enabled() ? "Local: sí" : "Local: no", snapshot.enabled() ? "Local: on" : "Local: off"));
         mode.active = !snapshot.busy();
-        pause.setMessage(label(LocalMenuMusic.isPaused() ? "Seguir" : "Pausa", LocalMenuMusic.isPaused() ? "Resume" : "Pause"));
+        pause.setMessage(label(LocalMenuMusic.isPaused() ? "Repetir" : "Parar", LocalMenuMusic.isPaused() ? "Play" : "Stop"));
         pause.active = snapshot.enabled() && !snapshot.tracks().isEmpty();
         for (DiaryButton mutation : mutations) mutation.active = !snapshot.busy();
+        for (int i = 0; i < trackButtons.size(); i++) {
+            var track = displayed.get(page * perPage + i);
+            String prefix = track.id().equals(LocalMenuMusic.currentId()) && LocalMenuMusic.isPlaying() ? "> " : "";
+            trackButtons.get(i).setMessage(Component.literal(DiaryChrome.fitText(font, prefix + track.title(), w - 72)));
+        }
     }
 
     @Override

@@ -60,7 +60,7 @@ public class LocalLibraryHarness {
  static void links(){
   for(String link:List.of("https://www.youtube.com/watch?v=test", "https://youtu.be/test", "https://music.youtube.com/watch?v=test", "https://soundcloud.com/artist/song", "https://on.soundcloud.com/abc", "https://artist.bandcamp.com/track/song"))LocalMusicLibrary.validateLink(link);
   for(String link:List.of("file:///etc/passwd","http://youtube.com/watch?v=x","https://user:password@youtube.com/watch?v=x","https://youtube.com:443/watch?v=x","https://youtube.com/#bad", "\n","https://[::1]/x"))invalid(link,"invalid_link");
-  for(String link:List.of("https://youtube.com.evil.test/", "https://127.0.0.1/x", "https://localhost/x", "https://evil.test/youtube.com", "https://youtube.com@evil.test/x"))invalid(link,link.contains("@")?"invalid_link":"unsupported");
+  for(String link:List.of("https://youtube.com.evil.test/", "https://127.0.0.1/x", "https://[::1]/x", "https://localhost/x", "https://evil.test/youtube.com", "https://youtube.com@evil.test/x"))invalid(link,link.contains("@")?"invalid_link":"unsupported");
   invalid("https://open.spotify.com/track/abc","spotify");invalid("https://spotify.link/abc","spotify");
   check(LocalMusicLibrary.cleanTitle("\n\u00a7a song\t").equals("a song"),"title control codes retained");
  }
@@ -189,7 +189,8 @@ class Executable(unittest.TestCase):
                         tool.chmod(0o755)
                     if case == 'corrupt':
                         (root / 'library.properties').write_text('count=not a number\n')
-                    subprocess.run(['java', '-cp', temp, 'LocalLibraryHarness', str(root), case], check=True, timeout=30)
+                    subprocess.run([shutil.which('java'), '-cp', temp, 'LocalLibraryHarness', str(root), case], check=True, timeout=30,
+                                   env={**os.environ, **({'PATH': '/nonexistent'} if case == 'missing' else {})})
             subprocess.run(['java', '-cp', temp, 'LocalPlaybackHarness', str(work / 'playback')], check=True, timeout=20)
 
 
