@@ -9,6 +9,17 @@ que una seccion posterior lo mencione expresamente.
 
 Estado comprobado en la rama `arena/48be547c-gripeverde`:
 
+- **Biblioteca y transporte revisados:** rueda sobre la lista y teclas de página
+  fuera del campo de enlace, límites sin reconstrucción innecesaria ni saltos de
+  foco. Clics rápidos de transporte acumulados, selección pendiente conservada
+  al parar, reintento explícito tras fallar todas las pistas y clics obsoletos
+  ignorados durante guardado. Avisos de reproducción visibles tras importar y
+  limpiados cuando se confirma una pista sana, sin tapar errores de almacenamiento.
+  CI 46233912406 (código 4b5c695) aprobada: 80 tamaños de GUI, transporte con tres
+  pistas, Forge/Java, 28 escenarios PowerShell y ejecutables Windows del JAR.
+  Helper de candidata fijado al artefacto 15298983589 y al SHA del recibo Windows;
+  `docs/MUSICA_LOCAL.md` y `docs/CANDIDATA_PUBLICA.md` actualizados. Sin release.
+
 - **Corrección de alcance: motor imbuido + botón opcional de Darkest Hours:**
   El jugador ya NO instala herramientas. El JAR contiene yt-dlp 2026.10.26,
   FFmpeg/ffprobe LGPL shared y Deno 2.9.8 para Windows 10/11 x64. Extracción
@@ -27,11 +38,11 @@ Estado comprobado en la rama `arena/48be547c-gripeverde`:
   nombres/clases arbitrariamente cambiados en futuras actualizaciones.
   Suites Java: importador/GUI/propiedad, 35 layouts del puente opcional, packaging
   y extracción offline/hash/ZIP/caché con fixtures; local 168 tests, 38 skips sin
-  JDK/PowerShell. Código 2a3da6e / CI 46232847035 success: Forge + Windows nativo con
+  JDK/PowerShell. Código 4b5c695 / CI 46233912406 success: Forge + Windows nativo con
   PATH recortado, EXE/DLL extraídos, Vorbis y eval JS aprobados; también
   instalador PowerShell 5.1/7 con 14 casos por host (fixtures sin red). Artefacto
-  GripeVerde-jar 15299185748 (ZIP 157282265 bytes), JAR 157400050 bytes, SHA256
-  2788a7ac260bc27caf2dd24366910a27e65f4c4d2283ce95a7c466c77c24163d.
+  GripeVerde-jar 15298983589 (ZIP 157283087 bytes), JAR 157400815 bytes, SHA256
+  932f2ba2e64e55fb7e1ef2adf31c4d07e3e86df84bbedae7dc4d48c33463cc39.
   Release v0.401.0 reconsultada intacta (asset 778229607, digest dd37...ee88).
   La primera smoke falló por un comando de test inexistente `deno license`,
   después de pasar versiones y conversión Vorbis; sustituido por eval JS real.

@@ -1,3 +1,17 @@
+## En desarrollo — Biblioteca: navegación y reproducción más fiables
+
+- Rueda sobre la lista, Page Up/Page Down y Home/End fuera del campo de enlace.
+  Botones de paginación desactivados en los extremos; las acciones sin cambio
+  de página no reconstruyen widgets ni pierden el foco/cursor.
+- Clics rápidos de anterior/siguiente acumulados sobre la selección pendiente;
+  anterior sin reproducción selecciona la última pista. Parar no pisa una
+  selección pendiente y Repetir permite recuperarse tras fallar todas las pistas.
+- Los clics a pistas inexistentes o durante el guardado no interrumpen el audio.
+  Los avisos antiguos de importación no tapan fallos de reproducción; los errores
+  de almacenamiento conservan prioridad y una pista sana limpia el aviso antiguo.
+- Más escenarios de regresión de transporte y 80 tamaños de biblioteca, incluidos
+  paneles compactos. Sin bump de versión ni publicación de release.
+
 ## En desarrollo — Instalación verificada y cancelación temprana
 
 - Instalador específico de candidata para `test-1`: verifica la build, artefacto,

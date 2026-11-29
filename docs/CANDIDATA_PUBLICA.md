@@ -8,7 +8,7 @@ no solo por su nombre.
 
 ## Candidata actual: motor musical incluido y botón opcional
 
-La build **2a3da6e** incluye dentro del JAR el motor musical para **Windows
+La build **4b5c695** incluye dentro del JAR el motor musical para **Windows
 10/11 x64** (yt-dlp, FFmpeg/ffprobe y Deno). El jugador no instala herramientas
 aparte. Sustituye la implementación anterior `bc00339`, que sí las exigía.
 
@@ -17,19 +17,19 @@ Eternal**, sin duplicar callback/dibujo, sin fijar versión y sin dependencia en
 Gradle ni mods.toml. Sin el mod no aparece botón ni hueco extra. Darkest Hours
 no se incrusta: el runtime musical y la compatibilidad son cosas independientes.
 
-Código **2a3da6ee0a39ecebbcebf337c7ddbdfb12a8aef8**:
-[CI 46232847035 aprobada](https://github.com/Santi-PdR/GripeVerde/actions/runs/46232847035),
+Código **4b5c695cf8ad86ab2974a215716696c4c97a802e**:
+[CI 46233912406 aprobada](https://github.com/Santi-PdR/GripeVerde/actions/runs/46233912406),
 incluyendo Java/Forge, puente opcional, instalador en PowerShell 5.1/7 y prueba
 Windows de los ejecutables extraídos del JAR (sin herramientas en PATH),
 conversión a Vorbis y eval JS.
 
-- Artefacto: **GripeVerde-jar / 15299185748**, ZIP **157282265 bytes**.
-- JAR comprobado en Windows: **157400050 bytes**.
+- Artefacto: **GripeVerde-jar / 15298983589**, ZIP **157283087 bytes**.
+- JAR comprobado en Windows: **157400815 bytes**.
 - SHA-256 del **JAR**, calculado por la prueba nativa:
-  `2788a7ac260bc27caf2dd24366910a27e65f4c4d2283ce95a7c466c77c24163d`.
+  `932f2ba2e64e55fb7e1ef2adf31c4d07e3e86df84bbedae7dc4d48c33463cc39`.
 
 ```powershell
-gh run download 46232847035 --repo Santi-PdR/GripeVerde --name GripeVerde-jar --dir .\candidata-musica
+gh run download 46233912406 --repo Santi-PdR/GripeVerde --name GripeVerde-jar --dir .\candidata-musica
 ```
 
 Cerrar Minecraft antes de instalar. La release anterior no contiene estos cambios.
@@ -43,6 +43,13 @@ comprobaciones implícitas de actualización de Deno. El instalador conserva
 backups no versionados y no confunde el JAR recién instalado con uno anterior
 cuando la carpeta usa un alias Windows 8.3. Los 28 escenarios PowerShell
 (14 por host, 5.1 y 7) verifican los archivos, no solo el código de salida.
+
+Incluye también navegación de biblioteca con rueda/Page Up/Page Down/Home/End,
+80 tamaños de pantalla en regresión y botones de página desactivados en extremos.
+El transporte acumula clics rápidos, conserva la selección pendiente al parar,
+permite reintentar tras fallar todas las pistas y no interrumpe audio por clics
+obsoletos durante un guardado. Se comprueba la prioridad de los avisos de error
+sin tapar errores de almacenamiento ni mantener avisos de reproducción antiguos.
 
 Las pruebas de proveedores, escucha, interacción y render Minecraft con el
 modpack siguen pendientes, igual que revisar avisos/fuentes antes de publicar.

@@ -12,19 +12,19 @@ La nueva build incluye el motor dentro del JAR para **Windows 10/11 x64**; no
 necesita instalar yt-dlp, FFmpeg, ffprobe ni Deno, ni modificar PATH.
 No se cambia la versión 0.401.0 ni se publica una release automáticamente.
 
-Código **2a3da6ee0a39ecebbcebf337c7ddbdfb12a8aef8**:
-[CI 46232847035 aprobada](https://github.com/Santi-PdR/GripeVerde/actions/runs/46232847035),
+Código **4b5c695cf8ad86ab2974a215716696c4c97a802e**:
+[CI 46233912406 aprobada](https://github.com/Santi-PdR/GripeVerde/actions/runs/46233912406),
 incluyendo Java/Forge, puente opcional, instalador en PowerShell 5.1/7 y prueba
 Windows de los ejecutables extraídos del JAR (sin herramientas en PATH),
 conversión a Vorbis y eval JS.
 
-- Artefacto: **GripeVerde-jar / 15299185748**, ZIP **157282265 bytes**.
-- JAR comprobado en Windows: **157400050 bytes**.
+- Artefacto: **GripeVerde-jar / 15298983589**, ZIP **157283087 bytes**.
+- JAR comprobado en Windows: **157400815 bytes**.
 - SHA-256 del **JAR**, calculado por la prueba nativa:
-  `2788a7ac260bc27caf2dd24366910a27e65f4c4d2283ce95a7c466c77c24163d`.
+  `932f2ba2e64e55fb7e1ef2adf31c4d07e3e86df84bbedae7dc4d48c33463cc39`.
 
 ```powershell
-gh run download 46232847035 --repo Santi-PdR/GripeVerde --name GripeVerde-jar --dir .\candidata-musica
+gh run download 46233912406 --repo Santi-PdR/GripeVerde --name GripeVerde-jar --dir .\candidata-musica
 ```
 
 Cerrar Minecraft antes de instalar. La release anterior no contiene estos cambios.
@@ -49,6 +49,25 @@ Para instalar/verificar en `test-1`, ver [el instalador de candidata](INSTALAR_C
    en orden de importación y vuelve al inicio al terminar la lista.
 7. **X** pide confirmación antes de eliminar una canción local. Si eliminas todas,
    vuelve la banda sonora original. **Local: no** también vuelve a la original.
+
+### Navegación y recuperación
+
+- La rueda sobre la lista cambia de página; fuera de la lista no intercepta el
+  desplazamiento. Los botones de página se desactivan al llegar a cada extremo.
+- Con el campo de enlace sin foco, **Page Up / Page Down** cambian de página y
+  **Home / End** van al principio/final. No captura esas teclas mientras editas
+  el enlace ni las combinaciones con modificadores.
+- Los clics rápidos en anterior/siguiente se acumulan sobre la selección pendiente,
+  sin esperar al próximo tick. Anterior antes de iniciar selecciona la última pista.
+- Parar antes de que arranque una pista conserva la selección pendiente. Repetir
+  permite reintentar también si todas las pistas habían fallado: no queda un
+  bloqueo permanente ni un bucle automático infinito de reintentos.
+- Un error de reproducción no queda tapado por un aviso anterior de «añadida» o
+  «eliminada». Los errores de almacenamiento/importación conservan prioridad.
+  Al confirmar actividad de una pista sana se limpia el aviso de reproducción;
+  desactivar el modo local no conserva ese error en la pantalla.
+- Un clic a una pista ya inexistente o durante una operación de guardado no
+  interrumpe la pista actual ni activa el modo local accidentalmente.
 
 Las canciones se escuchan solo en menús, nunca dentro de un mundo ni al pausar
 una partida. La opción general Música, el volumen musical de GripeVerde y el
