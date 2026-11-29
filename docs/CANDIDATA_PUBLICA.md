@@ -6,6 +6,26 @@ en el servidor. No se ha cambiado la versión 0.401.0 ni autorizado una release
 nueva: identificar esta candidata por commit, ejecución CI y SHA-256 del JAR,
 no solo por su nombre.
 
+## Estado actual: reloj de partida retirado
+
+Retirados dibujo, registro, configuración y controles de reloj/esquina. No es
+solo un interruptor apagado: ya no existe ese HUD. Los coleccionables del reloj
+de la portada son independientes y se conservan. Avisos/mapa siguen disponibles
+con registro independiente; avisos sin reservar espacio al reloj eliminado.
+
+La casa incorpora diez mejoras (lista completa al inicio de CHANGELOG): hoja
+compacta, tres volúmenes también en ventanas bajas, Portada propia, etiquetas
+Sin destellos/Menos movimiento, restauración solo de audio sin tocar preferencias
+sensibles ni canciones, tooltips completos, ayuda por foco con prioridad del
+puntero, persistencia de previews en transiciones y porcentajes no finitos seguros.
+
+CI 46315703190 aprobó Forge/Java, 66 tamaños de la hoja, reset/persistencia,
+ausencia del reloj, registros de capas aislados, instalador PowerShell y
+runtime Windows incluido. Sigue pendiente la revisión visual/escucha con el
+modpack; esta candidata no se ha publicado como release ni desplegado en un
+servidor dedicado. El shell pegado anteriormente fija otra build: para probar
+esta hay que usar el helper actualizado de este checkout o su ZIP verificado.
+
 ## Navegación y edición incluidas
 
 La ficha de despachos conserva ranura/foco/cursor/selección al redimensionar,
@@ -23,18 +43,18 @@ Son regresiones con dobles de entrada/GUI, no una sesión nativa de Minecraft.
 
 Además de conservar las mejoras musicales y la recuperación no destructiva,
 esta build corrige los controles compartidos y sus textos/narración, geometría
-mínima de barras y marcadores, temporizadores monotónicos del HUD/avisos y
+mínima de barras y marcadores, temporizadores monotónicos de avisos y
 limpieza de presentación al desconectar. Valida ganancias/pitch de sonidos UI
 sin consumir cooldowns en silencio, y contiene fallos de envío de despachos.
 
 CI ejecutó regresiones de las clases reales con dobles: 28 tamaños de toggle,
-245 combinaciones de barra, reloj con origen negativo, cambio de idioma,
+245 combinaciones de barra, cambios de idioma y estado externo,
 expiración de avisos, desconexión sin perder descubrimientos, silencio/volumen
 inválido y límites UTF-16. No son capturas GPU ni pruebas de red/servidor real.
 
 ## Candidata actual: motor musical incluido y botón opcional
 
-La build **b42efb4** incluye dentro del JAR el motor musical para **Windows
+La build **87f1d97** incluye dentro del JAR el motor musical para **Windows
 10/11 x64** (yt-dlp, FFmpeg/ffprobe y Deno). El jugador no instala herramientas
 aparte. Sustituye la implementación anterior `bc00339`, que sí las exigía.
 
@@ -43,19 +63,19 @@ Eternal**, sin duplicar callback/dibujo, sin fijar versión y sin dependencia en
 Gradle ni mods.toml. Sin el mod no aparece botón ni hueco extra. Darkest Hours
 no se incrusta: el runtime musical y la compatibilidad son cosas independientes.
 
-Código **b42efb426dfff6da7ac8668f069f1c19ba4981db**:
-[CI 46310733860 aprobada](https://github.com/Santi-PdR/GripeVerde/actions/runs/46310733860),
+Código **87f1d97a7003a7969754e22b46ee8fea58b69d09**:
+[CI 46315703190 aprobada](https://github.com/Santi-PdR/GripeVerde/actions/runs/46315703190),
 incluyendo Java/Forge, puente opcional, instalador en PowerShell 5.1/7 y prueba
 Windows de los ejecutables extraídos del JAR (sin herramientas en PATH),
 conversión a Vorbis y eval JS.
 
-- Artefacto: **GripeVerde-jar / 15329663471**, ZIP **157315189 bytes**.
-- JAR comprobado en Windows: **157434546 bytes**.
+- Artefacto: **GripeVerde-jar / 15331953056**, ZIP **157309554 bytes**.
+- JAR comprobado en Windows: **157429092 bytes**.
 - SHA-256 del **JAR**, calculado por la prueba nativa:
-  `73da813e70577a36999a585f7734f2b1b0701415fcd870739dac9b7d27e29db1`.
+  `822d700e500184e51c3a9304b67a35b681ace706885c5a2771e5f8c997092672`.
 
 ```powershell
-gh run download 46310733860 --repo Santi-PdR/GripeVerde --name GripeVerde-jar --dir .\candidata-musica
+gh run download 46315703190 --repo Santi-PdR/GripeVerde --name GripeVerde-jar --dir .\candidata-musica
 ```
 
 Cerrar Minecraft antes de instalar. La release anterior no contiene estos cambios.

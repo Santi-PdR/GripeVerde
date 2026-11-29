@@ -21,7 +21,8 @@ los avisos ya no reservan espacio para un reloj inexistente.
 Registro independiente de capas de avisos/mapa: un fallo de registro no impide
 intentar registrar la otra capa. Regresiones ampliadas de 66 tamaños, tooltips,
 foco, tres sliders, reset limitado, persistencia interrumpida y ausencia del
-reloj. Local sin JDK: validación parcial; CI Java/Forge/Windows pendiente.
+reloj. CI 46315703190 (87f1d97) aprobó Java/Forge, instalador PowerShell y
+motor integrado Windows. Helper fijado a artefacto 15331953056 y hash nativo.
 No se cambia versión ni se sobrescribe release existente. Distribución a
 jugadores: mod de cliente, no instalación en el servidor dedicado. Falta revisión
 visual y escucha con el modpack antes de dar por cerrada la publicación.

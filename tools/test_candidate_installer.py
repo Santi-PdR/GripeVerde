@@ -19,10 +19,10 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = (ROOT / 'tools/install-music-candidate.ps1').read_text(encoding='utf-8')
-HASH = '73da813e70577a36999a585f7734f2b1b0701415fcd870739dac9b7d27e29db1'
-COMMIT = 'b42efb426dfff6da7ac8668f069f1c19ba4981db'
-RUN = '46310733860'
-ARTIFACT = '15329663471'
+HASH = '822d700e500184e51c3a9304b67a35b681ace706885c5a2771e5f8c997092672'
+COMMIT = '87f1d97a7003a7969754e22b46ee8fea58b69d09'
+RUN = '46315703190'
+ARTIFACT = '15331953056'
 # The function shadows gh in the child PowerShell process only. It never calls a
 # real gh executable and sets LASTEXITCODE exactly like a native invocation.
 HARNESS = r'''
@@ -66,7 +66,7 @@ try {
 class CandidateContract(unittest.TestCase):
     def test_pins_match_documented_verified_candidate(self):
         doc = (ROOT / 'docs/CANDIDATA_PUBLICA.md').read_text(encoding='utf-8')
-        for value in (HASH, COMMIT, RUN, ARTIFACT, '157434546'):
+        for value in (HASH, COMMIT, RUN, ARTIFACT, '157429092'):
             self.assertIn(value, SCRIPT)
             self.assertIn(value, doc)
         self.assertNotIn('releases/latest', SCRIPT)
@@ -119,7 +119,7 @@ class PowerShellTransactions(unittest.TestCase):
                     digest = hashlib.sha256(payload).hexdigest()
                     # Only the fixture's size/hash are substituted, never the
                     # production pin, run/commit checks or installer behavior.
-                    source = SCRIPT.replace('157434546L', str(len(payload)) + 'L').replace(HASH, digest)
+                    source = SCRIPT.replace('157429092L', str(len(payload)) + 'L').replace(HASH, digest)
                     if case in ('hash', 'offlinehash'):
                         source = source.replace(digest, '0' * 64)
                     if case == 'size':

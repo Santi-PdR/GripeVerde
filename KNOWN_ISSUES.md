@@ -15,7 +15,9 @@ Estado comprobado en la rama `arena/48be547c-gripeverde`:
   accesibles claras, reset solo de audio sin tocar accesibilidad/integración,
   tooltips completos, ayuda por foco, previews persistidos en transiciones y
   porcentajes no finitos saneados. Avisos sin hueco de reloj y registro de capas
-  independientes. Pruebas ampliadas; validación local parcial, CI pendiente.
+  independientes. CI 46315703190 (87f1d97) aprobó Java/Forge, 66 tamaños,
+  PowerShell y motor Windows. Helper: artefacto 15331953056, JAR 157429092 bytes,
+  SHA-256 822d700e500184e51c3a9304b67a35b681ace706885c5a2771e5f8c997092672.
   Candidata para jugadores (cliente), no desplegada en servidor. Sin bump ni
   sobrescritura de release; publicación y revisión nativa aún pendientes.
 
