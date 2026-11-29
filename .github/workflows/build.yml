@@ -206,6 +206,21 @@ jobs:
   # exige el checkbox y el tag vacio usa la version actual. Los PR nunca publican
   # y un release existente no se sobrescribe. --target GITHUB_SHA hace coincidir
   # el codigo fuente del tag con el JAR publicado.
+  candidate-installer-windows:
+    # Independent: installer failures should not wait for a full Forge build.
+    runs-on: windows-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Test candidate installer transactions in PowerShell
+        shell: pwsh
+        run: python tools/test_candidate_installer.py --require-powershell
+
   embedded-runtime-windows:
     needs: build
     runs-on: windows-latest
@@ -227,9 +242,6 @@ jobs:
         with:
           name: GripeVerde-jar
           path: candidate
-      - name: Test candidate installer transactions in PowerShell
-        shell: pwsh
-        run: python tools/test_candidate_installer.py --require-powershell
       - name: Test embedded executables and offline Vorbis conversion
         shell: pwsh
         run: |
@@ -241,7 +253,7 @@ jobs:
   publish:
     # Los PR compilan, pero nunca deben publicar releases ni tags.
     if: github.event_name != 'pull_request'
-    needs: [build, embedded-runtime-windows]
+    needs: [build, embedded-runtime-windows, candidate-installer-windows]
     runs-on: ubuntu-latest
     permissions:
       contents: write

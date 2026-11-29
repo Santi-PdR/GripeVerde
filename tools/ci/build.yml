@@ -141,6 +141,21 @@ jobs:
           path: build/libs/gripeverde-*.jar
           if-no-files-found: error
 
+  candidate-installer-windows:
+    # Independent: installer failures should not wait for a full Forge build.
+    runs-on: windows-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Test candidate installer transactions in PowerShell
+        shell: pwsh
+        run: python tools/test_candidate_installer.py --require-powershell
+
   embedded-runtime-windows:
     needs: build
     runs-on: windows-latest
@@ -162,9 +177,6 @@ jobs:
         with:
           name: gripeverde-jar
           path: candidate
-      - name: Test candidate installer transactions in PowerShell
-        shell: pwsh
-        run: python tools/test_candidate_installer.py --require-powershell
       - name: Test embedded executables and offline Vorbis conversion
         shell: pwsh
         run: |

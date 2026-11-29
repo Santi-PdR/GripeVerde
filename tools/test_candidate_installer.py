@@ -143,9 +143,14 @@ class PowerShellTransactions(unittest.TestCase):
                         artifact['workflow_run']['id'] = 1
                     (work / 'run.json').write_text(json.dumps(build))
                     (work / 'artifact.json').write_text(json.dumps(artifact))
+                    # GitHub's pwsh job exports its PSModulePath to Python. A
+                    # .NET Framework PowerShell 5.1 child must discover its own
+                    # modules, not import PowerShell 7's Archive/Utility modules.
+                    env = {key: value for key, value in os.environ.items() if key.lower() != 'psmodulepath'}
+                    env.update(GV_WORK=tmp, GV_CASE=case, TEMP=tmp, TMP=tmp)
                     result = subprocess.run([host, '-NoProfile', '-ExecutionPolicy', 'Bypass',
                                              '-File', str(work / 'harness.ps1')],
-                                            env={**os.environ, 'GV_WORK': tmp, 'GV_CASE': case, 'TEMP': tmp, 'TMP': tmp},
+                                            env=env,
                                             text=True, capture_output=True, timeout=45)
                     success = case in ('online', 'offline')
                     if (result.returncode == 0) != success:
@@ -153,6 +158,16 @@ class PowerShellTransactions(unittest.TestCase):
                         escaped = detail.replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A')
                         print('::error title=Candidate installer transaction::' + escaped, flush=True)
                     self.assertEqual(result.returncode == 0, success, result.stdout + result.stderr)
+                    if not success:
+                        reason = {'offlinehash': 'SHA-256', 'hash': 'SHA-256', 'size': 'tamano',
+                                  'failedbuild': 'build no coincide', 'commit': 'build no coincide',
+                                  'expired': 'artefacto no coincide', 'artifact': 'artefacto no coincide',
+                                  'wrongrun': 'artefacto no coincide', 'auth': 'sesion',
+                                  'apierror': 'consultar la build', 'download': 'Fallo la descarga',
+                                  'duplicate': 'unico JAR'}[case]
+                        # Error formatters may wrap a sentence across lines.
+                        message = ' '.join((result.stdout + result.stderr).split()).lower()
+                        self.assertIn(reason.lower(), message, result.stdout + result.stderr)
                     self.assertEqual(old.read_bytes(), payload if success else b'old same-name jar')
                     self.assertEqual(previous.exists(), not success)
                     for name in preserved:
