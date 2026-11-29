@@ -1,0 +1,171 @@
+package com.eternalcraft.gripeverde.client.audio;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.nio.file.Files;
+import java.nio.file.LinkOption;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HexFormat;
+import java.util.List;
+import java.util.Properties;
+import java.util.UUID;
+import java.util.zip.ZipInputStream;
+
+/** Offline extraction of the executables shipped INSIDE the JAR, on the import worker only. */
+public final class BundledMusicTools {
+    private static final String RESOURCE = "/gripeverde/music-runtime/";
+    private static final long MAX_FILE = 256L * 1024 * 1024;
+    public record Tools(Path extractor, Path ffmpegDirectory, Path deno) {}
+    private record NativeFile(int archive, String name, String entry, long size, String sha256) {}
+
+    private BundledMusicTools() {}
+
+    public static Tools prepare(Path musicRoot) throws IOException {
+        String os = System.getProperty("os.name", "").toLowerCase(java.util.Locale.ROOT);
+        String arch = System.getProperty("os.arch", "").toLowerCase(java.util.Locale.ROOT);
+        if (!os.startsWith("windows") || !(arch.equals("amd64") || arch.equals("x86_64"))) {
+            throw new IOException("unsupported_platform");
+        }
+        Properties manifest = new Properties();
+        try (InputStream input = resource("bundle.properties")) { manifest.load(input); }
+        String id = manifest.getProperty("id", "");
+        if (!id.matches("[0-9a-f]{20}") || !"windows-x86_64".equals(manifest.getProperty("platform"))) {
+            throw new IOException("runtime_error");
+        }
+        List<NativeFile> files = new ArrayList<>();
+        int count = integer(manifest, "file.count", 100);
+        for (int i = 0; i < count; i++) {
+            String prefix = "file." + i + ".";
+            String name = manifest.getProperty(prefix + "name", "");
+            if (!name.matches("[A-Za-z0-9_.-]+") || name.equals(".") || name.equals("..")) throw new IOException("runtime_error");
+            files.add(new NativeFile(integer(manifest, prefix + "archive", 10), name,
+                manifest.getProperty(prefix + "entry", ""), number(manifest, prefix + "size"),
+                manifest.getProperty(prefix + "sha256", "")));
+        }
+        Path parent = musicRoot.resolve("runtime");
+        Path destination = parent.resolve(id);
+        Files.createDirectories(parent);
+        if (!valid(destination, files)) install(manifest, files, parent, destination);
+        return new Tools(destination.resolve("yt-dlp.exe"), destination, destination.resolve("deno.exe"));
+    }
+
+    private static void install(Properties manifest, List<NativeFile> files, Path parent, Path destination) throws IOException {
+        Path stage = Files.createTempDirectory(parent, "extract-");
+        try {
+            int archives = integer(manifest, "archive.count", 10);
+            for (int i = 0; i < archives; i++) {
+                String prefix = "archive." + i + ".";
+                String name = manifest.getProperty(prefix + "name", "");
+                if (!name.matches("[A-Za-z0-9_.-]+")) throw new IOException("runtime_error");
+                Path archive = stage.resolve("payload-" + i);
+                try (InputStream input = resource(name)) {
+                    copyVerified(input, archive, number(manifest, prefix + "size"), manifest.getProperty(prefix + "sha256", ""));
+                }
+                if ("raw".equals(manifest.getProperty(prefix + "kind"))) {
+                    final int source = i;
+                    var matching = files.stream().filter(file -> file.archive() == source).toList();
+                    if (matching.size() != 1) throw new IOException("runtime_error");
+                    NativeFile file = matching.get(0);
+                    try (InputStream input = Files.newInputStream(archive)) { copyVerified(input, stage.resolve(file.name()), file.size(), file.sha256()); }
+                } else {
+                    try (ZipInputStream zip = new ZipInputStream(Files.newInputStream(archive))) {
+                        java.util.zip.ZipEntry entry;
+                        while ((entry = zip.getNextEntry()) != null) {
+                            for (NativeFile file : files) {
+                                if (file.archive() == i && file.entry().equals(entry.getName())) {
+                                    // Destination comes from a validated flat name, never the ZIP path.
+                                    copyVerified(zip, stage.resolve(file.name()), file.size(), file.sha256());
+                                }
+                            }
+                            zip.closeEntry();
+                        }
+                    }
+                }
+                Files.delete(archive);
+            }
+            if (!valid(stage, files)) throw new IOException("runtime_error");
+            try (InputStream input = resource("THIRD_PARTY_MUSIC.md")) {
+                Files.copy(input, stage.resolve("THIRD_PARTY_MUSIC.md"));
+            }
+            if (Files.exists(destination, LinkOption.NOFOLLOW_LINKS)) {
+                // Never execute a cache entry whose hash changed. Preserve it
+                // for diagnostics instead of overwriting a possibly running EXE.
+                Files.move(destination, parent.resolve("invalid-" + UUID.randomUUID()));
+            }
+            try { Files.move(stage, destination, StandardCopyOption.ATOMIC_MOVE); }
+            catch (java.nio.file.AtomicMoveNotSupportedException e) { Files.move(stage, destination); }
+        } finally { cleanup(stage); }
+    }
+
+    private static InputStream resource(String name) throws IOException {
+        InputStream input = BundledMusicTools.class.getResourceAsStream(RESOURCE + name);
+        if (input == null) throw new IOException("runtime_missing");
+        return input;
+    }
+
+    private static int integer(Properties properties, String key, int maximum) throws IOException {
+        try {
+            int value = Integer.parseInt(properties.getProperty(key, ""));
+            if (value < 0 || value > maximum) throw new NumberFormatException();
+            return value;
+        } catch (NumberFormatException e) { throw new IOException("runtime_error", e); }
+    }
+
+    private static long number(Properties properties, String key) throws IOException {
+        try {
+            long value = Long.parseLong(properties.getProperty(key, ""));
+            if (value < 1 || value > MAX_FILE) throw new NumberFormatException();
+            return value;
+        } catch (NumberFormatException e) { throw new IOException("runtime_error", e); }
+    }
+
+    private static MessageDigest digest() {
+        try { return MessageDigest.getInstance("SHA-256"); }
+        catch (NoSuchAlgorithmException impossible) { throw new AssertionError(impossible); }
+    }
+
+    private static boolean valid(Path directory, List<NativeFile> files) throws IOException {
+        if (files.size() < 4 || !Files.isDirectory(directory, LinkOption.NOFOLLOW_LINKS)) return false;
+        for (NativeFile file : files) {
+            Path target = directory.resolve(file.name());
+            if (!Files.isRegularFile(target, LinkOption.NOFOLLOW_LINKS) || Files.size(target) != file.size()) return false;
+            MessageDigest hash = digest();
+            try (InputStream input = Files.newInputStream(target)) {
+                byte[] bytes = new byte[65536];
+                int read;
+                while ((read = input.read(bytes)) != -1) hash.update(bytes, 0, read);
+            }
+            if (!HexFormat.of().formatHex(hash.digest()).equals(file.sha256())) return false;
+        }
+        return true;
+    }
+
+    private static void copyVerified(InputStream input, Path target, long expectedSize, String expectedHash) throws IOException {
+        if (expectedSize < 1 || expectedSize > MAX_FILE) throw new IOException("runtime_error");
+        MessageDigest hash = digest();
+        long total = 0;
+        try (OutputStream output = Files.newOutputStream(target)) {
+            byte[] bytes = new byte[65536];
+            int read;
+            while ((read = input.read(bytes)) != -1) {
+                total += read;
+                if (Thread.currentThread().isInterrupted() || total > expectedSize) throw new IOException("runtime_error");
+                hash.update(bytes, 0, read);
+                output.write(bytes, 0, read);
+            }
+        }
+        if (total != expectedSize || !HexFormat.of().formatHex(hash.digest()).equals(expectedHash)) throw new IOException("runtime_error");
+    }
+
+    private static void cleanup(Path directory) {
+        try (var files = Files.walk(directory)) {
+            for (Path file : files.sorted(Comparator.reverseOrder()).toList()) Files.deleteIfExists(file);
+        } catch (IOException ignored) {}
+    }
+}

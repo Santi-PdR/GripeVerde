@@ -31,6 +31,22 @@ minecraft {
 
 sourceSets.main.resources { srcDir 'src/generated/resources' }
 
+// Executable payloads are fetched only by the developer/CI, hash-locked and
+// shipped inside the JAR. Players never install Python/FFmpeg/Deno separately.
+sourceSets.main.resources { srcDir layout.buildDirectory.dir('generated/musicRuntime') }
+tasks.register('prepareEmbeddedMusicRuntime', Exec) {
+    inputs.file('tools/music-runtime.lock.json')
+    inputs.file('tools/package_music_runtime.py')
+    inputs.file('docs/THIRD_PARTY_MUSIC.md')
+    inputs.dir('docs/licenses/music')
+    outputs.dir(layout.buildDirectory.dir('generated/musicRuntime'))
+    commandLine 'python3', 'tools/package_music_runtime.py'
+}
+tasks.named('processResources').configure {
+    dependsOn tasks.named('prepareEmbeddedMusicRuntime')
+}
+
+
 repositories {
     // Algunos artefactos auxiliares viven en Maven Central y no siempre estan
     // reflejados en Forge Maven; Central debe ser la fuente canonica de respaldo.

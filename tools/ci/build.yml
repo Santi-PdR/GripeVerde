@@ -47,6 +47,10 @@ jobs:
         run: python3 tools/test_local_music.py --require-java
       - name: Test music library screen geometry, pagination and download consent
         run: python3 tools/test_music_library_screen.py --require-java
+      - name: Test optional Darkest Hours sound button without a dependency
+        run: python3 tools/test_optional_sound_button.py --require-java
+      - name: Test embedded runtime packaging, hashes and offline cache extraction
+        run: python3 tools/test_bundled_music_tools.py --require-java
       - name: Test confirmation decision safety and lifecycle
         run: python3 tools/test_confirm_screen.py --require-java
       - name: Test destructive debug shortcut focus, screen and held-key guards
@@ -136,3 +140,32 @@ jobs:
           name: gripeverde-jar
           path: build/libs/gripeverde-*.jar
           if-no-files-found: error
+
+  embedded-runtime-windows:
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Set up Java 17
+        uses: actions/setup-java@77dd5b2ce225ea11469928ac317850245a74ae78
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Download built mod (embedded payload is tested, not PATH tools)
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: gripeverde-jar
+          path: candidate
+      - name: Test embedded executables and offline Vorbis conversion
+        shell: pwsh
+        run: |
+          $jar = @(Get-ChildItem candidate -Filter 'gripeverde-*.jar')
+          if ($jar.Count -ne 1) { throw 'Expected one mod JAR' }
+          python tools/test_embedded_runtime_windows.py $jar[0].FullName
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

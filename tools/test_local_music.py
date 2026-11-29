@@ -116,6 +116,7 @@ public class LocalLibraryHarness {
 }'''
 
 OWNER_STUBS = {
+ P+'BundledMusicTools.java': '''package com.eternalcraft.gripeverde.client.audio;public class BundledMusicTools{public record Tools(java.nio.file.Path extractor,java.nio.file.Path ffmpegDirectory,java.nio.file.Path deno){}public static Tools prepare(java.nio.file.Path root)throws java.io.IOException{return new Tools(root.resolve("tools/yt-dlp"),root.resolve("tools"),root.resolve("tools/deno"));}}''',
  'net/minecraft/sounds/SoundSource.java': 'package net.minecraft.sounds;public enum SoundSource{MASTER}',
  'net/minecraftforge/fml/loading/FMLPaths.java': '''package net.minecraftforge.fml.loading;public class FMLPaths {public static final Entry GAMEDIR=new Entry();public static class Entry {public java.nio.file.Path get(){return java.nio.file.Path.of(".");}}}''',
  'net/minecraft/client/Minecraft.java': '''package net.minecraft.client;import com.eternalcraft.gripeverde.client.audio.LocalMusicInstance;

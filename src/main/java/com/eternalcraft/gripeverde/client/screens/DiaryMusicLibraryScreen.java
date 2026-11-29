@@ -125,8 +125,8 @@ public final class DiaryMusicLibraryScreen extends Screen {
     private void showHelp() {
         minecraft.setScreen(new DiaryConfirmScreen(ignored -> minecraft.setScreen(this),
             label("Música por enlaces", "Music from links"),
-            label("Instala yt-dlp y FFmpeg/ffprobe en PATH o config/gripeverde/music/tools. Admite YouTube, SoundCloud y Bandcamp según el extractor; no Spotify/DRM. Se guarda local, no requiere cuenta. Ver docs/MUSICA_LOCAL.md.",
-                "Install yt-dlp and FFmpeg/ffprobe on PATH or in config/gripeverde/music/tools. YouTube, SoundCloud and Bandcamp depend on the extractor; no Spotify/DRM. Local storage, no account required. See docs/MUSICA_LOCAL.md."),
+            label("Motor incluido para Windows 10/11 x64: no instales herramientas. Se prepara localmente al importar. Admite YouTube, SoundCloud y Bandcamp según disponibilidad; no Spotify/DRM. Ver docs/MUSICA_LOCAL.md.",
+                "Engine included for Windows 10/11 x64: no tools to install. Prepared locally on import. YouTube, SoundCloud and Bandcamp depend on availability; no Spotify/DRM. See docs/MUSICA_LOCAL.md."),
             label("Entendido", "OK"), label("Volver", "Back"), this));
     }
 
@@ -172,14 +172,17 @@ public final class DiaryMusicLibraryScreen extends Screen {
         return switch (code) {
             case "loading" -> text("Leyendo biblioteca…", "Loading library…");
             case "saving" -> text("Guardando…", "Saving…");
-            case "importing" -> text("Descargando y convirtiendo…", "Downloading and converting…");
+            case "importing" -> text("Preparando motor / descargando…", "Preparing engine / downloading…");
             case "imported" -> text("Añadida. Activa Local o elige una pista.", "Added. Enable Local or choose a track.");
             case "cleanup_error" -> text("Quitada de la lista; cierra el juego para liberar el archivo.", "Removed from list; close the game to release the file.");
             case "removed" -> text("Audio eliminado.", "Audio removed.");
             case "invalid_link" -> text("Pega un enlace HTTPS válido, sin credenciales.", "Paste a valid HTTPS link without credentials.");
             case "spotify" -> text("Spotify no ofrece descarga directa. Usa otra fuente autorizada.", "Spotify does not offer direct downloads. Use another authorized source.");
             case "unsupported" -> text("Fuentes: YouTube, SoundCloud y Bandcamp.", "Sources: YouTube, SoundCloud and Bandcamp.");
-            case "missing_tools" -> text("Falta yt-dlp. Instala también FFmpeg y ffprobe; ver Ayuda.", "yt-dlp missing. Also install FFmpeg and ffprobe; see Help.");
+            case "missing_tools" -> text("No se pudo iniciar el motor incluido; revisa permisos/antivirus.", "Could not start the embedded engine; check permissions/antivirus.");
+            case "unsupported_platform" -> text("Motor incluido solo para Windows x64 en esta build.", "This build includes the engine for Windows x64 only.");
+            case "runtime_missing" -> text("Build incompleta: falta el motor incluido. Reinstala la candidata.", "Incomplete build: embedded engine missing. Reinstall the candidate.");
+            case "runtime_error" -> text("No se pudo preparar/verificar el motor; revisa espacio y permisos.", "Could not prepare/verify the engine; check disk space and permissions.");
             case "full" -> text("Límite: 40 pistas. Elimina alguna antes de añadir.", "Limit: 40 tracks. Remove one before adding more.");
             case "cache_full" -> text("Caché llena (512 MiB). Elimina pistas.", "Cache full (512 MiB). Remove tracks.");
             case "too_large" -> text("Audio demasiado grande; máximo 32 MiB por pista.", "Audio too large; maximum 32 MiB per track.");

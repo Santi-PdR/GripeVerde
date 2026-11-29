@@ -179,7 +179,17 @@ public final class LocalMusicLibrary implements AutoCloseable {
             staging = Files.createTempDirectory(root, "import-");
             Path titleFile = staging.resolve("title.txt");
             Path log = staging.resolve("download.log");
-            List<String> args = new ArrayList<>(List.of(tool("yt-dlp"), "--ignore-config", "--no-playlist", "--no-plugin-dirs",
+            BundledMusicTools.Tools tools;
+            try { tools = BundledMusicTools.prepare(root); }
+            catch (IOException failure) {
+                String reason = failure.getMessage();
+                throw new ImportFailure(reason != null && List.of("unsupported_platform", "runtime_missing", "runtime_error").contains(reason)
+                    ? reason : "runtime_error");
+            }
+            checkCancelled();
+            List<String> args = new ArrayList<>(List.of(tools.extractor().toString(),
+                "--ffmpeg-location", tools.ffmpegDirectory().toString(),
+                "--js-runtimes", "deno:" + tools.deno(), "--ignore-config", "--no-playlist", "--no-plugin-dirs",
                 "--playlist-items", "1", "--no-cache-dir", "--no-progress", "--no-warnings", "--no-simulate",
                 "--socket-timeout", "15", "--retries", "1", "--fragment-retries", "1",
                 "--match-filters", "!is_live & duration > 0 & duration <= 1200", "--max-filesize", "64M",
@@ -187,8 +197,6 @@ public final class LocalMusicLibrary implements AutoCloseable {
                 "--postprocessor-args", "ExtractAudio+ffmpeg_o:-t 1200",
                 "--output", staging.toString().replace("%", "%%") + "/audio.%(ext)s",
                 "--print-to-file", "after_move:%(title).160s", titleFile.toString().replace("%", "%%"), "--", link.toASCIIString()));
-            Path localFfmpeg = Path.of(tool("ffmpeg"));
-            if (localFfmpeg.isAbsolute()) args.addAll(1, List.of("--ffmpeg-location", localFfmpeg.getParent().toString()));
             Process child;
             try { child = new ProcessBuilder(args).redirectErrorStream(true).redirectOutput(log.toFile()).start(); }
             catch (IOException e) { throw new ImportFailure("missing_tools"); }
@@ -237,12 +245,6 @@ public final class LocalMusicLibrary implements AutoCloseable {
             cleanup(staging);
         }
         publish(before.tracks(), before.enabled(), false, result);
-    }
-
-    private String tool(String name) {
-        String executable = name + (System.getProperty("os.name", "").toLowerCase(Locale.ROOT).contains("win") ? ".exe" : "");
-        Path bundled = root.resolve("tools").resolve(executable);
-        return Files.isRegularFile(bundled) ? bundled.toString() : executable;
     }
 
     private void checkCancelled() throws ImportFailure {
