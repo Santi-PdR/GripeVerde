@@ -1,3 +1,14 @@
+## En desarrollo — Biblioteca musical local (sin nueva release)
+
+- La casa → Biblioteca: importación optativa desde enlaces autorizados de YouTube,
+  SoundCloud y Bandcamp mediante yt-dlp + FFmpeg/ffprobe locales. Selección,
+  anterior/siguiente, parar/repetir, borrado confirmado y reproducción Ogg dentro
+  del mezclador de Minecraft, solo en menús. Descarga cancelable y límites de
+  tiempo/espacio; no guarda cuentas ni enlaces de origen. Spotify muestra su
+  limitación de descarga, no se ofrece soporte ficticio ni elusión de DRM.
+- Guía y límites: `docs/MUSICA_LOCAL.md`. Pendiente prueba de proveedores/audio
+  en Minecraft; sin bump de versión ni publicación automática.
+
 ## v0.401.0 - Mundos conserva el redondeo nativo al buscar una fila
 
 - Mundos: el respaldo para localizar una fila ahora replica el orden vanilla: redondea Y, trunca el scroll fraccional, resta los 4 px de margen y divide por el alto. Evita que el fallback identifique otra fila cerca de un borde o tras arrastrar el scroll. No cambia la apariencia y no confirma por sí solo que el reporte general de clics fantasma esté resuelto; la prueba en Minecraft sigue pendiente.

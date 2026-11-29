@@ -152,7 +152,7 @@ public class LocalPlaybackHarness {
    for(int i=0;i<5;i++){LocalMusicInstance.last.elapsed=2000;mc.engine.active.clear();LocalMenuMusic.tick(true,1);}
    check(mc.engine.active.isEmpty()&&LocalMenuMusic.playbackStatus().equals("playback_error"),"broken tracks retried forever");
    LocalMenuMusic.play(snapshot.tracks().get(0).id());LocalMenuMusic.tick(true,1);check(mc.engine.active.size()==1,"explicit retry did not clear failures");
-   LocalMenuMusic.stop();check(mc.engine.active.isEmpty(),"stop orphaned audio");
+   LocalMenuMusic.stop();check(mc.engine.active.isEmpty()&&LocalMenuMusic.trackNumber()==0,"stop orphaned audio or reported a playing track");
   }
  }
 }'''

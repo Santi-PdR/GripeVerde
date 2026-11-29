@@ -41,6 +41,7 @@ public final class LocalMenuMusic {
     public static String playbackStatus() { return playbackStatus; }
     public static int trackCount() { return library().snapshot().tracks().size(); }
     public static int trackNumber() {
+        if (!isPlaying()) return 0;
         var tracks = library().snapshot().tracks();
         for (int i = 0; i < tracks.size(); i++) if (tracks.get(i).id().equals(currentId)) return i + 1;
         return 0;

@@ -120,7 +120,7 @@ instales este sistema en el servidor dedicado.
 - `tools/test_local_music.py`: ejecuta la biblioteca real con archivos temporales
   y extractor simulado. Validación de URLs/Spotify, argv sin shell, rutas con
   espacios/porcentajes, fallos parciales, tamaño, cancelación con proceso hijo,
-  limpieza, persistencia y borrado. Reproductor real con motor de sonido doble:
+  limpieza, persistencia, límites de pistas/caché y borrado. Reproductor real con motor de sonido doble:
   siguiente/anterior, volumen, parar/repetir, entrada al mundo y fallos acotados.
 - `tools/test_menu_music.py`: conserva regresiones de la banda sonora original y
   añade cambio original/local, metadatos y siguiente compartido, sin duplicados.

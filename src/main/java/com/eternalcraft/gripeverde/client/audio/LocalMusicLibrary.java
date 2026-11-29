@@ -193,9 +193,9 @@ public final class LocalMusicLibrary implements AutoCloseable {
             try { child = new ProcessBuilder(args).redirectErrorStream(true).redirectOutput(log.toFile()).start(); }
             catch (IOException e) { throw new ImportFailure("missing_tools"); }
             process = child;
-            child.getOutputStream().close(); // No interactive prompts, cookies or credential input.
             long deadline = System.nanoTime() + IMPORT_TIMEOUT.toNanos();
             try {
+                child.getOutputStream().close(); // No interactive prompts, cookies or credential input.
                 while (!child.waitFor(200, java.util.concurrent.TimeUnit.MILLISECONDS)) {
                     checkCancelled();
                     if (System.nanoTime() >= deadline) throw new ImportFailure("timeout");
