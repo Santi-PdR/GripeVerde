@@ -49,4 +49,11 @@ def main():
 
 
 if __name__ == '__main__':
-    main()
+    try:
+        main()
+    except Exception as failure:
+        import traceback
+        detail = str(failure) + '\n' + str(getattr(failure, 'stderr', '') or '') + '\n' + traceback.format_exc()
+        escaped = detail[-3500:].replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A')
+        print('::error title=Embedded Windows runtime smoke::' + escaped, flush=True)
+        raise
