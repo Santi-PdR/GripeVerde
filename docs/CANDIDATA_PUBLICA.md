@@ -8,7 +8,7 @@ no solo por su nombre.
 
 ## Candidata actual: motor musical incluido y botón opcional
 
-La build **4b5c695** incluye dentro del JAR el motor musical para **Windows
+La build **5d05cbf** incluye dentro del JAR el motor musical para **Windows
 10/11 x64** (yt-dlp, FFmpeg/ffprobe y Deno). El jugador no instala herramientas
 aparte. Sustituye la implementación anterior `bc00339`, que sí las exigía.
 
@@ -17,19 +17,19 @@ Eternal**, sin duplicar callback/dibujo, sin fijar versión y sin dependencia en
 Gradle ni mods.toml. Sin el mod no aparece botón ni hueco extra. Darkest Hours
 no se incrusta: el runtime musical y la compatibilidad son cosas independientes.
 
-Código **4b5c695cf8ad86ab2974a215716696c4c97a802e**:
-[CI 46233912406 aprobada](https://github.com/Santi-PdR/GripeVerde/actions/runs/46233912406),
+Código **5d05cbfb426febdc78d0c03c010ffb6889482a4d**:
+[CI 46286733937 aprobada](https://github.com/Santi-PdR/GripeVerde/actions/runs/46286733937),
 incluyendo Java/Forge, puente opcional, instalador en PowerShell 5.1/7 y prueba
 Windows de los ejecutables extraídos del JAR (sin herramientas en PATH),
 conversión a Vorbis y eval JS.
 
-- Artefacto: **GripeVerde-jar / 15298983589**, ZIP **157283087 bytes**.
-- JAR comprobado en Windows: **157400815 bytes**.
+- Artefacto: **GripeVerde-jar / 15320656039**, ZIP **157284148 bytes**.
+- JAR comprobado en Windows: **157401866 bytes**.
 - SHA-256 del **JAR**, calculado por la prueba nativa:
-  `932f2ba2e64e55fb7e1ef2adf31c4d07e3e86df84bbedae7dc4d48c33463cc39`.
+  `da5e3ae41c5ec822e1496c78b5c9d606064fcef4f0f22d141a5fc48ab8b6127b`.
 
 ```powershell
-gh run download 46233912406 --repo Santi-PdR/GripeVerde --name GripeVerde-jar --dir .\candidata-musica
+gh run download 46286733937 --repo Santi-PdR/GripeVerde --name GripeVerde-jar --dir .\candidata-musica
 ```
 
 Cerrar Minecraft antes de instalar. La release anterior no contiene estos cambios.
@@ -61,6 +61,13 @@ fuente de audio descargable por incluir estas herramientas.
 
 ## Fallos corregidos en esta revisión
 
+- **Captura de fuentes/confirmación:** texto de diálogos sin la sombra vanilla
+  que provocaba apariencia de negrita duplicada; descripciones de packs también
+  sin sombra ni estilos heredados. Regiones separadas para título/registro,
+  párrafo, nota inferior y botones; texto largo accesible con rueda/teclas y
+  recorte propio. 100 combinaciones geométricas de diálogo en regresión.
+  **Añadir/Enter importa directamente**, sin confirmación adicional; borrar sí
+  mantiene su confirmación. Ver [detalle y límites](FUENTES_Y_DIALOGOS.md).
 - **Créditos:** cuerpo con recorte propio, rueda, Page Up/Page Down, Home/End e
   indicador de desplazamiento. Cabecera y botones no se desplazan. El último
   renglón sigue accesible en ventanas bajas; el scroll se limita tras resize.

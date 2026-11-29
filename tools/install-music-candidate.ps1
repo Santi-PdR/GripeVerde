@@ -19,11 +19,11 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $repo = 'Santi-PdR/GripeVerde'
-$run = '46233912406'
-$commit = '4b5c695cf8ad86ab2974a215716696c4c97a802e'
-$artifactId = '15298983589'
-$expectedSize = 157400815L
-$expectedHash = '932f2ba2e64e55fb7e1ef2adf31c4d07e3e86df84bbedae7dc4d48c33463cc39'
+$run = '46286733937'
+$commit = '5d05cbfb426febdc78d0c03c010ffb6889482a4d'
+$artifactId = '15320656039'
+$expectedSize = 157401866L
+$expectedHash = 'da5e3ae41c5ec822e1496c78b5c9d606064fcef4f0f22d141a5fc48ab8b6127b'
 $installer = Join-Path $PSScriptRoot 'install-artifact.ps1'
 $temp = $null
 

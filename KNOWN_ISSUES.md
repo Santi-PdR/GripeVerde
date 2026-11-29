@@ -9,15 +9,25 @@ que una seccion posterior lo mencione expresamente.
 
 Estado comprobado en la rama `arena/48be547c-gripeverde`:
 
+- **Corrección de la captura: tipografía y solapamientos:** párrafos de confirmación
+  dibujados una sola vez y sin sombra, descripciones de packs con NoShadow/texto
+  plano. Separados título/registro/cuerpo/nota/botones; la nota del gabinete no
+  invade decisiones y se omite si no cabe. Texto largo con recorte, barra y
+  desplazamiento sin aceptar/cancelar. Añadir/Enter importa música directamente,
+  sin modal Sí/No adicional; se conserva la confirmación de borrado. CI 46286733937
+  (5d05cbf) aprobada: 100 combinaciones de diálogo, 80 tamaños de biblioteca,
+  Forge/Java, PowerShell y ejecutables Windows del JAR. Guía FUENTES_Y_DIALOGOS;
+  validación visual con la fuente/escala del modpack todavía pendiente.
+
 - **Biblioteca y transporte revisados:** rueda sobre la lista y teclas de página
   fuera del campo de enlace, límites sin reconstrucción innecesaria ni saltos de
   foco. Clics rápidos de transporte acumulados, selección pendiente conservada
   al parar, reintento explícito tras fallar todas las pistas y clics obsoletos
   ignorados durante guardado. Avisos de reproducción visibles tras importar y
   limpiados cuando se confirma una pista sana, sin tapar errores de almacenamiento.
-  CI 46233912406 (código 4b5c695) aprobada: 80 tamaños de GUI, transporte con tres
+  CI 46286733937 (código 5d05cbf) aprobada: 80 tamaños de GUI, transporte con tres
   pistas, Forge/Java, 28 escenarios PowerShell y ejecutables Windows del JAR.
-  Helper de candidata fijado al artefacto 15298983589 y al SHA del recibo Windows;
+  Helper de candidata fijado al artefacto 15320656039 y al SHA del recibo Windows;
   `docs/MUSICA_LOCAL.md` y `docs/CANDIDATA_PUBLICA.md` actualizados. Sin release.
 
 - **Corrección de alcance: motor imbuido + botón opcional de Darkest Hours:**
@@ -37,12 +47,12 @@ Estado comprobado en la rama `arena/48be547c-gripeverde`:
   botón ni hueco. Adaptador tolerante si cambia el contrato privado; no garantiza
   nombres/clases arbitrariamente cambiados en futuras actualizaciones.
   Suites Java: importador/GUI/propiedad, 35 layouts del puente opcional, packaging
-  y extracción offline/hash/ZIP/caché con fixtures; local 168 tests, 38 skips sin
-  JDK/PowerShell. Código 4b5c695 / CI 46233912406 success: Forge + Windows nativo con
+  y extracción offline/hash/ZIP/caché con fixtures; local 169 tests, 38 skips sin
+  JDK/PowerShell. Código 5d05cbf / CI 46286733937 success: Forge + Windows nativo con
   PATH recortado, EXE/DLL extraídos, Vorbis y eval JS aprobados; también
   instalador PowerShell 5.1/7 con 14 casos por host (fixtures sin red). Artefacto
-  GripeVerde-jar 15298983589 (ZIP 157283087 bytes), JAR 157400815 bytes, SHA256
-  932f2ba2e64e55fb7e1ef2adf31c4d07e3e86df84bbedae7dc4d48c33463cc39.
+  GripeVerde-jar 15320656039 (ZIP 157284148 bytes), JAR 157401866 bytes, SHA256
+  da5e3ae41c5ec822e1496c78b5c9d606064fcef4f0f22d141a5fc48ab8b6127b.
   Release v0.401.0 reconsultada intacta (asset 778229607, digest dd37...ee88).
   La primera smoke falló por un comando de test inexistente `deno license`,
   después de pasar versiones y conversión Vorbis; sustituido por eval JS real.
@@ -54,7 +64,7 @@ Estado comprobado en la rama `arena/48be547c-gripeverde`:
   YouTube/YouTube Music, SoundCloud y Bandcamp mediante yt-dlp + FFmpeg/ffprobe
   (inicialmente externos; reemplazados por el runtime embebido descrito arriba).
   Spotify se reconoce pero NO descarga: no se elude
-  DRM ni se sustituye por búsquedas encubiertas. Importación en worker, confirmación,
+  DRM ni se sustituye por búsquedas encubiertas. Importación directa en worker al pulsar Añadir/Enter, sin modal extra;
   cancelación de proceso/hijos, límites 40 pistas/20min/32MiB/512MiB, staging e
   índice transaccional. UUID seguros, títulos acotados, sin shell ni cookies ni
   configuración/plugins del extractor. Audio Ogg local por hook Forge sobre
@@ -62,7 +72,7 @@ Estado comprobado en la rama `arena/48be547c-gripeverde`:
   volumen/interruptor del mod y entrada al mundo. Parar/repetir reinicia la pista,
   no hay seek/pausa temporal. UI paginada y acceso desde el pie de La casa; sin
   credenciales ni URLs en índice. Documentación: `docs/MUSICA_LOCAL.md`.
-  Suites de proceso/propiedad con dobles y 48 tamaños GUI, más regresiones del
+  Suites de proceso/propiedad con dobles y 80 tamaños GUI, más regresiones del
   reproductor original. Falta descarga real de proveedores, escucha nativa y
   Windows con herramientas instaladas. Código bc00339 / CI 46221503899 aprobada:
   suites Java/GUI y build Forge; artefacto GripeVerde-jar 15293644292 (ZIP 10746457

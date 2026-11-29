@@ -1,3 +1,17 @@
+## En desarrollo — Tipografía limpia, diálogos sin solapamientos e importación directa
+
+- Eliminada la sombra implícita de los párrafos de confirmación y de las
+  descripciones de packs: glifos de una sola pasada, sin el efecto de negrita
+  duplicada sobre el papel. Los párrafos propios usan texto sin estilos heredados.
+- Diálogos con regiones separadas para título, cuerpo, nota y decisiones. La
+  nota del gabinete ya no invade los botones; se omite cuando falta espacio.
+  Mensajes largos con recorte, barra y desplazamiento por rueda/teclas, sin
+  invadir los controles ni perder las últimas líneas.
+- Música: Añadir/Enter importa directamente, sin ventana Sí/No adicional.
+  La confirmación de borrado se conserva y la ayuda recuerda usar contenido
+  autorizado. Pegar texto o renderizar no inicia descargas.
+- Sin bump de versión ni nueva release; revisión visual en Minecraft pendiente.
+
 ## En desarrollo — Biblioteca: navegación y reproducción más fiables
 
 - Rueda sobre la lista, Page Up/Page Down y Home/End fuera del campo de enlace.

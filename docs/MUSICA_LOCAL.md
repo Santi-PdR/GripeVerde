@@ -12,19 +12,19 @@ La nueva build incluye el motor dentro del JAR para **Windows 10/11 x64**; no
 necesita instalar yt-dlp, FFmpeg, ffprobe ni Deno, ni modificar PATH.
 No se cambia la versión 0.401.0 ni se publica una release automáticamente.
 
-Código **4b5c695cf8ad86ab2974a215716696c4c97a802e**:
-[CI 46233912406 aprobada](https://github.com/Santi-PdR/GripeVerde/actions/runs/46233912406),
+Código **5d05cbfb426febdc78d0c03c010ffb6889482a4d**:
+[CI 46286733937 aprobada](https://github.com/Santi-PdR/GripeVerde/actions/runs/46286733937),
 incluyendo Java/Forge, puente opcional, instalador en PowerShell 5.1/7 y prueba
 Windows de los ejecutables extraídos del JAR (sin herramientas en PATH),
 conversión a Vorbis y eval JS.
 
-- Artefacto: **GripeVerde-jar / 15298983589**, ZIP **157283087 bytes**.
-- JAR comprobado en Windows: **157400815 bytes**.
+- Artefacto: **GripeVerde-jar / 15320656039**, ZIP **157284148 bytes**.
+- JAR comprobado en Windows: **157401866 bytes**.
 - SHA-256 del **JAR**, calculado por la prueba nativa:
-  `932f2ba2e64e55fb7e1ef2adf31c4d07e3e86df84bbedae7dc4d48c33463cc39`.
+  `da5e3ae41c5ec822e1496c78b5c9d606064fcef4f0f22d141a5fc48ab8b6127b`.
 
 ```powershell
-gh run download 46233912406 --repo Santi-PdR/GripeVerde --name GripeVerde-jar --dir .\candidata-musica
+gh run download 46286733937 --repo Santi-PdR/GripeVerde --name GripeVerde-jar --dir .\candidata-musica
 ```
 
 Cerrar Minecraft antes de instalar. La release anterior no contiene estos cambios.
@@ -37,10 +37,11 @@ Para instalar/verificar en `test-1`, ver [el instalador de candidata](INSTALAR_C
 
 1. Abre **La casa → Biblioteca** desde las opciones del mod.
 2. Pega el enlace HTTPS de **una canción** y pulsa **Añadir** (o Enter en el campo).
-3. Acepta la confirmación de descarga. Solo utiliza contenido que tengas permiso
-   de descargar y respeta las condiciones del proveedor.
+3. **Añadir o Enter inicia directamente la importación, sin una confirmación extra.**
+   Solo utiliza contenido que tengas permiso de descargar y respeta las condiciones
+   del proveedor. Pegar un enlace por sí solo no inicia una descarga.
 4. Espera a que finalice la descarga/conversión; puedes cancelarla sin cerrar el juego.
-   Salir de la pantalla no cancela una importación ya aceptada.
+   Salir de la pantalla no cancela una importación que ya iniciaste.
 5. Pulsa **Local: sí** o elige la canción para sustituir la música original del menú.
    La pista seleccionada tiene un prefijo `>` mientras se reproduce.
 6. `<` / `>` de la fila de transporte cambian de canción; los del pie cambian de página.
@@ -109,7 +110,7 @@ biblioteca local. No se mezcla con las pistas originales del mod.
 
 El JAR contiene yt-dlp, FFmpeg/ffprobe (con sus DLL compartidas) y Deno para
 **Windows 10/11 x86-64**, plataforma de `test-1`. El jugador solo instala el mod.
-La primera importación aceptada extrae estas copias en un worker, sin descargar
+La primera importación iniciada extrae estas copias en un worker, sin descargar
 programas ni abrir instaladores. El resto de plataformas conserva el mod normal,
 pero esta build informa que su importador embebido no está disponible: no se
 prometen paquetes para Linux, macOS o ARM que no se hayan incluido/probado.
@@ -180,11 +181,12 @@ instales este sistema en el servidor dedicado.
   siguiente/anterior, volumen, parar/repetir, entrada al mundo y fallos acotados.
 - `tools/test_menu_music.py`: conserva regresiones de la banda sonora original y
   añade cambio original/local, metadatos y siguiente compartido, sin duplicados.
-- `tools/test_music_library_screen.py`: clase completa con dobles GUI; 48 tamaños,
-  paginación, resize, texto introducido, confirmación, cancelación y retorno.
+- `tools/test_music_library_screen.py`: clase completa con dobles GUI; 80 tamaños,
+  paginación, resize, texto introducido, importación directa sin modal,
+  confirmación de borrado, cancelación y retorno.
 - CI exige Java 17 en las suites y compila contra Forge real.
 
-**No sustituyen una prueba nativa.** Antes de distribuir, en `test-1`:
+**No sustituyen una prueba dentro de Minecraft.** Antes de distribuir, en `test-1`:
 
 - [ ] Windows x64 limpio, sin herramientas en PATH: importar una pista propia/autorizada.
 - [ ] Primera extracción, poco espacio/antivirus, cancelación y reapertura sin red.
