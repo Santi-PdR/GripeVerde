@@ -232,9 +232,18 @@ public class DiaryHouseScreen extends Screen {
         String helpLine = null;
         for (int i = 0; i < this.widgetsWithHelp.size(); i++) {
             AbstractWidget w = this.widgetsWithHelp.get(i);
-            if (w.visible && (w.isMouseOver(mouseX, mouseY) || w.isFocused())) {
+            if (w.visible && w.isMouseOver(mouseX, mouseY)) {
                 helpLine = this.helps.get(i);
                 break;
+            }
+        }
+        if (helpLine == null) {
+            for (int i = 0; i < this.widgetsWithHelp.size(); i++) {
+                AbstractWidget w = this.widgetsWithHelp.get(i);
+                if (w.visible && w.isFocused()) {
+                    helpLine = this.helps.get(i);
+                    break;
+                }
             }
         }
         // v0.316.0: la franja sobre los botones es una sola. Con el raton en

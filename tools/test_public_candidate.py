@@ -211,6 +211,8 @@ public class PublicCandidateHarness {
    if((boolean)field(s,"showHelpStrip")){
     ((AbstractWidget)s.renderables.get(0)).focused=true;GuiGraphics focusedHelp=new GuiGraphics();s.render(focusedHelp,-100,-100,0);focusedHelp.flush();
     check(focusedHelp.texts.stream().anyMatch(t->t.value().startsWith("Enciende")),"keyboard focus did not show control help");
+    var hovered=(AbstractWidget)s.renderables.get(2);GuiGraphics mouseHelp=new GuiGraphics();s.render(mouseHelp,hovered.x+1,hovered.y+1,0);mouseHelp.flush();
+    check(mouseHelp.texts.stream().anyMatch(t->t.value().startsWith("Menos vaiven")),"focused widget stole help from hovered widget");
    }
    check(s.renderables.stream().filter(r->r instanceof com.eternalcraft.gripeverde.client.widgets.DiarySlider).count()==3,"compact window lost volume controls");
    s.rebuild(width,height);check(s.renderables.size()==12,"house resize duplicated/lost controls");cases++;
