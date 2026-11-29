@@ -46,7 +46,7 @@ public DiaryConfirmScreen(Consumer<Boolean> c,Component title,Component message,
 public DiaryConfirmScreen(Consumer<Boolean> c,Component title,Component message,Component yes,Component no,Screen parent){this(c,title,message,parent);}}
 ''',
     P+'client/audio/LocalMusicLibrary.java': '''package com.eternalcraft.gripeverde.client.audio;import java.util.*;import java.net.URI;
-public class LocalMusicLibrary {public record Track(String id,String title,boolean favorite){public Track(String id,String title){this(id,title,false);}}
+public class LocalMusicLibrary {public static final int MAX_TRACKS=40;public int recoverable,recovers;public int recoverableTracks(){return recoverable;}public void recoverMissingTracks(){recovers++;}public record Track(String id,String title,boolean favorite){public Track(String id,String title){this(id,title,false);}}
 public enum Mode{MOD,LOCAL,MIXED;public Mode next(){return values()[(ordinal()+1)%3];}}
 public record Snapshot(List<Track> tracks,Mode mode,boolean busy,String status){public Snapshot(List<Track> t,boolean e,boolean b,String s){this(t,e?Mode.LOCAL:Mode.MOD,b,s);}public boolean enabled(){return mode!=Mode.MOD;}}
 public record ImportProgress(String stage,int percent){}
@@ -177,12 +177,12 @@ public class MusicScreenHarness {
    check(!screen.keyPressed(262,0,4)&&oldSkips==LocalMenuMusic.skips,"transport hijacked editor");
    invoke(screen,"showTools");check(Minecraft.instance.screen instanceof DiaryMusicToolsScreen,"tools sheet did not open");
    var tools=(DiaryMusicToolsScreen)Minecraft.instance.screen;tools.rebuild(width,height);
-   for(int actionPage=0;actionPage<7;actionPage++){
+   for(int actionPage=0;actionPage<8;actionPage++){
     for(var widget:tools.renderables){var a=(AbstractWidget)widget;check(a.width>0&&a.x>=0&&a.y>=0&&a.x+a.width<=width&&a.y+a.height<=height,"tools outside viewport");
      for(var other:tools.renderables)if(other!=widget){var b=(AbstractWidget)other;check(!(a.x<b.x+b.width&&a.x+a.width>b.x&&a.y<b.y+b.height&&a.y+a.height>b.y),"tools overlap");}}
     invoke(tools,"changePage",1);
    }
-   int lastToolsPage=6/(int)field(tools,"perPage");
+   int lastToolsPage=7/(int)field(tools,"perPage");
    check(tools.keyPressed(268,0,0)&&(int)field(tools,"page")==0,"tools Home did not reset page");
    check(!tools.keyPressed(267,0,2)&&(int)field(tools,"page")==0,"modified tools shortcut hijacked");
    tools.keyPressed(267,0,0);check((int)field(tools,"page")==Math.min(1,lastToolsPage),"tools PageDown failed");
@@ -207,6 +207,13 @@ public class MusicScreenHarness {
    actions.get(1).run().run();check(lib.repeatOne(),"repeat action did not update preference");
    actions.get(3).run().run();check(Minecraft.instance.keyboardHandler.clipboard.contains("Very long audio title")&&!Minecraft.instance.keyboardHandler.clipboard.contains("https://"),"copy action omitted titles or leaked links");
    LocalMenuMusic.paused=true;LocalMenuMusic.error="playback_error";actions.get(4).run().run();check(!LocalMenuMusic.paused&&LocalMenuMusic.error.isEmpty(),"retry action did not recover");
+   int oldRecovers=lib.recovers;lib.recoverable=2;
+   lib.state=new LocalMusicLibrary.Snapshot(tracks.subList(0,2),true,false,"recoverable");
+   check(actions.get(7).enabled().getAsBoolean(),"recovery action disabled with space/candidates");
+   actions.get(7).run().run();check(lib.recovers==oldRecovers+1,"recovery action did not invoke worker");
+   lib.state=new LocalMusicLibrary.Snapshot(tracks,true,false,"ready");check(!actions.get(7).enabled().getAsBoolean(),"full library allowed recovery");
+   lib.state=new LocalMusicLibrary.Snapshot(tracks.subList(0,2),true,true,"importing");check(!actions.get(7).enabled().getAsBoolean(),"busy library allowed recovery");
+   lib.recoverable=0;lib.state=new LocalMusicLibrary.Snapshot(tracks,true,false,"ready");
    String[] renamed={null};int[] saves={0};var editor=new DiaryMusicToolsScreen(screen,Component.literal("Rename"),"old",value->{renamed[0]=value;saves[0]++;});editor.rebuild(width,height);
    DiaryTextField titleField=(DiaryTextField)field(editor,"field");titleField.setValue("   ");editor.tick();
    check(!((DiaryButton)field(editor,"save")).active,"blank rename enabled Save");

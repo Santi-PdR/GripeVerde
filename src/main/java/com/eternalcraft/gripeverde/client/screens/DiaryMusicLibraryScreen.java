@@ -211,7 +211,10 @@ public final class DiaryMusicLibraryScreen extends Screen {
                     Component.literal(String.format(java.util.Locale.ROOT, text("Audio: %.1f MiB. Límite: 512 MiB / 40 pistas. Motor incluido aparte. Ctrl+F busca; Espacio y Alt+flechas controlan fuera de campos. Escape limpia la búsqueda. Solo se copian títulos, nunca enlaces ni cuentas.",
                         "Audio: %.1f MiB. Limit: 512 MiB / 40 tracks. Embedded engine is separate. Ctrl+F searches; Space and Alt+arrows control playback outside editors. Escape clears search. Only titles are copied, never links or accounts."), library.usedBytes() / 1048576.0)),
                     label("Entendido", "OK"), label("Volver", "Back"), this))),
-            new DiaryMusicToolsScreen.Action(() -> text("Ayuda y fuentes compatibles", "Help and supported sources"), () -> true, this::showHelp)
+            new DiaryMusicToolsScreen.Action(() -> text("Ayuda y fuentes compatibles", "Help and supported sources"), () -> true, this::showHelp),
+            new DiaryMusicToolsScreen.Action(() -> text("Recuperar audios: ", "Recover audio: ") + library.recoverableTracks(),
+                () -> !library.snapshot().busy() && library.recoverableTracks() > 0 && library.snapshot().tracks().size() < LocalMusicLibrary.MAX_TRACKS,
+                () -> { library.recoverMissingTracks(); minecraft.setScreen(this); })
         )));
     }
 
@@ -295,6 +298,11 @@ public final class DiaryMusicLibraryScreen extends Screen {
 
     private static String status(String code) {
         return switch (code) {
+            case "recovering" -> text("Recuperando biblioteca…", "Recovering library…");
+            case "recoverable" -> text("Hay audios sin registrar. Usa Más → Recuperar audios.", "Unlisted audio found. Use More → Recover audio.");
+            case "recovered" -> text("Audios recuperados. Puedes cambiar sus nombres con …", "Audio recovered. Rename tracks with …");
+            case "nothing_to_recover" -> text("No hay más audios válidos para recuperar.", "No more valid audio to recover.");
+            case "library_warning" -> text("Faltan audios o hay entradas dañadas; se conservan los archivos.", "Missing audio or damaged entries; files have been preserved.");
             case "loading" -> text("Leyendo biblioteca…", "Loading library…");
             case "saving" -> text("Guardando…", "Saving…");
             case "importing" -> text("Preparando motor / descargando…", "Preparing engine / downloading…");
@@ -363,7 +371,7 @@ public final class DiaryMusicLibraryScreen extends Screen {
                 + MusicLibraryView.clock(LocalMenuMusic.elapsedSeconds()) + " " + LocalMenuMusic.currentTitle() : "");
         graphics.drawString(font, DiaryChrome.fitText(font, title, w - 20), x + 10, y + 8, DiaryChrome.INK_TITLE, false);
         String code = snapshot.status();
-        if (!snapshot.busy() && snapshot.enabled() && List.of("ready", "imported", "removed", "cancelled", "renamed", "favorite_changed").contains(code)
+        if (!snapshot.busy() && snapshot.enabled() && List.of("ready", "imported", "removed", "cancelled", "renamed", "favorite_changed", "recovered").contains(code)
                 && !LocalMenuMusic.playbackStatus().isEmpty()) code = LocalMenuMusic.playbackStatus();
         boolean importing = snapshot.busy() && snapshot.status().equals("importing");
         var progress = LocalMenuMusic.library().progress();

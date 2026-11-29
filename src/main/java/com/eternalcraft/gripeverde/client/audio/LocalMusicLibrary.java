@@ -59,6 +59,8 @@ public final class LocalMusicLibrary implements AutoCloseable {
     private volatile boolean shuffle;
     private volatile boolean repeatOne;
     private volatile long usedBytes;
+    private volatile int recoverableTracks;
+    private boolean indexDamaged;
     private String downloadFailure = "import_failed";
     private volatile Process process;
     private volatile boolean closed;
@@ -74,6 +76,33 @@ public final class LocalMusicLibrary implements AutoCloseable {
     public boolean repeatOne() { return repeatOne; }
     /** Cached by the IO worker: rendering never traverses the filesystem. */
     public long usedBytes() { return usedBytes; }
+    public int recoverableTracks() { return recoverableTracks; }
+
+    /** Explicit, non-destructive repair: only validated UUID Ogg files, never links. */
+    public synchronized void recoverMissingTracks() {
+        if (closed || snapshot.busy()) return;
+        Snapshot before = snapshot;
+        publish(before.tracks(), before.mode(), true, "recovering");
+        worker.execute(() -> {
+            try {
+                List<Track> tracks = new ArrayList<>(before.tracks());
+                for (Path file : recoveryCandidates(before.tracks())) {
+                    if (tracks.size() >= MAX_TRACKS) break;
+                    String id = file.getFileName().toString().substring(0, 36);
+                    tracks.add(new Track(id, "Recovered audio " + id.substring(0, 8)));
+                }
+                if (tracks.size() == before.tracks().size()) {
+                    refreshRecovery(before.tracks());
+                    publish(before.tracks(), before.mode(), false, recoverableTracks > 0 ? "full" : "nothing_to_recover");
+                    return;
+                }
+                save(tracks, before.mode());
+                refreshUsage();
+                refreshRecovery(tracks);
+                publish(tracks, before.mode(), false, "recovered");
+            } catch (IOException e) { publish(before.tracks(), before.mode(), false, "storage_error"); }
+        });
+    }
 
     public synchronized void setPlaybackOptions(boolean random, boolean repeat) {
         if (closed || snapshot.busy() || shuffle == random && repeatOne == repeat) return;
@@ -181,6 +210,7 @@ public final class LocalMusicLibrary implements AutoCloseable {
                 try { Files.deleteIfExists(trackPath(id)); }
                 catch (IOException e) { result = "cleanup_error"; }
                 refreshUsage();
+                refreshRecovery(remaining);
                 publish(remaining, before.mode(), false, result);
             } catch (IOException e) { publish(before.tracks(), before.mode(), false, "storage_error"); }
         });
@@ -210,45 +240,52 @@ public final class LocalMusicLibrary implements AutoCloseable {
                 // A damaged/newer preference must not discard valid songs or
                 // turn them into orphans. Leave the index untouched until save.
                 loadStatus = "storage_error";
+                indexDamaged = true;
             }
             shuffle = Boolean.parseBoolean(properties.getProperty("shuffle", "false"));
             repeatOne = Boolean.parseBoolean(properties.getProperty("repeatOne", "false"));
+            if (Files.exists(index, LinkOption.NOFOLLOW_LINKS) && !properties.containsKey("count")) throw new IOException("missing count");
             int count = Integer.parseInt(properties.getProperty("count", "0"));
             if (count < 0 || count > MAX_TRACKS) throw new IOException("invalid count");
             List<Track> tracks = new ArrayList<>();
-            java.util.Set<String> indexed = new java.util.HashSet<>();
             for (int i = 0; i < count; i++) {
                 String id = properties.getProperty(i + ".id", "");
                 try {
                     Path audio = trackPath(id);
-                    indexed.add(id);
                     if (validAudio(audio) && tracks.stream().noneMatch(track -> track.id().equals(id))) {
                         tracks.add(new Track(id, cleanTitle(properties.getProperty(i + ".title", "")),
                             Boolean.parseBoolean(properties.getProperty(i + ".favorite", "false"))));
+                    } else {
+                        indexDamaged = true;
+                        if (loadStatus.equals("ready")) loadStatus = "library_warning";
                     }
-                } catch (IllegalArgumentException ignored) { /* Ignore unsafe local index entries. */ }
-                catch (IOException unreadable) { loadStatus = "storage_error"; }
+                } catch (IllegalArgumentException ignored) {
+                    indexDamaged = true;
+                    if (loadStatus.equals("ready")) loadStatus = "library_warning";
+                }
+                catch (IOException unreadable) { indexDamaged = true; loadStatus = "storage_error"; }
             }
-            // Clean only our own orphan files, never arbitrary user files or tools.
+            // An unindexed UUID file may be the user's only surviving copy.
+            // Preserve audio; only abandoned import work is disposable at boot.
             try (var files = Files.list(root)) {
                 for (Path file : files.toList()) {
                     String name = file.getFileName().toString();
                     if (name.matches("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\\.ogg")
-                            && !indexed.contains(name.substring(0, 36))) {
-                        try {
-                            if (Files.isDirectory(file, LinkOption.NOFOLLOW_LINKS)) throw new IOException("not audio");
-                            Files.deleteIfExists(file);
-                        }
-                        catch (IOException cleanupFailure) { loadStatus = "cleanup_error"; }
-                    } else if (name.matches("import-[0-9]+") && Files.isDirectory(file, LinkOption.NOFOLLOW_LINKS)) {
-                        cleanup(file);
-                    }
+                            && Files.isDirectory(file, LinkOption.NOFOLLOW_LINKS)) loadStatus = "cleanup_error";
+                    else if (name.matches("import-[0-9]+") && Files.isDirectory(file, LinkOption.NOFOLLOW_LINKS)) cleanup(file);
                 }
             }
+            refreshRecovery(tracks);
+            if (recoverableTracks > 0 && loadStatus.equals("ready")) loadStatus = "recoverable";
             refreshUsage();
             publish(tracks, mode, false, loadStatus);
         } catch (Exception e) {
-            // Never overwrite a damaged index implicitly. Explicit user actions can create a new one.
+            // Keep the damaged bytes for backup before an explicit repair/save.
+            indexDamaged = true;
+            if (Files.isDirectory(root, LinkOption.NOFOLLOW_LINKS)) {
+                refreshUsage();
+                refreshRecovery(List.of());
+            }
             publish(List.of(), Mode.MOD, false, "storage_error");
         }
     }
@@ -317,15 +354,13 @@ public final class LocalMusicLibrary implements AutoCloseable {
             Path audio = staging.resolve("audio.ogg");
             if (!Files.isRegularFile(audio, LinkOption.NOFOLLOW_LINKS)) throw new ImportFailure(downloadFailure);
             if (Files.size(audio) > MAX_TRACK_BYTES) throw new ImportFailure("too_large");
-            try (InputStream input = Files.newInputStream(audio)) {
-                if (!java.util.Arrays.equals(input.readNBytes(4), new byte[] {'O', 'g', 'g', 'S'})) {
-                    throw new ImportFailure("import_failed");
-                }
-            }
+            if (!validAudio(audio)) throw new ImportFailure("import_failed");
             if (!Files.isRegularFile(titleFile, LinkOption.NOFOLLOW_LINKS) || Files.size(titleFile) > 4096) throw new ImportFailure("import_failed");
             String title;
             try (InputStream input = Files.newInputStream(titleFile, LinkOption.NOFOLLOW_LINKS)) {
-                title = cleanTitle(new String(input.readNBytes(4097), StandardCharsets.UTF_8));
+                byte[] bytes = input.readNBytes(4097);
+                if (bytes.length > 4096) throw new ImportFailure("import_failed");
+                title = cleanTitle(new String(bytes, StandardCharsets.UTF_8));
             }
             checkCancelled();
             String id = UUID.randomUUID().toString();
@@ -336,6 +371,7 @@ public final class LocalMusicLibrary implements AutoCloseable {
             save(tracks, before.mode());
             committed = null;
             refreshUsage();
+            refreshRecovery(tracks);
             publish(tracks, before.mode(), false, "imported");
             return;
         } catch (ImportFailure e) { result = e.getMessage(); }
@@ -413,6 +449,26 @@ public final class LocalMusicLibrary implements AutoCloseable {
         }
     }
 
+    private List<Path> recoveryCandidates(List<Track> tracks) throws IOException {
+        requireRoot();
+        List<Path> result = new ArrayList<>();
+        try (var files = Files.list(root)) {
+            for (Path file : files.sorted().toList()) {
+                String name = file.getFileName().toString();
+                if (!name.matches("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\\.ogg")
+                        || tracks.stream().anyMatch(t -> name.equals(t.id() + ".ogg"))) continue;
+                try { if (validAudio(file)) result.add(file); }
+                catch (IOException unreadable) { /* Keep it on disk; another file can still recover. */ }
+            }
+        }
+        return result;
+    }
+
+    private void refreshRecovery(List<Track> tracks) {
+        try { recoverableTracks = recoveryCandidates(tracks).size(); }
+        catch (IOException ignored) { recoverableTracks = 0; }
+    }
+
     private void refreshUsage() {
         try { usedBytes = cacheSize(); } catch (IOException ignored) { /* Keep the last known total. */ }
     }
@@ -456,11 +512,34 @@ public final class LocalMusicLibrary implements AutoCloseable {
         Path temporary = Files.createTempFile(root, "index-", ".tmp");
         try {
             try (OutputStream output = Files.newOutputStream(temporary)) { properties.store(output, "GripeVerde local music (no account data)"); }
-            try { Files.move(temporary, root.resolve("library.properties"), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING); }
-            catch (java.nio.file.AtomicMoveNotSupportedException e) {
-                Files.move(temporary, root.resolve("library.properties"), StandardCopyOption.REPLACE_EXISTING);
-            }
+            backupIndex();
+            replace(temporary, root.resolve("library.properties"));
+            indexDamaged = false;
         } finally { Files.deleteIfExists(temporary); }
+    }
+
+    private void backupIndex() throws IOException {
+        Path index = root.resolve("library.properties");
+        if (!Files.exists(index, LinkOption.NOFOLLOW_LINKS)) return;
+        if (!Files.isRegularFile(index, LinkOption.NOFOLLOW_LINKS)) throw new IOException("unsafe index");
+        byte[] bytes;
+        try (InputStream input = Files.newInputStream(index, LinkOption.NOFOLLOW_LINKS)) {
+            bytes = input.readNBytes(65537);
+        }
+        // Never silently truncate the original or archive an unbounded file.
+        if (bytes.length > 65536) throw new IOException("index too large to back up");
+        Path temporary = Files.createTempFile(root, "backup-", ".tmp");
+        try {
+            Files.write(temporary, bytes);
+            replace(temporary, root.resolve(indexDamaged ? "library.damaged.properties" : "library.previous.properties"));
+        } finally { Files.deleteIfExists(temporary); }
+    }
+
+    private static void replace(Path source, Path target) throws IOException {
+        try { Files.move(source, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING); }
+        catch (java.nio.file.AtomicMoveNotSupportedException e) {
+            Files.move(source, target, StandardCopyOption.REPLACE_EXISTING);
+        }
     }
 
     public static String cleanTitle(String title) {

@@ -47,6 +47,10 @@ if '/slow' in url:
     (out.parent.parent / 'child.pid').write_text(str(child.pid))
     (out.parent.parent / 'started').write_text('yes')
     time.sleep(60)
+if '/empty' in url or '/short' in url:
+    out.write_bytes(b'' if '/empty' in url else b'OggS')
+    title.write_text('invalid truncated output', encoding='utf-8')
+    sys.exit(0)
 if '/titlelink' in url:
     out.write_bytes(b'OggS' + bytes(100))
     external = out.parent.parent / 'outside-title.txt'
@@ -88,6 +92,41 @@ public class LocalLibraryHarness {
   links();Path root=Path.of(args[0]);String mode=args[1];
   try(LocalMusicLibrary library=new LocalMusicLibrary(root)){
    await(library);if(!mode.equals("legacy")&&!mode.equals("invalidmode"))check(!library.snapshot().enabled(),"opt-in not default off");
+   if(mode.startsWith("recovery")||mode.startsWith("backup")){
+    String first="00000000-0000-0000-0000-000000000001";
+    if(mode.equals("recoveryfull")){
+     check(library.snapshot().tracks().size()==40&&library.recoverableTracks()==1,"full recovery fixture not retained");
+     library.recoverMissingTracks();await(library);check(library.snapshot().status().equals("full")&&library.snapshot().tracks().size()==40,"recovery exceeded track cap");
+     check(Files.exists(root.resolve("00000000-0000-0000-0000-000000000099.ogg")),"full recovery deleted extra audio");return;
+    }
+    if(mode.equals("backupblocked")||mode.equals("backupoversized")){
+     byte[] original=Files.readAllBytes(root.resolve("library.properties"));var before=library.snapshot().tracks();
+     if(mode.equals("backupblocked"))library.rename(first,"must not commit");else library.recoverMissingTracks();await(library);
+     check(library.snapshot().status().equals("storage_error")&&library.snapshot().tracks().equals(before),"failed backup changed snapshot");
+     check(Arrays.equals(original,Files.readAllBytes(root.resolve("library.properties"))),"failed backup overwrote index");
+     check(Files.exists(root.resolve(first+".ogg")),"failed repair deleted audio");
+     try(var files=Files.list(root)){check(files.noneMatch(f->f.getFileName().toString().matches("(?:index|backup)-.*\\.tmp")),"backup/index staging leaked");}return;
+    }
+    boolean damaged=mode.equals("recoverycorrupt")||mode.equals("recoveryempty")||mode.equals("recoverycount");
+    Path index=root.resolve("library.properties");byte[] original=Files.exists(index)?Files.readAllBytes(index):null;
+    check(library.recoverableTracks()==(mode.equals("recoverypartial")?1:2),"lost index audio not detected");
+    check(library.snapshot().status().equals(damaged?"storage_error":mode.equals("recoverypartial")?"ready":"recoverable")
+      ||mode.equals("recoverypartial")&&library.snapshot().status().equals("recoverable"),"wrong recovery notice: "+library.snapshot().status());
+    check(Files.exists(root.resolve(first+".ogg")),"startup deleted unindexed audio");
+    library.recoverMissingTracks();await(library);
+    check(library.snapshot().status().equals("recovered")&&library.snapshot().tracks().size()==2,"explicit recovery did not merge valid files");
+    check(library.snapshot().mode()==LocalMusicLibrary.Mode.MOD&&library.recoverableTracks()==0,"repair opted in or retained recovered candidates");
+    if(original!=null){
+     Path backup=root.resolve(damaged?"library.damaged.properties":"library.previous.properties");
+     check(Arrays.equals(original,Files.readAllBytes(backup)),"repair did not archive exact index bytes");
+    }
+    if(damaged)check(Files.readString(root.resolve("library.previous.properties")).equals("last-known-good"),"damaged index overwrote last good backup");
+    if(mode.equals("recoverypartial"))check(library.snapshot().tracks().get(0).title().equals("Keep title")&&library.snapshot().tracks().get(0).favorite(),"repair overwrote existing metadata");
+    var recovered=library.snapshot().tracks();library.recoverMissingTracks();await(library);
+    check(library.snapshot().tracks().equals(recovered)&&library.snapshot().status().equals("nothing_to_recover"),"recovery duplicated tracks");
+    try(var reload=new LocalMusicLibrary(root)){await(reload);check(reload.snapshot().tracks().equals(recovered)&&reload.recoverableTracks()==0,"recovered index not durable");}
+    return;
+   }
    if(mode.equals("invalidmode")||mode.equals("cleanup")){
     check(library.snapshot().tracks().size()==1,"recoverable preference/cleanup error discarded valid library");
     check(library.snapshot().status().equals(mode.equals("cleanup")?"cleanup_error":"storage_error"),"recoverable error not reported");
@@ -225,7 +264,7 @@ public class LocalLibraryHarness {
     long pid=Long.parseLong(Files.readString(root.resolve("child.pid")));
     Thread.sleep(150);check(ProcessHandle.of(pid).map(h->!h.isAlive()||isZombie(pid)).orElse(true),"conversion child orphaned");
    } else {
-    for(String bad:List.of("failure","invalid","huge")){
+    for(String bad:List.of("failure","invalid","huge","empty","short")){
      library.importLink("https://youtu.be/"+bad);await(library);
      check(library.snapshot().tracks().isEmpty(),"partial/invalid download committed");
      check(library.snapshot().status().equals(bad.equals("huge")?"too_large":"import_failed"),"wrong failure "+library.snapshot().status());
@@ -388,7 +427,7 @@ class Wiring(unittest.TestCase):
             self.assertNotIn(forbidden, LIBRARY)
         self.assertIn('StandardCopyOption.ATOMIC_MOVE', LIBRARY)
         self.assertIn('child.descendants()', LIBRARY)
-        self.assertIn('catch (IOException unreadable) { loadStatus = "storage_error"; }', LIBRARY)
+        self.assertIn('catch (IOException unreadable) { indexDamaged = true; loadStatus = "storage_error"; }', LIBRARY)
         self.assertIn('Files.newInputStream(index, LinkOption.NOFOLLOW_LINKS)', LIBRARY)
         self.assertIn('Files.newInputStream(titleFile, LinkOption.NOFOLLOW_LINKS)', LIBRARY)
         self.assertIn('Files.newInputStream(file, LinkOption.NOFOLLOW_LINKS)', (ROOT / f'src/main/java/{P}LocalMusicInstance.java').read_text())
@@ -420,7 +459,7 @@ class Executable(unittest.TestCase):
                 path.write_text(content)
                 paths.append(str(path))
             subprocess.run(['javac', '--release', '17', '-encoding', 'UTF-8', '-d', temp, *paths], check=True, timeout=60)
-            for case in ('normal', 'cancel', 'earlycancel', 'preparecancel', 'missing', 'corrupt', 'limits', 'cache', 'modes', 'legacy', 'progress', 'invalidmode', 'cleanup', 'filesafety', 'symlinkindex', 'symlinkroot', 'tailend', 'closequeued', 'titlelink', 'metadata'):
+            for case in ('normal', 'cancel', 'earlycancel', 'preparecancel', 'missing', 'corrupt', 'limits', 'cache', 'modes', 'legacy', 'progress', 'invalidmode', 'cleanup', 'filesafety', 'symlinkindex', 'symlinkroot', 'tailend', 'closequeued', 'titlelink', 'metadata', 'recoverymissing', 'recoverycorrupt', 'recoverypartial', 'recoveryfull', 'recoveryempty', 'recoverycount', 'backupblocked', 'backupoversized'):
                 with self.subTest(case=case):
                     root = work / ('music with spaces 100% ' + case)
                     (root / 'tools').mkdir(parents=True)
@@ -428,13 +467,32 @@ class Executable(unittest.TestCase):
                         tool = root / 'tools/yt-dlp'
                         tool.write_text(FAKE.replace('#!/usr/bin/env python3', '#!' + sys.executable))
                         tool.chmod(0o755)
-                    if case == 'limits':
+                    if case in ('limits', 'recoveryfull'):
                         entries = ['count=40', 'enabled=false']
                         for number in range(40):
                             track_id = '00000000-0000-0000-0000-' + f'{number:012d}'
                             entries.extend([f'{number}.id={track_id}', f'{number}.title=track {number}'])
                             (root / (track_id + '.ogg')).write_bytes(b'OggS' + bytes(100))
                         (root / 'library.properties').write_text('\n'.join(entries))
+                    if case.startswith(('recovery', 'backup')):
+                        first = '00000000-0000-0000-0000-000000000001'
+                        (root / (first + '.ogg')).write_bytes(b'OggSvalid1')
+                        if case == 'recoveryfull':
+                            (root / '00000000-0000-0000-0000-000000000099.ogg').write_bytes(b'OggSvalid extra')
+                        else:
+                            second = '00000000-0000-0000-0000-000000000002'
+                            (root / (second + '.ogg')).write_bytes(b'OggSvalid2')
+                            (root / '00000000-0000-0000-0000-000000000003.ogg').write_bytes(b'not ogg')
+                            (root / '00000000-0000-0000-0000-000000000004.ogg').symlink_to(root / (first + '.ogg'))
+                            (root / 'manual-name.ogg').write_bytes(b'OggSnot a uuid')
+                        if case in ('recoverypartial', 'backupblocked'):
+                            (root / 'library.properties').write_text(f'count=1\n0.id={first}\n0.title=Keep title\n0.favorite=true\n')
+                        if case == 'backupblocked':
+                            target = root / 'library.previous.properties'; target.mkdir(); (target / 'locked').write_text('not disposable')
+                        if case in ('recoverycorrupt', 'recoveryempty', 'recoverycount', 'backupoversized'):
+                            (root / 'library.properties').write_text({'recoverycorrupt': 'count=broken\n', 'recoveryempty': '',
+                                'recoverycount': f'0.id={first}\n0.title=Partial index\n', 'backupoversized': 'x' * 65537}[case])
+                            (root / 'library.previous.properties').write_text('last-known-good')
                     if case in ('invalidmode', 'cleanup'):
                         track_id = '00000000-0000-0000-0000-000000000001'
                         (root / (track_id + '.ogg')).write_bytes(b'OggS' + bytes(100))
