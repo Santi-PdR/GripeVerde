@@ -4,6 +4,14 @@ Cerrar Minecraft antes de instalar. Este procedimiento es para **Windows** y
 la instancia `D:\Minecraft\SKLauncher\sklauncher-data-v4\instances\test-1\mods`.
 No instala nada en el servidor. No descarga ni actualiza Darkest Hours.
 
+## JAR directo, sin ZIP ni GitHub CLI
+
+[Descargar gripeverde-0.401.0.jar](https://github.com/Santi-PdR/GripeVerde/releases/download/candidate-87f1d97/gripeverde-0.401.0.jar).
+Es la prerelease de prueba candidate-87f1d97, no una sustitución de la estable.
+Con Minecraft cerrado, reemplazar el GripeVerde anterior en la carpeta indicada;
+no dejar dos JAR de este mod. No modificar otros mods. Para instalación automática
+con validaciones transaccionales se conserva el helper de abajo.
+
 ## Desde un checkout del repositorio
 
 Los dos scripts deben estar juntos en `tools/`. Desde la raíz del checkout:

@@ -2,9 +2,16 @@
 
 Fecha: 2026-11-13. Objetivo soportado: **Minecraft 1.20.1, Forge 47.x**.
 GripeVerde es de cliente: se distribuye a los jugadores; no hace falta instalarlo
-en el servidor. No se ha cambiado la versión 0.401.0 ni autorizado una release
-nueva: identificar esta candidata por commit, ejecución CI y SHA-256 del JAR,
+en el servidor. La versión interna sigue siendo 0.401.0; a petición del usuario
+se publicó la prerelease candidate-87f1d97 sin sustituir la release estable.
+Identificar esta candidata por commit, ejecución CI y SHA-256 del JAR,
 no solo por su nombre.
+
+**[Descarga directa del JAR, sin ZIP](https://github.com/Santi-PdR/GripeVerde/releases/download/candidate-87f1d97/gripeverde-0.401.0.jar)**.
+Asset 810128038, 157429092 bytes; SHA-256
+`822d700e500184e51c3a9304b67a35b681ace706885c5a2771e5f8c997092672`.
+Entrega 46317917401 / job 141519049946 aprobada: reutiliza el artefacto ya
+validado en CI 46315703190, sin recompilar. Release estable v0.401.0 intacta.
 
 ## Estado actual: reloj de partida retirado
 
@@ -22,7 +29,7 @@ puntero, persistencia de previews en transiciones y porcentajes no finitos segur
 CI 46315703190 aprobó Forge/Java, 66 tamaños de la hoja, reset/persistencia,
 ausencia del reloj, registros de capas aislados, instalador PowerShell y
 runtime Windows incluido. Sigue pendiente la revisión visual/escucha con el
-modpack; esta candidata no se ha publicado como release ni desplegado en un
+modpack; esta candidata es una prerelease de prueba y no se ha desplegado en un
 servidor dedicado. El shell pegado anteriormente fija otra build: para probar
 esta hay que usar el helper actualizado de este checkout o su ZIP verificado.
 

@@ -9,6 +9,16 @@ que una seccion posterior lo mencione expresamente.
 
 Estado comprobado en la rama `arena/48be547c-gripeverde`:
 
+- **Entrega directa autorizada:** prerelease candidate-87f1d97 publicada con
+  el mismo JAR de CI 46315703190 (sin recompilar), asset 810128038, 157429092 bytes,
+  SHA-256 822d700e500184e51c3a9304b67a35b681ace706885c5a2771e5f8c997092672.
+  Entrega 46317917401 / job 141519049946 aprobada, digest del asset contrastado.
+  Versión interna 0.401.0 y release estable intactas; no despliegue al servidor.
+  Workflow de entrega exige opt-in manual o marcador explícito en esta rama,
+  CI/origen/tamaño/hash correctos, destino prerelease y no sobrescribe assets.
+  Dispatch de integración sin permiso (403); activación por push autorizado.
+  URL: https://github.com/Santi-PdR/GripeVerde/releases/download/candidate-87f1d97/gripeverde-0.401.0.jar .
+
 - **Pedido de retirar reloj + diez mejoras:** retirados clase/overlay/config
   del reloj y controles Reloj/Esquina. Se mantienen los coleccionables de portada.
   La casa compacta, tres volúmenes en alturas bajas, Portada propia, etiquetas
