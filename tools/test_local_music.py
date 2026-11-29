@@ -156,15 +156,27 @@ public class LocalPlaybackHarness {
  public static void main(String[] args)throws Exception{
   try(var lib=new LocalMusicLibrary(Path.of(args[0]))){
    while(lib.snapshot().busy())Thread.sleep(10);
-   var snapshot=new LocalMusicLibrary.Snapshot(List.of(new LocalMusicLibrary.Track("00000000-0000-0000-0000-000000000001","one"),new LocalMusicLibrary.Track("00000000-0000-0000-0000-000000000002","two")),true,false,"ready");
+   var snapshot=new LocalMusicLibrary.Snapshot(List.of(new LocalMusicLibrary.Track("00000000-0000-0000-0000-000000000001","one"),new LocalMusicLibrary.Track("00000000-0000-0000-0000-000000000002","two"),new LocalMusicLibrary.Track("00000000-0000-0000-0000-000000000003","three")),true,false,"ready");
    Field state=LocalMusicLibrary.class.getDeclaredField("snapshot");state.setAccessible(true);state.set(lib,snapshot);
    Field library=LocalMenuMusic.class.getDeclaredField("library");library.setAccessible(true);library.set(null,lib);
    Minecraft mc=Minecraft.instance;
+   LocalMenuMusic.skip(-1);Field requested=LocalMenuMusic.class.getDeclaredField("requestedId");requested.setAccessible(true);
+   check(requested.get(null).equals(snapshot.tracks().get(2).id()),"previous before first playback did not select last");
+   LocalMenuMusic.skip(1);check(requested.get(null).equals(snapshot.tracks().get(0).id()),"queued skip did not wrap to first");
    LocalMenuMusic.tick(true,0);check(mc.engine.plays==0,"zero mod gain attempted playback");
    mc.options.master=0;LocalMenuMusic.tick(true,1);check(mc.engine.plays==0,"zero master gain attempted playback");
    mc.options.master=1;LocalMenuMusic.tick(true,0.3f);var first=LocalMusicInstance.last;
    check(LocalMenuMusic.isPlaying()&&mc.engine.active.size()==1&&LocalMenuMusic.trackNumber()==1,"initial local playback");
    LocalMenuMusic.tick(true,0.1f);check(first.volume==0.1f&&mc.engine.plays==1,"volume update restarted or duplicated sound");
+   LocalMenuMusic.skip(0);check(LocalMenuMusic.isPlaying()&&mc.engine.active.size()==1,"zero skip stopped playback");
+   LocalMenuMusic.play("not a track");check(LocalMenuMusic.trackNumber()==1&&mc.engine.active.size()==1,"invalid track interrupted playback");
+   state.set(lib,new LocalMusicLibrary.Snapshot(snapshot.tracks(),true,true,"saving"));
+   LocalMenuMusic.play(snapshot.tracks().get(2).id());check(LocalMenuMusic.trackNumber()==1,"stale click during save changed track");state.set(lib,snapshot);
+   LocalMenuMusic.skip(1);LocalMenuMusic.skip(1);LocalMenuMusic.tick(true,0.5f);check(LocalMenuMusic.trackNumber()==3,"rapid next clicks were lost");
+   LocalMenuMusic.skip(-1);LocalMenuMusic.skip(-1);LocalMenuMusic.tick(true,0.5f);check(LocalMenuMusic.trackNumber()==1,"rapid previous clicks were lost");
+   LocalMenuMusic.play(snapshot.tracks().get(2).id());LocalMenuMusic.togglePause();LocalMenuMusic.tick(true,1);check(mc.engine.active.isEmpty(),"queued pause started audio");
+   LocalMenuMusic.togglePause();LocalMenuMusic.tick(true,1);check(LocalMenuMusic.trackNumber()==3,"pause overwrote pending selected track");
+   LocalMenuMusic.play(snapshot.tracks().get(0).id());LocalMenuMusic.tick(true,1);
    LocalMenuMusic.skip(1);check(mc.engine.active.isEmpty(),"skip left previous track");LocalMenuMusic.tick(true,0.5f);
    check(LocalMenuMusic.trackNumber()==2&&mc.engine.active.size()==1,"skip failed to select next");
    LocalMenuMusic.skip(-1);LocalMenuMusic.tick(true,0.5f);check(LocalMenuMusic.trackNumber()==1,"previous direction wrong");
@@ -176,6 +188,13 @@ public class LocalPlaybackHarness {
    check(mc.engine.active.size()==1,"natural completion failed to advance");
    for(int i=0;i<5;i++){LocalMusicInstance.last.elapsed=2000;mc.engine.active.clear();LocalMenuMusic.tick(true,1);}
    check(mc.engine.active.isEmpty()&&LocalMenuMusic.playbackStatus().equals("playback_error"),"broken tracks retried forever");
+   LocalMenuMusic.togglePause();LocalMenuMusic.togglePause();LocalMenuMusic.tick(true,1);
+   check(mc.engine.active.size()==1&&LocalMenuMusic.playbackStatus().isEmpty(),"repeat did not recover after all tracks failed");
+   LocalMusicInstance.last.elapsed=2000;mc.engine.active.clear();LocalMenuMusic.tick(true,1);
+   check(LocalMenuMusic.playbackStatus().equals("playback_error"),"decode failure not surfaced");
+   LocalMenuMusic.tick(true,1);check(LocalMenuMusic.playbackStatus().isEmpty(),"healthy active audio retained stale error");
+   LocalMusicInstance.last.elapsed=2000;mc.engine.active.clear();LocalMenuMusic.tick(true,1);LocalMenuMusic.skip(1);
+   check(LocalMenuMusic.playbackStatus().isEmpty(),"explicit skip retained stale playback error");
    LocalMenuMusic.play(snapshot.tracks().get(0).id());LocalMenuMusic.tick(true,1);check(mc.engine.active.size()==1,"explicit retry did not clear failures");
    LocalMenuMusic.stop();check(mc.engine.active.isEmpty()&&LocalMenuMusic.trackNumber()==0,"stop orphaned audio or reported a playing track");
   }

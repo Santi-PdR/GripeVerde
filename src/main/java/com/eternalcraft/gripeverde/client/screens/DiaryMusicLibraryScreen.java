@@ -25,6 +25,8 @@ public final class DiaryMusicLibraryScreen extends Screen {
     private DiaryButton pause;
     private DiaryButton previous;
     private DiaryButton next;
+    private DiaryButton pagePrevious;
+    private DiaryButton pageNext;
     private final List<DiaryButton> trackButtons = new ArrayList<>();
     private final List<DiaryButton> mutations = new ArrayList<>();
     private List<LocalMusicLibrary.Track> displayed = List.of();
@@ -82,8 +84,8 @@ public final class DiaryMusicLibraryScreen extends Screen {
         next = button(x + 10 + (cell + gap) * 3, controlsY, cell, ">", () -> LocalMenuMusic.skip(1));
         button(x + 10, y + h - 26, 52, text("Ayuda", "Help"), this::showHelp);
         button(x + 68, y + h - 26, Math.max(44, w - 138), text("Volver", "Back"), this::onClose);
-        button(x + w - 64, y + h - 26, 24, "<", () -> changePage(-1));
-        button(x + w - 36, y + h - 26, 26, ">", () -> changePage(1));
+        pagePrevious = button(x + w - 64, y + h - 26, 24, "<", () -> changePage(-1));
+        pageNext = button(x + w - 36, y + h - 26, 26, ">", () -> changePage(1));
         if (focused) setInitialFocus(link);
         updateControls();
     }
@@ -93,9 +95,23 @@ public final class DiaryMusicLibraryScreen extends Screen {
             DiaryButton.Icon.NONE, DiaryButton.Variant.SECONDARY, action));
     }
 
+    private int lastPage() { return Math.max(0, (displayed.size() - 1) / perPage); }
+
     private void changePage(int direction) {
-        page = Math.max(0, Math.min(page + direction, Math.max(0, (displayed.size() - 1) / perPage)));
+        int target = (int) Math.max(0L, Math.min((long) page + direction, lastPage()));
+        if (target == page) return; // A boundary click must not reset focus/cursor.
+        page = target;
         rebuildWidgets();
+    }
+
+    @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double delta) {
+        if (mouseX >= x + 10 && mouseX < x + w - 10 && mouseY >= y + 60 && mouseY < y + h - 56
+                && Double.isFinite(delta) && delta != 0) {
+            changePage(delta > 0 ? -1 : 1);
+            return true;
+        }
+        return super.mouseScrolled(mouseX, mouseY, delta);
     }
 
     private void requestImport() {
@@ -142,6 +158,8 @@ public final class DiaryMusicLibraryScreen extends Screen {
         pause.active = snapshot.enabled() && !snapshot.tracks().isEmpty();
         previous.active = pause.active;
         next.active = pause.active;
+        pagePrevious.active = page > 0;
+        pageNext.active = page < lastPage();
         for (DiaryButton mutation : mutations) mutation.active = !snapshot.busy();
         for (int i = 0; i < trackButtons.size(); i++) {
             var track = displayed.get(page * perPage + i);
@@ -164,6 +182,16 @@ public final class DiaryMusicLibraryScreen extends Screen {
         if ((key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER) && link.isFocused()) {
             if (add.active) requestImport();
             return true;
+        }
+        if (!link.isFocused() && modifiers == 0) {
+            if (key == GLFW.GLFW_KEY_PAGE_UP || key == GLFW.GLFW_KEY_PAGE_DOWN) {
+                changePage(key == GLFW.GLFW_KEY_PAGE_UP ? -1 : 1);
+                return true;
+            }
+            if (key == GLFW.GLFW_KEY_HOME || key == GLFW.GLFW_KEY_END) {
+                changePage(key == GLFW.GLFW_KEY_HOME ? -page : lastPage() - page);
+                return true;
+            }
         }
         return super.keyPressed(key, scan, modifiers);
     }
@@ -190,7 +218,7 @@ public final class DiaryMusicLibraryScreen extends Screen {
             case "cancelled" -> text("Descarga cancelada.", "Download cancelled.");
             case "storage_error" -> text("Error de almacenamiento; revisa permisos y espacio libre.", "Storage error; check permissions and free space.");
             case "playback_error" -> text("No se pudo reproducir una pista. Revisa el audio/dispositivo.", "A track could not play. Check the audio/device.");
-            case "import_failed" -> text("Falló: revisa herramientas/enlace. Sin directos, DRM ni acceso privado.", "Failed: check tools/link. No live, DRM or private access.");
+            case "import_failed" -> text("Falló: revisa enlace/conexión. Sin directos, DRM ni acceso privado.", "Failed: check link/connection. No live, DRM or private access.");
             default -> text("Local al menú · YouTube / SoundCloud / Bandcamp", "Local to menus · YouTube / SoundCloud / Bandcamp");
         };
     }
@@ -206,11 +234,12 @@ public final class DiaryMusicLibraryScreen extends Screen {
             + "  " + (page + 1) + "/" + Math.max(1, (displayed.size() + perPage - 1) / perPage);
         graphics.drawString(font, DiaryChrome.fitText(font, title, w - 20), x + 10, y + 8, DiaryChrome.INK_TITLE, false);
         String code = snapshot.status();
-        if (code.equals("ready") && !LocalMenuMusic.playbackStatus().isEmpty()) code = LocalMenuMusic.playbackStatus();
+        if (!snapshot.busy() && snapshot.enabled() && List.of("ready", "imported", "removed", "cancelled").contains(code)
+                && !LocalMenuMusic.playbackStatus().isEmpty()) code = LocalMenuMusic.playbackStatus();
         graphics.drawString(font, DiaryChrome.fitText(font, status(code), w - 20), x + 10, y + 22, DiaryChrome.INK_SUBTITLE, false);
         if (displayed.isEmpty()) {
-            graphics.drawString(font, DiaryChrome.fitText(font, text("Añade una canción con su enlace. Ayuda: requisitos.",
-                "Add a song using its link. Help: requirements."), w - 20), x + 10, y + 66, DiaryChrome.INK_SUBTITLE, false);
+            graphics.drawString(font, DiaryChrome.fitText(font, text("Añade una canción con su enlace. Motor incluido.",
+                "Add a song using its link. Engine included."), w - 20), x + 10, y + 66, DiaryChrome.INK_SUBTITLE, false);
         }
     }
 

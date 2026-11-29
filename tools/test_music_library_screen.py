@@ -28,7 +28,7 @@ STUBS = {name: PUBLIC[name] for name in KEYS}
 STUBS['net/minecraft/client/gui/screens/Screen.java'] = STUBS['net/minecraft/client/gui/screens/Screen.java'].replace(
     'public void tick(){}', 'public void setInitialFocus(com.eternalcraft.gripeverde.client.widgets.DiaryTextField field){field.focused=true;}public void tick(){}')
 STUBS.update({
-    'org/lwjgl/glfw/GLFW.java': 'package org.lwjgl.glfw;public class GLFW{public static final int GLFW_KEY_ENTER=257,GLFW_KEY_KP_ENTER=335;}',
+    'org/lwjgl/glfw/GLFW.java': 'package org.lwjgl.glfw;public class GLFW{public static final int GLFW_KEY_ENTER=257,GLFW_KEY_KP_ENTER=335,GLFW_KEY_PAGE_UP=266,GLFW_KEY_PAGE_DOWN=267,GLFW_KEY_HOME=268,GLFW_KEY_END=269;}',
     P+'client/widgets/DiaryButton.java': '''package com.eternalcraft.gripeverde.client.widgets;
 import net.minecraft.network.chat.Component;import net.minecraft.client.gui.components.AbstractWidget;
 public class DiaryButton extends AbstractWidget {public Runnable action;public boolean active=true;public Component message;public enum Icon{NONE}public enum Variant{SECONDARY}
@@ -52,8 +52,8 @@ public Snapshot snapshot(){return state;}public void importLink(String u){import
 public static URI validateLink(String s){if(!s.startsWith("https://"))throw new IllegalArgumentException();return URI.create(s);}}
 ''',
     P+'client/audio/LocalMenuMusic.java': '''package com.eternalcraft.gripeverde.client.audio;
-public class LocalMenuMusic {public static LocalMusicLibrary lib=new LocalMusicLibrary();public static boolean paused;public static String playing;
-public static LocalMusicLibrary library(){return lib;}public static boolean isPlaying(){return playing!=null;}public static boolean isPaused(){return paused;}public static String currentId(){return playing;}public static String playbackStatus(){return "";}
+public class LocalMenuMusic {public static LocalMusicLibrary lib=new LocalMusicLibrary();public static boolean paused;public static String playing,error="";
+public static LocalMusicLibrary library(){return lib;}public static boolean isPlaying(){return playing!=null;}public static boolean isPaused(){return paused;}public static String currentId(){return playing;}public static String playbackStatus(){return error;}
 public static void play(String id){playing=id;}public static void togglePause(){paused=!paused;}public static void skip(int d){}public static void stop(){playing=null;}}
 ''',
 })
@@ -68,14 +68,29 @@ public class MusicScreenHarness {
   Screen parent=new Screen(Component.literal("parent"));var lib=LocalMenuMusic.library();List<LocalMusicLibrary.Track> tracks=new ArrayList<>();
   for(int i=0;i<40;i++)tracks.add(new LocalMusicLibrary.Track("id"+i,"Very long audio title ".repeat(10)+i));
   int cases=0;
-  for(int width:new int[]{240,280,320,360,480,854})for(int height:new int[]{180,190,200,220,240,280,360,480}){
-   lib.state=new LocalMusicLibrary.Snapshot(tracks,true,false,"ready");DiaryMusicLibraryScreen screen=new DiaryMusicLibraryScreen(parent);screen.rebuild(width,height);
+  for(int width:new int[]{180,200,240,280,320,360,480,854})for(int height:new int[]{160,170,180,190,200,220,240,280,360,480}){
+   LocalMenuMusic.error="";lib.state=new LocalMusicLibrary.Snapshot(tracks,true,false,"ready");DiaryMusicLibraryScreen screen=new DiaryMusicLibraryScreen(parent);screen.rebuild(width,height);
    for(var render:screen.renderables){AbstractWidget a=(AbstractWidget)render;
     check(a.width>0&&a.height>0&&a.x>=0&&a.y>=0&&a.x+a.width<=width&&a.y+a.height<=height,"music control outside viewport "+width+"x"+height);
     for(var other:screen.renderables)if(other!=render){AbstractWidget b=(AbstractWidget)other;
      check(!(a.x<b.x+b.width&&a.x+a.width>b.x&&a.y<b.y+b.height&&a.y+a.height>b.y),"music controls overlap");}
    }
    DiaryTextField link=(DiaryTextField)field(screen,"link");link.setValue("https://youtu.be/example");screen.tick();
+   check(!((DiaryButton)field(screen,"pagePrevious")).active&&((DiaryButton)field(screen,"pageNext")).active,"first page boundary buttons wrong");
+   invoke(screen,"changePage",Integer.MIN_VALUE);check(field(screen,"link")==link,"boundary page action rebuilt widgets");
+   check(!screen.keyPressed(269,0,0)&&(int)field(screen,"page")==0,"End hijacked URL editing");
+   int sx=(int)field(screen,"x"),sy=(int)field(screen,"y");
+   check(!screen.mouseScrolled(0,0,-1)&&!screen.mouseScrolled(sx+20,sy+40,-1),"wheel outside list changed page");
+   check(!screen.mouseScrolled(sx+20,sy+65,Double.NaN)&&!screen.mouseScrolled(sx+20,sy+65,0),"invalid wheel delta accepted");
+   check(screen.mouseScrolled(sx+20,sy+65,-1)&&(int)field(screen,"page")==1,"wheel did not advance");
+   check(((DiaryTextField)field(screen,"link")).getValue().equals("https://youtu.be/example"),"wheel lost link");
+   screen.mouseScrolled(sx+20,sy+65,1);((DiaryTextField)field(screen,"link")).focused=false;
+   check(!screen.keyPressed(269,0,2)&&(int)field(screen,"page")==0,"modified shortcut hijacked");
+   check(screen.keyPressed(269,0,0)&&(int)field(screen,"page")>0,"End did not reach last page");
+   check(!((DiaryButton)field(screen,"pageNext")).active&&((DiaryButton)field(screen,"pagePrevious")).active,"last page boundary buttons wrong");
+   int end=(int)field(screen,"page");screen.keyPressed(266,0,0);check((int)field(screen,"page")==end-1,"PageUp did not move");
+   screen.keyPressed(267,0,0);check((int)field(screen,"page")==end,"PageDown did not move");
+   screen.keyPressed(268,0,0);check((int)field(screen,"page")==0,"Home did not return to start");
    int oldSize=screen.renderables.size();invoke(screen,"changePage",1000);check((int)field(screen,"page")>0,"pagination never advanced");
    check(((DiaryTextField)field(screen,"link")).getValue().equals("https://youtu.be/example"),"pagination lost typed link");
    invoke(screen,"changePage",-1000);screen.rebuild(width,height);check(screen.renderables.size()==oldSize,"resize duplicated widgets");
@@ -85,9 +100,19 @@ public class MusicScreenHarness {
    int imports=lib.imports;invoke(screen,"requestImport");check(Minecraft.instance.screen instanceof DiaryConfirmScreen,"download had no consent");
    ((DiaryConfirmScreen)Minecraft.instance.screen).action.accept(false);check(lib.imports==imports&&Minecraft.instance.screen==screen,"cancel downloaded audio or lost parent");
    invoke(screen,"requestImport");((DiaryConfirmScreen)Minecraft.instance.screen).action.accept(true);check(lib.imports==imports+1,"accepted download not requested exactly once");
+   LocalMenuMusic.error="playback_error";
+   for(String code:List.of("ready","imported","removed","cancelled")){
+    lib.state=new LocalMusicLibrary.Snapshot(tracks,true,false,code);GuiGraphics error=new GuiGraphics();screen.render(error,0,0,0);
+    check(error.texts.stream().anyMatch(t->t.value().startsWith("No se pudo reproducir")),"playback error hidden by "+code);
+   }
+   lib.state=new LocalMusicLibrary.Snapshot(tracks,true,false,"storage_error");GuiGraphics storage=new GuiGraphics();screen.render(storage,0,0,0);
+   check(storage.texts.stream().anyMatch(t->t.value().startsWith("Error de almacenamiento")),"playback error hid storage failure");
+   lib.state=new LocalMusicLibrary.Snapshot(tracks,false,false,"ready");GuiGraphics disabled=new GuiGraphics();screen.render(disabled,0,0,0);
+   check(disabled.texts.stream().noneMatch(t->t.value().startsWith("No se pudo reproducir")),"stale playback error shown with local disabled");
    lib.state=new LocalMusicLibrary.Snapshot(tracks,true,true,"importing");screen.tick();check(((DiaryButton)field(screen,"add")).message.getString().equals("Cancelar"),"busy did not expose cancel");
    int cancels=lib.cancels;invoke(screen,"requestImport");check(lib.cancels==cancels+1,"cancel did not reach importer");
    lib.state=new LocalMusicLibrary.Snapshot(List.of(),false,false,"ready");screen.tick();check((int)field(screen,"page")==0,"empty list retained invalid page");
+   check(!((DiaryButton)field(screen,"pagePrevious")).active&&!((DiaryButton)field(screen,"pageNext")).active,"empty library retained page actions");
    screen.onClose();check(Minecraft.instance.screen==parent,"music library lost its parent");cases++;
   }
   System.out.println("Music library GUI: "+cases+" layouts, resize, consent, cancellation and pagination passed");

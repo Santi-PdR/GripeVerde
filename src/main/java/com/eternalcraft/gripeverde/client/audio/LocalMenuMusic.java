@@ -48,6 +48,8 @@ public final class LocalMenuMusic {
     }
 
     public static void play(String id) {
+        var snapshot = library().snapshot();
+        if (snapshot.busy() || snapshot.tracks().stream().noneMatch(track -> track.id().equals(id))) return;
         requestedId = id;
         paused = false;
         failed.clear();
@@ -58,17 +60,28 @@ public final class LocalMenuMusic {
 
     public static void togglePause() {
         paused = !paused;
-        if (paused) { requestedId = currentId; stop(); }
+        if (paused) {
+            if (requestedId == null) requestedId = currentId;
+            stop();
+        } else {
+            // An explicit retry must also recover after every track failed.
+            failed.clear();
+            playbackStatus = "";
+        }
     }
 
     public static void skip(int direction) {
         var tracks = library().snapshot().tracks();
-        if (tracks.isEmpty()) return;
+        if (tracks.isEmpty() || direction == 0) return;
+        String anchor = requestedId != null ? requestedId : currentId;
         int index = -1;
-        for (int i = 0; i < tracks.size(); i++) if (tracks.get(i).id().equals(currentId)) index = i;
-        requestedId = tracks.get(Math.floorMod(index + direction, tracks.size())).id();
+        for (int i = 0; i < tracks.size(); i++) if (tracks.get(i).id().equals(anchor)) index = i;
+        // Previous from an unstarted/removed selection means the last track.
+        if (index < 0) index = direction > 0 ? -1 : 0;
+        requestedId = tracks.get(Math.floorMod(index + Integer.signum(direction), tracks.size())).id();
         paused = false;
         failed.clear();
+        playbackStatus = "";
         stop();
     }
 
@@ -94,6 +107,7 @@ public final class LocalMenuMusic {
             current.setDynamicVolume(volume);
             boolean active = mc.getSoundManager().isActive(current);
             observedActive |= active;
+            if (active && !current.decodeFailed()) playbackStatus = "";
             if (current.getElapsedMs() < 1500) return;
             if (!current.isStopped() && active) return;
             // A decoder/device failure must not spin forever through broken files.
