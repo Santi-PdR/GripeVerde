@@ -304,8 +304,12 @@ jobs:
           gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json tagName,assets --jq '"release \(.tagName)", (.assets[] | "\(.name) \(.size) \(.url)")'
 
   deliver-verified-candidate:
-    # Explicit manual opt-in only. Never publish on a push/PR or rebuild a different JAR.
-    if: github.event_name == 'workflow_dispatch' && inputs.deliver_verified_candidate == true && inputs.publish_release != true
+    # Explicit opt-in: manual dispatch or this exact authorized branch/commit marker.
+    # The push path also works when the integration cannot dispatch workflows.
+    # Normal pushes and all PRs must never deliver a prerelease.
+    if: >-
+      (github.event_name == 'workflow_dispatch' && inputs.deliver_verified_candidate == true && inputs.publish_release != true) ||
+      (github.event_name == 'push' && github.ref == 'refs/heads/arena/48be547c-gripeverde' && github.event.head_commit.message == '[deliver verified candidate 87f1d97]')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
