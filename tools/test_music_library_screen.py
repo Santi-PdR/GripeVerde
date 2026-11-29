@@ -2,7 +2,7 @@
 """Compile the real music library screen with GUI/library doubles.
 
 Tests viewport bounds, non-overlapping controls, pagination, typed link survival,
-modal cancellation, busy state and return to parent. Not a pixel/render test.
+direct imports, deletion confirmation, busy state and return to parent. Not a pixel/render test.
 """
 from pathlib import Path
 import shutil
@@ -97,9 +97,18 @@ public class MusicScreenHarness {
    GuiGraphics g=new GuiGraphics();screen.render(g,-100,-100,0);g.flush();
    for(var t:g.texts){check(t.x()>=0&&t.x()+t.width()<=width,"music header outside viewport");
     for(var r:screen.renderables){var a=(AbstractWidget)r;check(!(t.x()<a.x+a.width&&t.x()+t.width()>a.x&&t.y()<a.y+a.height&&t.y()+t.height()>a.y),"music header overlaps control");}}
-   int imports=lib.imports;invoke(screen,"requestImport");check(Minecraft.instance.screen instanceof DiaryConfirmScreen,"download had no consent");
-   ((DiaryConfirmScreen)Minecraft.instance.screen).action.accept(false);check(lib.imports==imports&&Minecraft.instance.screen==screen,"cancel downloaded audio or lost parent");
-   invoke(screen,"requestImport");((DiaryConfirmScreen)Minecraft.instance.screen).action.accept(true);check(lib.imports==imports+1,"accepted download not requested exactly once");
+   int imports=lib.imports;Screen before=Minecraft.instance.screen;invoke(screen,"requestImport");
+   check(lib.imports==imports+1&&lib.imported.equals("https://youtu.be/example"),"Add did not import exactly once");
+   check(Minecraft.instance.screen==before,"Add opened a confirmation modal");
+   ((DiaryTextField)field(screen,"link")).focused=true;screen.keyPressed(257,0,0);
+   check(lib.imports==imports+2&&Minecraft.instance.screen==before,"Enter did not import directly exactly once");
+   int removes=lib.removes;invoke(screen,"confirmRemove",tracks.get(0));
+   check(Minecraft.instance.screen instanceof DiaryConfirmScreen,"deletion lost its safety confirmation");
+   ((DiaryConfirmScreen)Minecraft.instance.screen).action.accept(false);check(lib.removes==removes&&Minecraft.instance.screen==screen,"cancel deleted audio or lost screen");
+   invoke(screen,"confirmRemove",tracks.get(0));((DiaryConfirmScreen)Minecraft.instance.screen).action.accept(true);
+   check(lib.removes==removes+1,"confirmed removal missing");
+   int oldCancels=lib.cancels;lib.state=new LocalMusicLibrary.Snapshot(tracks,true,true,"saving");invoke(screen,"requestImport");
+   check(lib.cancels==oldCancels&&lib.imports==imports+2,"Add during save cancelled another operation");
    LocalMenuMusic.error="playback_error";
    for(String code:List.of("ready","imported","removed","cancelled")){
     lib.state=new LocalMusicLibrary.Snapshot(tracks,true,false,code);GuiGraphics error=new GuiGraphics();screen.render(error,0,0,0);error.flush();
@@ -115,7 +124,7 @@ public class MusicScreenHarness {
    check(!((DiaryButton)field(screen,"pagePrevious")).active&&!((DiaryButton)field(screen,"pageNext")).active,"empty library retained page actions");
    screen.onClose();check(Minecraft.instance.screen==parent,"music library lost its parent");cases++;
   }
-  System.out.println("Music library GUI: "+cases+" layouts, resize, consent, cancellation and pagination passed");
+  System.out.println("Music library GUI: "+cases+" layouts, resize, direct imports, deletion confirmation and pagination passed");
  }
 }'''
 

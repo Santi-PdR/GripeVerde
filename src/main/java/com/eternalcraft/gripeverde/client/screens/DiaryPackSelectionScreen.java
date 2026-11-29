@@ -286,7 +286,7 @@ public class DiaryPackSelectionScreen extends PackSelectionScreen {
                 Component shownDescription = compatibilityDescription != null
                     ? compatibilityDescription : description;
                 packDescription(child, shownDescription, textW)
-                    .renderLeftAligned(g, textX, rowTop + 12, 10,
+                    .renderLeftAlignedNoShadow(g, textX, rowTop + 12, 10,
                         compatibilityDescription != null ? 0xFF8C2A1E : 0xFF6B5533);
                 g.fill(x1 + 3, rowBottom - 1, x2 - 3, rowBottom, 0x2E6B5533);
             }
@@ -302,7 +302,7 @@ public class DiaryPackSelectionScreen extends PackSelectionScreen {
             return cached.label();
         }
         if (this.packDescriptions.size() >= 256) this.packDescriptions.clear();
-        MultiLineLabel label = MultiLineLabel.create(this.font, text, width, 2);
+        MultiLineLabel label = MultiLineLabel.create(this.font, Component.literal(text.getString()), width, 2);
         this.packDescriptions.put(child, new CachedPackDescription(text.copy(), width, label));
         return label;
     }

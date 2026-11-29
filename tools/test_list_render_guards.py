@@ -81,8 +81,8 @@ class ListRenderGuardTests(unittest.TestCase):
     def test_partial_pack_rows_stay_anchored(self):
         for old, new in (
             ('textX, rowTop + 1,', 'textX, drawTop + 1,'),
-            ('.renderLeftAligned(g, textX, rowTop + 12, 10,',
-             '.renderLeftAligned(g, textX, drawTop + 12, 10,'),
+            ('.renderLeftAlignedNoShadow(g, textX, rowTop + 12, 10,',
+             '.renderLeftAlignedNoShadow(g, textX, drawTop + 12, 10,'),
             ('if (drawBottom <= drawTop) continue;',
              'if (drawBottom - drawTop < 12) continue;'),
             ('g.fill(x1 + 3, rowBottom - 1, x2 - 3, rowBottom,',
@@ -135,8 +135,8 @@ class ListRenderGuardTests(unittest.TestCase):
             ('? compatibilityDescription : description;', '? description : description;'),
             ('packDescription(child, shownDescription, textW)',
              'packDescription(child, description, textW)'),
-            ('.renderLeftAligned(g, textX, rowTop + 12, 10,',
-             '.renderLeftAligned(g, textX, drawTop + 12, 10,'),
+            ('.renderLeftAlignedNoShadow(g, textX, rowTop + 12, 10,',
+             '.renderLeftAlignedNoShadow(g, textX, drawTop + 12, 10,'),
         ):
             with self.subTest(old=old):
                 self.assert_rejected(PACK, old, new)
@@ -146,8 +146,8 @@ class ListRenderGuardTests(unittest.TestCase):
             ('cached.width() == width && cached.text().equals(text)', 'cached.width() == width'),
             ('return cached.label();', 'return MultiLineLabel.EMPTY;'),
             ('this.packDescriptions.size() >= 256', 'this.packDescriptions.size() >= 1000000'),
-            ('MultiLineLabel.create(this.font, text, width, 2)',
-             'MultiLineLabel.create(this.font, text, width, 1)'),
+            ('MultiLineLabel.create(this.font, Component.literal(text.getString()), width, 2)',
+             'MultiLineLabel.create(this.font, Component.literal(text.getString()), width, 1)'),
             ('new CachedPackDescription(text.copy(), width, label)',
              'new CachedPackDescription(text, width, label)'),
             ('description = d == null ? Component.empty() : d;',

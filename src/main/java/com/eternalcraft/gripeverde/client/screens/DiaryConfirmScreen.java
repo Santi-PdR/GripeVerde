@@ -8,10 +8,12 @@ import com.eternalcraft.gripeverde.client.widgets.DiaryButton;
 import it.unimi.dsi.fastutil.booleans.BooleanConsumer;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractWidget;
-import net.minecraft.client.gui.components.MultiLineLabel;
 import net.minecraft.client.gui.screens.ConfirmScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.FormattedCharSequence;
+
+import java.util.List;
 
 /**
  * Confirmacion generica del cronista.
@@ -26,7 +28,8 @@ public class DiaryConfirmScreen extends ConfirmScreen {
     private final Screen parent;
     // Guardamos el mensaje propio porque ConfirmScreen.message es private
     private final Component ownMessage;
-    private MultiLineLabel ownMultilineMessage;
+    private List<FormattedCharSequence> ownMessageLines;
+    private int messageScroll;
     private DiaryButton diaryYes;
     private DiaryButton diaryNo;
     private int decisionDelay;
@@ -59,7 +62,7 @@ public class DiaryConfirmScreen extends ConfirmScreen {
             } catch (Throwable ignored) {
             }
         }
-        this.ownMultilineMessage = null;
+        this.ownMessageLines = null;
         super.init();
     }
 
@@ -71,6 +74,78 @@ public class DiaryConfirmScreen extends ConfirmScreen {
         return Math.min(PANEL_MAX_H, Math.max(1, this.height - 30));
     }
 
+    private int titleTop() {
+        return (this.height - panelHeight()) / 2 + (panelHeight() < 130 ? 8 : 22);
+    }
+
+    private int dividerTop() { return titleTop() + this.font.lineHeight + 5; }
+    private int messageTop() { return dividerTop() + (panelHeight() < 130 ? 10 : 14); }
+    private int buttonTop() { return (this.height + panelHeight()) / 2 - 36; }
+
+    private boolean showDestructionNote() {
+        return com.eternalcraft.gripeverde.client.lore.ChroniclerMemory.counter("destroys") >= 3
+            && buttonTop() - this.font.lineHeight - 14 >= messageTop() + this.font.lineHeight + 2;
+    }
+
+    private int messageBottom() {
+        return buttonTop() - (showDestructionNote() ? this.font.lineHeight + 14 : panelHeight() < 130 ? 4 : 8);
+    }
+
+    private int visibleMessageLines() {
+        return Math.max(0, (messageBottom() - messageTop()) / (this.font.lineHeight + 2));
+    }
+
+    private void prepareMessage() {
+        if (this.ownMessageLines == null) {
+            // Vanilla MultiLineLabel.renderCentered adds a dark shadow. On paper
+            // that looks like broken bold. Strip styles and draw every glyph once.
+            this.ownMessageLines = this.font.split(Component.literal(
+                this.ownMessage == null ? "" : this.ownMessage.getString()), Math.max(1, panelWidth() - 40));
+        }
+        this.messageScroll = Math.min(this.messageScroll, Math.max(0, this.ownMessageLines.size() - visibleMessageLines()));
+    }
+
+    private void drawMessage(GuiGraphics gfx, int panelX, int panelW) {
+        prepareMessage();
+        int rows = visibleMessageLines();
+        if (rows == 0) return;
+        gfx.flush();
+        gfx.enableScissor(panelX + 20, messageTop(), panelX + panelW - 20, messageBottom());
+        try {
+            for (int row = 0; row < rows && row + this.messageScroll < this.ownMessageLines.size(); row++) {
+                var line = this.ownMessageLines.get(row + this.messageScroll);
+                gfx.drawString(this.font, line, (this.width - this.font.width(line)) / 2,
+                    messageTop() + row * (this.font.lineHeight + 2), DiaryChrome.INK_SUBTITLE, false);
+            }
+        } finally {
+            try { gfx.flush(); } finally { gfx.disableScissor(); }
+        }
+        if (this.ownMessageLines.size() > rows) {
+            int bodyH = messageBottom() - messageTop();
+            int thumbH = Math.min(bodyH, Math.max(4, bodyH * rows / this.ownMessageLines.size()));
+            int thumbY = messageTop() + (bodyH - thumbH) * this.messageScroll / (this.ownMessageLines.size() - rows);
+            gfx.fill(panelX + panelW - 14, messageTop(), panelX + panelW - 12, messageBottom(), 0x306B5533);
+            gfx.fill(panelX + panelW - 14, thumbY, panelX + panelW - 12, thumbY + thumbH, 0xA06B5533);
+        }
+    }
+
+    private void scrollMessage(int lines) {
+        prepareMessage();
+        this.messageScroll = (int) Math.max(0L, Math.min((long) this.messageScroll + lines,
+            Math.max(0, this.ownMessageLines.size() - visibleMessageLines())));
+    }
+
+    @Override
+    public boolean mouseScrolled(double mouseX, double mouseY, double delta) {
+        int left = (this.width - panelWidth()) / 2;
+        if (mouseX >= left + 16 && mouseX < left + panelWidth() - 16
+                && mouseY >= messageTop() && mouseY < messageBottom() && Double.isFinite(delta) && delta != 0) {
+            scrollMessage(delta > 0 ? -3 : 3);
+            return true;
+        }
+        return super.mouseScrolled(mouseX, mouseY, delta);
+    }
+
     /** Use the parent's supported hook: no hidden duplicate buttons/reflection. */
     @Override
     protected void addButtons(int ignoredY) {
@@ -78,9 +153,7 @@ public class DiaryConfirmScreen extends ConfirmScreen {
         int gap = 12;
         int btnW = Math.max(1, Math.min(100, (this.panelWidth() - 32 - gap) / 2));
         int btnH = 20;
-        int panelH = this.panelHeight();
-        int panelY = (this.height - panelH) / 2;
-        int btnY = panelY + panelH - btnH - 16;
+        int btnY = buttonTop();
         int totalW = btnW * 2 + gap;
         int startX = (this.width - totalW) / 2;
 
@@ -171,31 +244,23 @@ public class DiaryConfirmScreen extends ConfirmScreen {
 
         try {
             DiaryChrome.drawCornerOrnaments(gfx, panelX, panelY, panelW, panelH);
-            DiaryChrome.drawRegistryTag(gfx, panelX, panelY, panelW, panelH, "REG. XIV");
+            if (panelH >= 130) DiaryChrome.drawRegistryTag(gfx, panelX, panelY, panelW, panelH, "REG. XIV");
 
-            int titleY = panelY + 18;
+            int titleY = titleTop();
             String titleStr = DiaryChrome.fitCached(this.font, this.title.getString(), Math.max(0, panelW - 48));
             int titleW = DiaryChrome.widthCached(this.font, titleStr);
             gfx.drawString(this.font, titleStr, (this.width - titleW) / 2, titleY, DiaryChrome.INK_TITLE, false);
-            DiaryChrome.drawInkDivider(gfx, panelX + 24, titleY + 14, panelW - 48);
-            DiaryChrome.drawDivisorLozenge(gfx, this.width / 2, titleY + 14);
+            DiaryChrome.drawInkDivider(gfx, panelX + 24, dividerTop(), panelW - 48);
+            DiaryChrome.drawDivisorLozenge(gfx, this.width / 2, dividerTop());
 
-            if (this.ownMultilineMessage == null && this.ownMessage != null) {
-                this.ownMultilineMessage = MultiLineLabel.create(this.font, this.ownMessage, Math.max(1, panelW - 40));
-            }
-            if (this.ownMultilineMessage != null) {
-                int msgY = titleY + 28;
-                this.ownMultilineMessage.renderCentered(gfx, this.width / 2, msgY,
-                    this.font.lineHeight + 2, DiaryChrome.INK_SUBTITLE);
-            }
-
-            if (com.eternalcraft.gripeverde.client.lore.ChroniclerMemory.counter("destroys") >= 3) {
+            drawMessage(gfx, panelX, panelW);
+            if (showDestructionNote()) {
                 String line = com.eternalcraft.gripeverde.client.lore.Discoveries.isEnglish()
                     ? "The cabinet remembers what you destroy."
                     : "El gabinete recuerda lo que destruyes.";
                 line = DiaryChrome.fitCached(this.font, line, Math.max(0, panelW - 32));
                 int lw = DiaryChrome.widthCached(this.font, line);
-                gfx.drawString(this.font, line, (this.width - lw) / 2, panelY + panelH - 42,
+                gfx.drawString(this.font, line, (this.width - lw) / 2, buttonTop() - this.font.lineHeight - 8,
                     com.eternalcraft.gripeverde.client.render.DiaryTheme.withAlpha(0xFF6E1F16, 150), false);
             }
             com.eternalcraft.gripeverde.client.lore.Discoveries.drawToast(gfx, this.width);
@@ -219,6 +284,16 @@ public class DiaryConfirmScreen extends ConfirmScreen {
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
         if (this.decisionMade) return true;
+        if (modifiers == 0) {
+            if (keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_PAGE_UP || keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_PAGE_DOWN) {
+                scrollMessage((keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_PAGE_UP ? -1 : 1) * Math.max(1, visibleMessageLines()));
+                return true;
+            }
+            if (keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_HOME || keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_END) {
+                scrollMessage(keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_HOME ? Integer.MIN_VALUE : Integer.MAX_VALUE);
+                return true;
+            }
+        }
         if (keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER || keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_KP_ENTER) {
             if (this.decisionDelay > 0) return true;
             // Enter follows the focused decision, not a translated label match.

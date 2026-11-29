@@ -406,7 +406,7 @@ def check_pack_selection_single_render(path, clean):
         return [(path, line,
                  'Packs: adquirir recorte antes de pintar y liberarlo siempre en finally')]
     if ('textX, rowTop + 1,' not in rows_paint
-            or '.renderLeftAligned(g, textX, rowTop + 12, 10,' not in rows_paint
+            or '.renderLeftAlignedNoShadow(g, textX, rowTop + 12, 10,' not in rows_paint
             or 'if (drawBottom <= drawTop) continue;' not in rows_paint
             or 'g.fill(x1 + 3, rowBottom - 1, x2 - 3, rowBottom,' not in rows_paint
             or re.search(r'textX\s*,\s*drawTop\s*\+', rows_paint)):
@@ -427,7 +427,7 @@ def check_pack_selection_single_render(path, clean):
             or 'compatibilityDescription = entry.getCompatibility().getDescription();' not in rows_paint
             or 'packDescription(child, shownDescription, textW)' not in rows_paint
             or '? compatibilityDescription : description;' not in rows_paint
-            or '.renderLeftAligned(g, textX, rowTop + 12, 10,' not in rows_paint):
+            or '.renderLeftAlignedNoShadow(g, textX, rowTop + 12, 10,' not in rows_paint):
         line = clean[:max(0, warning_start)].count(chr(10)) + 1
         return [(path, line,
                  'Packs: reponer el aviso de incompatibilidad con hover, foco y pantalla táctil vanilla')]
@@ -436,7 +436,7 @@ def check_pack_selection_single_render(path, clean):
         'cached.width() == width && cached.text().equals(text)',
         'return cached.label();',
         'this.packDescriptions.size() >= 256',
-        'MultiLineLabel.create(this.font, text, width, 2)',
+        'MultiLineLabel.create(this.font, Component.literal(text.getString()), width, 2)',
         'new CachedPackDescription(text.copy(), width, label)',
     )
     removed, _ = method_body('public void removed()')

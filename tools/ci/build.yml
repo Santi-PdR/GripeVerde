@@ -45,7 +45,7 @@ jobs:
 
       - name: Test local music import, cancellation, persistence and playback ownership
         run: python3 tools/test_local_music.py --require-java
-      - name: Test music library screen geometry, pagination and download consent
+      - name: Test music library geometry, pagination, direct imports and confirmed deletion
         run: python3 tools/test_music_library_screen.py --require-java
       - name: Test optional Darkest Hours sound button without a dependency
         run: python3 tools/test_optional_sound_button.py --require-java

@@ -6,6 +6,7 @@ Does not launch Minecraft, render pixels or delete/disconnect anything.
 """
 from pathlib import Path
 import shutil
+import re
 import subprocess
 import sys
 import tempfile
@@ -18,13 +19,24 @@ PREFIX = 'com/eternalcraft/gripeverde/'
 SOURCE = (ROOT / ('src/main/java/'+PREFIX+'client/screens/DiaryConfirmScreen.java')).read_text()
 STUBS = {
     'it/unimi/dsi/fastutil/booleans/BooleanConsumer.java': 'package it.unimi.dsi.fastutil.booleans; public interface BooleanConsumer {void accept(boolean value);}',
-    'org/lwjgl/glfw/GLFW.java': 'package org.lwjgl.glfw; public class GLFW {public static final int GLFW_KEY_ENTER=257,GLFW_KEY_KP_ENTER=335,GLFW_KEY_ESCAPE=256;}',
+    'org/lwjgl/glfw/GLFW.java': 'package org.lwjgl.glfw; public class GLFW {public static final int GLFW_KEY_ENTER=257,GLFW_KEY_KP_ENTER=335,GLFW_KEY_ESCAPE=256,GLFW_KEY_PAGE_UP=266,GLFW_KEY_PAGE_DOWN=267,GLFW_KEY_HOME=268,GLFW_KEY_END=269;}',
     'net/minecraft/network/chat/Component.java': '''package net.minecraft.network.chat;
 public record Component(String text) { public static Component literal(String text){return new Component(text);} public String getString(){return text;} }''',
+    'net/minecraft/util/FormattedCharSequence.java': 'package net.minecraft.util;public record FormattedCharSequence(String text){}',
     'net/minecraft/client/gui/Font.java': '''package net.minecraft.client.gui;
-public class Font {public int lineHeight=9;public int width(String text){return text.length();}}''',
+import java.util.*;import net.minecraft.util.FormattedCharSequence;import net.minecraft.network.chat.Component;
+public class Font {public int lineHeight=9;public static int creations,lastWidth;
+public int width(String text){return text.length()*6;}public int width(FormattedCharSequence text){return width(text.text());}
+public List<FormattedCharSequence> split(Component text,int width){creations++;lastWidth=width;var lines=new ArrayList<FormattedCharSequence>();int chars=Math.max(1,width/6);String s=text.getString();for(int i=0;i<s.length();i+=chars)lines.add(new FormattedCharSequence(s.substring(i,Math.min(s.length(),i+chars))));return lines;}}
+''',
     'net/minecraft/client/gui/GuiGraphics.java': '''package net.minecraft.client.gui;
-public class GuiGraphics {public void drawString(Font f,String text,int x,int y,int color,boolean shadow){}}''',
+import java.util.*;import net.minecraft.util.FormattedCharSequence;
+public class GuiGraphics {public record Text(String text,int x,int y,int width,int height,boolean shadow,int color){}public List<Text> texts=new ArrayList<>();public Deque<int[]> clips=new ArrayDeque<>();
+public void drawString(Font f,String text,int x,int y,int color,boolean shadow){texts.add(new Text(text,x,y,f.width(text),f.lineHeight,shadow,color));}
+public void drawString(Font f,FormattedCharSequence text,int x,int y,int color,boolean shadow){drawString(f,text.text(),x,y,color,shadow);}
+public void fill(int x,int y,int r,int b,int color){}public void flush(){}
+public void enableScissor(int x,int y,int r,int b){clips.push(new int[]{x,y,r,b});}public void disableScissor(){clips.pop();}}
+''',
     'net/minecraft/client/Minecraft.java': '''package net.minecraft.client;
 import net.minecraft.client.gui.screens.Screen;
 public class Minecraft {public Screen screen; public int transitions; public void setScreen(Screen screen){this.screen=screen;transitions++;}}''',
@@ -37,13 +49,6 @@ public class AbstractWidget implements Renderable {
     public AbstractWidget(int x,int y,int w,int h,Component label){this.x=x;this.y=y;width=w;height=h;message=label;}
     public Component getMessage(){return message;}
     public void render(net.minecraft.client.gui.GuiGraphics g,int x,int y,float tick){}
-}''',
-    'net/minecraft/client/gui/components/MultiLineLabel.java': '''package net.minecraft.client.gui.components;
-import net.minecraft.client.gui.*; import net.minecraft.network.chat.Component;
-public class MultiLineLabel {
-    public static int creations,lastWidth;
-    public static MultiLineLabel create(Font font,Component text,int width){creations++;lastWidth=width;return new MultiLineLabel();}
-    public void renderCentered(GuiGraphics g,int x,int y,int step,int color){}
 }''',
     'net/minecraft/client/gui/screens/Screen.java': '''package net.minecraft.client.gui.screens;
 import java.util.*;import net.minecraft.client.gui.*;import net.minecraft.client.gui.components.*;import net.minecraft.network.chat.Component;
@@ -58,6 +63,7 @@ public class Screen {
     public List<AbstractWidget> children(){return children;}
     protected <T extends AbstractWidget>T addRenderableWidget(T child){renderables.add(child);children.add(child);return child;}
     public Object getFocused(){return focused;}public void setFocused(Object focused){this.focused=focused;}
+    public boolean mouseScrolled(double x,double y,double delta){return false;}
     public void tick(){}
     public void render(GuiGraphics g,int x,int y,float tick){}
     public void renderBackground(GuiGraphics g){}
@@ -112,7 +118,7 @@ public class DiaryChrome {
     public static void drawRegistryTag(GuiGraphics g,int x,int y,int w,int h,String tag){}
     public static void drawInkDivider(GuiGraphics g,int x,int y,int w){}
     public static void drawDivisorLozenge(GuiGraphics g,int x,int y){}
-    public static String fitCached(Font font,String text,int w){return text;}
+    public static String fitCached(Font font,String text,int w){return text.substring(0,Math.min(text.length(),Math.max(0,w/6)));}
     public static int widthCached(Font font,String text){return font.width(text);}
 }''',
     PREFIX+'client/render/PaperTexture.java': '''package com.eternalcraft.gripeverde.client.render;
@@ -126,13 +132,13 @@ import com.eternalcraft.gripeverde.client.widgets.DiaryButton;
 import com.eternalcraft.gripeverde.client.audio.UiSounds;
 import com.eternalcraft.gripeverde.client.lore.*;
 import net.minecraft.client.gui.*;
-import net.minecraft.client.gui.components.MultiLineLabel;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 public class ConfirmHarness {
     static void check(boolean ok,String reason){if(!ok)throw new AssertionError(reason);}
     static DiaryButton yes(DiaryConfirmScreen screen){return (DiaryButton)screen.children().get(0);}
     static DiaryButton no(DiaryConfirmScreen screen){return (DiaryButton)screen.children().get(1);}
+    static int number(DiaryConfirmScreen s,String method){try{var m=DiaryConfirmScreen.class.getDeclaredMethod(method);m.setAccessible(true);return (int)m.invoke(s);}catch(Exception e){throw new RuntimeException(e);}}
     static int calls;static boolean decision;
     static void callback(boolean accepted){calls++;decision=accepted;}
     static void cancelled(){check(calls==1&&!decision,"expected one cancellation");check(ChroniclerMemory.destroys==0&&UiSounds.custom==0,"cancel recorded destruction");}
@@ -201,10 +207,10 @@ public class ConfirmHarness {
             case "zero_negative_delay" -> {screen.setDelay(4);screen.setDelay(0);check(yes(screen).active,"zero delay did not enable");screen.setDelay(-1);check(no(screen).active,"negative delay stuck");}
             case "resolved_survives_resize" -> {yes(screen).onPress();screen.rebuild(320,180);screen.setDelay(0);check(!yes(screen).active&&!no(screen).active,"resize/delay revived completed decision");yes(screen).onPress();accepted();}
             case "reflow_on_resize" -> {
-                GuiGraphics g=new GuiGraphics();screen.render(g,0,0,0);int oldWidth=MultiLineLabel.lastWidth,creates=MultiLineLabel.creations;
-                screen.render(g,0,0,0);check(MultiLineLabel.creations==creates,"unchanged message rewrapped each frame");
+                GuiGraphics g=new GuiGraphics();screen.render(g,0,0,0);int oldWidth=Font.lastWidth,creates=Font.creations;
+                screen.render(g,0,0,0);check(Font.creations==creates,"unchanged message rewrapped each frame");
                 screen.rebuild(240,180);screen.render(g,0,0,0);
-                check(MultiLineLabel.creations==creates+1&&MultiLineLabel.lastWidth<oldWidth,"message cache survived resize");
+                check(Font.creations==creates+1&&Font.lastWidth<oldWidth,"message cache survived resize");
             }
             case "resize_focus_no", "resize_focus_yes" -> {
                 screen.setFocused(test.endsWith("no")?no(screen):yes(screen));
@@ -213,6 +219,29 @@ public class ConfirmHarness {
                 screen.keyPressed(257,0,0);if(test.endsWith("no"))cancelled();else accepted();
             }
             case "notification_once" -> {screen.rebuild(320,180);screen.rebuild(800,600);check(UiSounds.opens==1&&UiSounds.notifications==1,"resize repeated opening feedback");}
+            case "paragraph_geometry" -> {
+                for(int w:new int[]{160,240,320,460,854})for(int h:new int[]{120,150,180,240,480})
+                for(int count:new int[]{0,3})for(int lineH:new int[]{9,12}){
+                    ChroniclerMemory.destroys=count;
+                    var dialog=new DiaryConfirmScreen(ConfirmHarness::callback,Component.literal("Long confirmation title"),Component.literal("read this message ".repeat(100)+"Z".repeat(120)),parent);
+                    dialog.font.lineHeight=lineH;dialog.rebuild(w,h);GuiGraphics g=new GuiGraphics();g.enableScissor(0,0,w,h);dialog.render(g,0,0,0);
+                    check(g.clips.size()==1,"paragraph leaked its clip");
+                    for(var text:g.texts){
+                        check(!text.shadow(),"paper text has a doubled shadow");
+                        check(text.x()>=0&&text.x()+text.width()<=w&&text.y()>=0&&text.y()+text.height()<=h,"text escaped dialog viewport");
+                        for(var button:dialog.children())check(!(text.x()<button.x+button.width&&text.x()+text.width()>button.x&&text.y()<button.y+button.height&&text.y()+text.height()>button.y),"text overlaps decision button");
+                        if(text.color()==2)check(text.y()>=number(dialog,"messageTop")&&text.y()+text.height()<=number(dialog,"messageBottom"),"paragraph escaped body");
+                    }
+                    check(!dialog.mouseScrolled(0,0,-1),"dialog stole wheel outside body");
+                    check(!dialog.mouseScrolled(w/2,number(dialog,"messageTop")+1,Double.NaN),"invalid wheel accepted");
+                    check(dialog.mouseScrolled(w/2,number(dialog,"messageTop")+1,-1),"message wheel did not scroll");
+                    dialog.keyPressed(269,0,0);GuiGraphics end=new GuiGraphics();dialog.render(end,0,0,0);
+                    check(end.texts.stream().anyMatch(t->t.color()==2&&t.text().startsWith("ZZ")),"last message lines inaccessible");
+                    dialog.keyPressed(268,0,0);GuiGraphics top=new GuiGraphics();dialog.render(top,0,0,0);
+                    check(top.texts.stream().anyMatch(t->t.color()==2&&t.text().startsWith("read")),"Home did not restore first line");
+                    check(calls==0,"scroll accepted/cancelled a decision");
+                }
+            }
             case "compact_layout" -> {
                 screen.rebuild(160,120);DiaryButton a=yes(screen),b=no(screen);
                 check(a.x>=0&&a.y>=0&&b.x+b.width<=160&&b.y+b.height<=120,"compact controls left window");
@@ -228,7 +257,7 @@ CASES = ('two_owned_buttons', 'enter_default', 'keypad_default', 'enter_focused_
          'escape_during_delay', 'double_accept', 'accept_then_close', 'double_cancel', 'reentrant_accept',
          'reentrant_cancel', 'callback_navigation', 'callback_throws_once', 'delay_before_init',
          'delay_after_init', 'delay_survives_resize', 'zero_negative_delay', 'resolved_survives_resize',
-         'reflow_on_resize', 'notification_once', 'compact_layout', 'resize_focus_no', 'resize_focus_yes')
+         'reflow_on_resize', 'notification_once', 'paragraph_geometry', 'compact_layout', 'resize_focus_no', 'resize_focus_yes')
 
 
 class Wiring(unittest.TestCase):
@@ -241,6 +270,16 @@ class Wiring(unittest.TestCase):
         body = method(SOURCE, 'private void finishDecision(')
         self.assertLess(body.index('this.decisionMade = true'), body.index('ChroniclerMemory.bump('))
         self.assertLess(body.index('this.decisionMade = true'), body.index('this.callback.accept('))
+
+    def test_paper_text_has_no_shadowed_paths(self):
+        self.assertNotIn('.renderCentered(', SOURCE)
+        root = ROOT / 'src/main/java/com/eternalcraft/gripeverde/client'
+        for path in root.rglob('*.java'):
+            text = path.read_text()
+            self.assertFalse(re.search(r'drawString\([^;]*?,\s*true\s*\)', text), str(path))
+        pack = (root / 'screens/DiaryPackSelectionScreen.java').read_text()
+        self.assertIn('.renderLeftAlignedNoShadow(', pack)
+        self.assertNotIn('.renderLeftAligned(', pack)
 
     def test_ci_requires_execution(self):
         for path in ('.github/workflows/build.yml', 'tools/ci/build.yml'):

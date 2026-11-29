@@ -70,7 +70,7 @@ public class PackSelectionScreen extends Screen {
 import net.minecraft.client.gui.*;import net.minecraft.network.chat.Component;
 public class MultiLineLabel {String text;int width,lines;Font font;
  public static MultiLineLabel create(Font font,Component text,int width,int lines){var label=new MultiLineLabel();label.font=font;label.text=text.getString();label.width=width;label.lines=lines;return label;}
- public void renderLeftAligned(GuiGraphics g,int x,int y,int lineH,int color){int chars=Math.max(1,width/6);for(int i=0;i<lines&&i*chars<text.length();i++)g.drawString(font,text.substring(i*chars,Math.min(text.length(),(i+1)*chars)),x,y+i*lineH,color,false);}
+ public void renderLeftAlignedNoShadow(GuiGraphics g,int x,int y,int lineH,int color){int chars=Math.max(1,width/6);for(int i=0;i<lines&&i*chars<text.length();i++)g.drawString(font,text.substring(i*chars,Math.min(text.length(),(i+1)*chars)),x,y+i*lineH,color,false);}
 }''',
     'net/minecraft/client/gui/GuiGraphics.java': '''package net.minecraft.client.gui;
 import java.util.*;

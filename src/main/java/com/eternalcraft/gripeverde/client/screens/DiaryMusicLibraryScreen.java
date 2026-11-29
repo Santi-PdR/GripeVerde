@@ -116,16 +116,14 @@ public final class DiaryMusicLibraryScreen extends Screen {
 
     private void requestImport() {
         var library = LocalMenuMusic.library();
-        if (library.snapshot().busy()) { library.cancelImport(); return; }
-        String url = link.getValue();
-        try { LocalMusicLibrary.validateLink(url); }
-        catch (IllegalArgumentException invalid) { library.importLink(url); return; }
-        minecraft.setScreen(new DiaryConfirmScreen(accepted -> {
-            if (accepted) library.importLink(url);
-            minecraft.setScreen(this);
-        }, label("Descargar audio local", "Download local audio"),
-            label("Solo contenido que tengas permiso de descargar. Se usará yt-dlp/FFmpeg y tu conexión; no se enviará al servidor. Una pista, máximo 20 min / 32 MiB. ¿Continuar?",
-                "Only download content you have permission to use. Uses yt-dlp/FFmpeg and your connection; nothing is sent to the server. One track, max 20 min / 32 MiB. Continue?"), this));
+        var snapshot = library.snapshot();
+        if (snapshot.busy()) {
+            if (snapshot.status().equals("importing")) library.cancelImport();
+            return;
+        }
+        // Add/Enter is the explicit download action; do not open another modal.
+        library.importLink(link.getValue());
+        updateControls();
     }
 
     private void confirmRemove(LocalMusicLibrary.Track track) {
@@ -141,8 +139,8 @@ public final class DiaryMusicLibraryScreen extends Screen {
     private void showHelp() {
         minecraft.setScreen(new DiaryConfirmScreen(ignored -> minecraft.setScreen(this),
             label("Música por enlaces", "Music from links"),
-            label("Motor incluido para Windows 10/11 x64: no instales herramientas. Se prepara localmente al importar. Admite YouTube, SoundCloud y Bandcamp según disponibilidad; no Spotify/DRM. Ver docs/MUSICA_LOCAL.md.",
-                "Engine included for Windows 10/11 x64: no tools to install. Prepared locally on import. YouTube, SoundCloud and Bandcamp depend on availability; no Spotify/DRM. See docs/MUSICA_LOCAL.md."),
+            label("Descarga solo contenido autorizado. Motor incluido para Windows 10/11 x64: no instales herramientas. Se prepara localmente al importar. Admite YouTube, SoundCloud y Bandcamp según disponibilidad; no Spotify/DRM. Ver docs/MUSICA_LOCAL.md.",
+                "Only download authorized content. Engine included for Windows 10/11 x64: no tools to install. Prepared locally on import. YouTube, SoundCloud and Bandcamp depend on availability; no Spotify/DRM. See docs/MUSICA_LOCAL.md."),
             label("Entendido", "OK"), label("Volver", "Back"), this));
     }
 
