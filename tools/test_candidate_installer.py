@@ -18,7 +18,7 @@ import unittest
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
-SCRIPT = (ROOT / 'tools/install-music-candidate.ps1').read_text()
+SCRIPT = (ROOT / 'tools/install-music-candidate.ps1').read_text(encoding='utf-8')
 HASH = '7cde20bcba315059ed763ef93441045f50d9773fafab20b06e50c7e97f7661b4'
 COMMIT = '7aa5298ebf395de51625247be060b2e46f4d2dc7'
 RUN = '46223698961'
@@ -65,7 +65,7 @@ try {
 
 class CandidateContract(unittest.TestCase):
     def test_pins_match_documented_verified_candidate(self):
-        doc = (ROOT / 'docs/CANDIDATA_PUBLICA.md').read_text()
+        doc = (ROOT / 'docs/CANDIDATA_PUBLICA.md').read_text(encoding='utf-8')
         for value in (HASH, COMMIT, RUN, ARTIFACT, '157399860'):
             self.assertIn(value, SCRIPT)
             self.assertIn(value, doc)
@@ -178,12 +178,24 @@ class PowerShellTransactions(unittest.TestCase):
 
 
 class AnnotatedResult(unittest.TextTestResult):
+    @staticmethod
+    def annotate(test, err):
+        detail = (str(test) + '\n' + ''.join(traceback.format_exception(*err)))[-6000:]
+        escaped = detail.replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A')
+        print('::error title=Candidate installer fixture::' + escaped, flush=True)
+
+    def addError(self, test, err):
+        super().addError(test, err)
+        self.annotate(test, err)
+
+    def addFailure(self, test, err):
+        super().addFailure(test, err)
+        self.annotate(test, err)
+
     def addSubTest(self, test, subtest, err):
         super().addSubTest(test, subtest, err)
         if err:
-            detail = (str(subtest) + '\n' + ''.join(traceback.format_exception(*err)))[-6500:]
-            escaped = detail.replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A')
-            print('::error title=Candidate installer fixture::' + escaped, flush=True)
+            self.annotate(subtest, err)
 
 
 if __name__ == '__main__':
