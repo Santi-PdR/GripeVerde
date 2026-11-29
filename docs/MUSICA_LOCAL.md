@@ -12,19 +12,19 @@ La nueva build incluye el motor dentro del JAR para **Windows 10/11 x64**; no
 necesita instalar yt-dlp, FFmpeg, ffprobe ni Deno, ni modificar PATH.
 No se cambia la versión 0.401.0 ni se publica una release automáticamente.
 
-Código **d5911d34cecb99783fbd6795704c839e38ed1060**:
-[CI 46288335157 aprobada](https://github.com/Santi-PdR/GripeVerde/actions/runs/46288335157),
+Código **7ce58a0fb70ec2e0f84159f3fb9cfe8adde3656f**:
+[CI 46289700041 aprobada](https://github.com/Santi-PdR/GripeVerde/actions/runs/46289700041),
 incluyendo Java/Forge, puente opcional, instalador en PowerShell 5.1/7 y prueba
 Windows de los ejecutables extraídos del JAR (sin herramientas en PATH),
 conversión a Vorbis y eval JS.
 
-- Artefacto: **GripeVerde-jar / 15320858630**, ZIP **157291540 bytes**.
-- JAR comprobado en Windows: **157410481 bytes**.
+- Artefacto: **GripeVerde-jar / 15321756319**, ZIP **157291618 bytes**.
+- JAR comprobado en Windows: **157410559 bytes**.
 - SHA-256 del **JAR**, calculado por la prueba nativa:
-  `fdc3fb4c43e46c1cdbe17ce8be2716c31ab4ae2021914586c8e775626cf93ecf`.
+  `337b37f2c522bdf7bf3f85acec98f8fab19ee42516ffc3c177ac3adc64483979`.
 
 ```powershell
-gh run download 46288335157 --repo Santi-PdR/GripeVerde --name GripeVerde-jar --dir .\candidata-musica
+gh run download 46289700041 --repo Santi-PdR/GripeVerde --name GripeVerde-jar --dir .\candidata-musica
 ```
 
 Cerrar Minecraft antes de instalar. La release anterior no contiene estos cambios.
@@ -66,7 +66,8 @@ campo del enlace ni las filas:
   proveedor no da un total, se indica descarga con barra indeterminada.
 - **Convirtiendo a Ogg** y **Guardando canción:** fases distintas de la descarga;
   llegar al 100% descargado no se presenta como instalación finalizada.
-- **Cancelar** sigue disponible. Salir y volver a la biblioteca conserva el
+- Mantener o repetir Enter en el campo no cancela la importación. Para cancelar,
+  usa el botón **Cancelar**, que sigue disponible. Salir y volver a la biblioteca conserva el
   trabajo/progreso; renderizar solo consulta datos en memoria, no abre procesos.
 
 El modo Mod conserva la lista original, shuffle y crossfade. En Mezcla se recorre
@@ -182,7 +183,9 @@ Todo vive bajo **`<instancia>/config/gripeverde/music/`**:
 La carpeta está reservada para estos archivos: no guardes documentos personales
 en los directorios temporales. Los títulos se acotan y limpian de controles de
 formato. Los UUID se validan antes de construir rutas. El índice se sustituye
-transaccionalmente, después de confirmar el audio. Si falla la descarga, no se
+transaccionalmente, después de confirmar el audio. Un modo inválido conserva las
+pistas válidas y usa el valor anterior `enabled` con aviso; no reescribe el índice
+al cargar. Si un huérfano no puede borrarse, avisa sin ocultar la biblioteca. Si falla la descarga, no se
 publica una pista parcial. Si Windows retiene un archivo borrado, se retira del
 índice y se avisa; el archivo huérfano se limpia al siguiente arranque.
 

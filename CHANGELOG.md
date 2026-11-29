@@ -1,3 +1,20 @@
+## En desarrollo — Recuperación de biblioteca y reproducción
+
+- Un error de decodificación asíncrono ya no bloquea la cola mientras Minecraft
+  mantiene el canal como activo: se retira la pista y se intenta la siguiente.
+- Retirada de pistas borradas/cambio de lista también con el volumen maestro o
+  el del mod a cero, sin esperar a que el usuario quite el silencio.
+- Un valor `mode` inválido no descarta las pistas válidas ni las elimina como
+  huérfanas: usa la preferencia anterior `enabled`, avisa del error y no reescribe
+  el índice durante la carga.
+- Un archivo huérfano que no puede limpiarse deja un aviso, sin ocultar el resto
+  de la biblioteca. Mensaje de limpieza válido tanto al iniciar como al borrar.
+- Mantener/repetir Enter sobre el enlace no cancela la descarga recién iniciada.
+  Cancelar sigue disponible con el botón explícito; Añadir/Enter no abre modal.
+- Regresiones para canales activos fallidos, borrado silenciado, índice con modo
+  inválido, huérfano no eliminable y repetición de Enter en los 80 tamaños GUI.
+- Sin cambio de versión ni publicación de release.
+
 ## En desarrollo — Progreso visible y modos Mod / Local / Mezcla
 
 - Importación con porcentaje real de yt-dlp y fases de preparación, conexión,

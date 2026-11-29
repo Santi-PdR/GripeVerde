@@ -2,6 +2,17 @@
 
 ## Addendum operativo actual (2026-11-13)
 
+- **Auditoría de continuidad — estabilidad de biblioteca y cola:** corregidos
+  canales todavía activos tras fallar el decoder y retirada de pistas eliminadas
+  incluso con el volumen a cero. Índices con modo inválido conservan canciones
+  y recurren a enabled sin reescritura; fallo de limpieza de huérfano no oculta
+  las pistas válidas. Enter repetido no cancela una importación en marcha; botón
+  Cancelar conserva su función explícita. Regresiones ejecutables ampliadas.
+  CI 46289700041 (7ce58a0) aprobó Forge, Java, 80 tamaños GUI, PowerShell y
+  runtime real Windows. Helper fijado a artefacto 15321756319, JAR 157410559 bytes,
+  SHA-256 337b37f2c522bdf7bf3f85acec98f8fab19ee42516ffc3c177ac3adc64483979.
+  Prueba de escucha/proveedores en Minecraft pendiente; release pública intacta.
+
 - **Petición actual: progreso y tres modos musicales:** cabecera con porcentaje
   real del extractor y barra, fases preparando/conectando/convirtiendo/guardando
   sin porcentaje ficticio. Cola de reproducción Mod / Local / Mezcla persistida

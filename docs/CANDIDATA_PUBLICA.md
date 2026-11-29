@@ -8,7 +8,7 @@ no solo por su nombre.
 
 ## Candidata actual: motor musical incluido y botón opcional
 
-La build **d5911d3** incluye dentro del JAR el motor musical para **Windows
+La build **7ce58a0** incluye dentro del JAR el motor musical para **Windows
 10/11 x64** (yt-dlp, FFmpeg/ffprobe y Deno). El jugador no instala herramientas
 aparte. Sustituye la implementación anterior `bc00339`, que sí las exigía.
 
@@ -17,19 +17,19 @@ Eternal**, sin duplicar callback/dibujo, sin fijar versión y sin dependencia en
 Gradle ni mods.toml. Sin el mod no aparece botón ni hueco extra. Darkest Hours
 no se incrusta: el runtime musical y la compatibilidad son cosas independientes.
 
-Código **d5911d34cecb99783fbd6795704c839e38ed1060**:
-[CI 46288335157 aprobada](https://github.com/Santi-PdR/GripeVerde/actions/runs/46288335157),
+Código **7ce58a0fb70ec2e0f84159f3fb9cfe8adde3656f**:
+[CI 46289700041 aprobada](https://github.com/Santi-PdR/GripeVerde/actions/runs/46289700041),
 incluyendo Java/Forge, puente opcional, instalador en PowerShell 5.1/7 y prueba
 Windows de los ejecutables extraídos del JAR (sin herramientas en PATH),
 conversión a Vorbis y eval JS.
 
-- Artefacto: **GripeVerde-jar / 15320858630**, ZIP **157291540 bytes**.
-- JAR comprobado en Windows: **157410481 bytes**.
+- Artefacto: **GripeVerde-jar / 15321756319**, ZIP **157291618 bytes**.
+- JAR comprobado en Windows: **157410559 bytes**.
 - SHA-256 del **JAR**, calculado por la prueba nativa:
-  `fdc3fb4c43e46c1cdbe17ce8be2716c31ab4ae2021914586c8e775626cf93ecf`.
+  `337b37f2c522bdf7bf3f85acec98f8fab19ee42516ffc3c177ac3adc64483979`.
 
 ```powershell
-gh run download 46288335157 --repo Santi-PdR/GripeVerde --name GripeVerde-jar --dir .\candidata-musica
+gh run download 46289700041 --repo Santi-PdR/GripeVerde --name GripeVerde-jar --dir .\candidata-musica
 ```
 
 Cerrar Minecraft antes de instalar. La release anterior no contiene estos cambios.
@@ -61,6 +61,12 @@ fuente de audio descargable por incluir estas herramientas.
 
 ## Fallos corregidos en esta revisión
 
+- **Recuperación musical:** fallos del decoder retiran incluso canales todavía
+  activos; quitar una pista también cierra su canal con volumen a cero. Un modo
+  inválido recurre a enabled sin descartar canciones ni reescribir el índice al
+  cargar. Fallar la limpieza de un huérfano no oculta la biblioteca. Mantener
+  Enter sobre el enlace no cancela la importación: Cancelar es acción explícita.
+  Regresiones de recuperación y teclado incluidas en esta CI aprobada.
 - **Progreso musical y modos:** porcentaje real de descarga, fases separadas de
   preparación/conversión/guardado y barra sin superponer controles. Selector
   persistente Mod / Local / Mezcla, con migración de índices anteriores. Cola
