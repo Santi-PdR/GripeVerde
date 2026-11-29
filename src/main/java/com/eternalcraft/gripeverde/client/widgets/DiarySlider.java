@@ -56,17 +56,26 @@ public class DiarySlider extends DiaryPointerSlider {
                        boolean applyOnDrag,
                        Runnable onRelease) {
         super(x, y, w, h,
-              Component.literal(labelFormatter.apply(initialValue)),
-              initialValue);
+              Component.literal(labelText(labelFormatter, normalized(initialValue))),
+              normalized(initialValue));
         this.labelFormatter = labelFormatter;
         this.onValueChanged = onValueChanged;
         this.applyOnDrag = applyOnDrag;
         this.onRelease = onRelease;
     }
 
+    private static double normalized(double value) {
+        return Double.isFinite(value) ? Math.max(0, Math.min(1, value)) : 0;
+    }
+
+    private static String labelText(DoubleFunction<String> formatter, double value) {
+        String text = formatter == null ? null : formatter.apply(value);
+        return text == null ? Math.round(normalized(value) * 100) + "%" : text;
+    }
+
     @Override
     protected void updateMessage() {
-        this.setMessage(Component.literal(labelFormatter.apply(this.value)));
+        this.setMessage(Component.literal(labelText(this.labelFormatter, this.value)));
     }
 
     /**
@@ -163,6 +172,11 @@ public class DiarySlider extends DiaryPointerSlider {
         int y = this.getY();
         int w = this.getWidth();
         int h = this.getHeight();
+        if (g == null || w <= 0 || h <= 0) return;
+        if (w < 12 || h < 10) {
+            g.fill(x, y, x + w, y + h, DiaryTheme.PAPER_STAINED);
+            return;
+        }
         boolean hovered = this.isHoveredOrFocused() && this.active;
         if (hovered && !this.wasHovered) {
             com.eternalcraft.gripeverde.client.audio.UiSounds.playHover();
@@ -210,7 +224,9 @@ public class DiarySlider extends DiaryPointerSlider {
         DiaryChrome.drawDivisorLozenge(g, thumbX + 4, needleTop + 2);
 
         int textColor = hovered ? DiaryTheme.INK_BLACK : DiaryTheme.INK;
-        Font font = Minecraft.getInstance().font;
+        Minecraft mc = Minecraft.getInstance();
+        if (mc == null || mc.font == null) return;
+        Font font = mc.font;
         String msg = ellipsize(font, cachedMessage(), Math.max(8, w - 14));
         int textX = x + w / 2 - DiaryChrome.widthCached(font, msg) / 2;
         int labelY = squat ? y + 1 : y + 4;

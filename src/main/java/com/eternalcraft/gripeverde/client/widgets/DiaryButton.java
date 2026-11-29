@@ -66,7 +66,7 @@ public class DiaryButton extends AbstractButton {
     public DiaryButton(int x,int y,int w,int h,Component label,Runnable onClick){this(x,y,w,h,label,Icon.NONE,Variant.SECONDARY,onClick);}
     public DiaryButton noEllipsis(){this.allowEllipsis=false;return this;}
 
-    @Override public void onPress(){ if(onClick!=null) onClick.run(); }
+    @Override public void onPress(){ if(active && visible && onClick!=null) onClick.run(); }
     @Override public void playDownSound(SoundManager sm){
         switch(soundProfile){
             case CLEAN -> UiSounds.cleanClick();

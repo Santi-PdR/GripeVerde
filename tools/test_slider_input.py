@@ -229,6 +229,19 @@ public class SliderInputHarness {
         DiaryPointerSlider s=create(kind,!test.contains("deferred"),width); target=s;
         if (test.startsWith("capture_")) { capture(s,kind,test,args[2]); return; }
         switch(test) {
+            case "nonfinite_press" -> {
+                for(double v:new double[]{Double.NaN,Double.POSITIVE_INFINITY,Double.NEGATIVE_INFINITY})check(!s.mouseClicked(v,10,0),"nonfinite press accepted");
+                check(applications(kind)==0&&!s.mouseReleased(50,10,0),"invalid press armed gesture");
+            }
+            case "nonfinite_drag" -> {
+                press(s,50);int calls=applications(kind);s.mouseDragged(Double.NaN,10,0,1,0);
+                check(applications(kind)==calls&&!s.mouseReleased(50,10,0),"invalid drag committed/corrupted value");
+            }
+            case "nonfinite_keyboard" -> {
+                check(!s.updateKeyboardValue(Double.NaN),"invalid keyboard update accepted");
+                check(applications(kind)==0,"invalid update emitted callback");
+            }
+            case "null_capture" -> {check(!DiaryPointerSlider.releaseCaptured(null,0,0,0),"null owner captured release");}
             case "width_one", "width_four", "width_eight", "width_nine", "width_twelve" -> {
                 java.lang.reflect.Field value=AbstractSliderButton.class.getDeclaredField("value"); value.setAccessible(true);
                 press(s,width/2.0);
@@ -374,7 +387,7 @@ def slider_source(name, source):
     signatures = ['protected void updateMessage(', 'protected void commitPointerValue(',
                   'public boolean keyPressed(', 'protected void applyValue(']
     if name == 'DiarySlider':
-        signatures += ['private void fireValueChanged(', 'private void fireRelease(']
+        signatures += ['private void fireValueChanged(', 'private void fireRelease(', 'private static String labelText(', 'private static double normalized(']
         template = GENERIC
     else:
         template = AUDIO.replace('__CLASS__', name).replace('__MANAGER__', 'MenuMusic' if name == 'DiaryMusicSlider' else 'MenuAmbience')
@@ -425,7 +438,8 @@ class Executable(unittest.TestCase):
                   'secondary_during_drag', 'keyboard', 'keyboard_cancels_pointer',
                   'inactive_key', 'hidden_key', 'unfocused_key',
                   'width_one', 'width_four', 'width_eight', 'width_nine', 'width_twelve',
-                  'keyboard_endpoints', 'keyboard_repeated_step', 'keyboard_finishes_same_value')
+                  'keyboard_endpoints', 'keyboard_repeated_step', 'keyboard_finishes_same_value',
+                  'nonfinite_press', 'nonfinite_drag', 'nonfinite_keyboard', 'null_capture')
         cases = [(case, kind) for case in common for kind in ('generic', 'music', 'ambience')]
         cases += [(case, 'generic') for case in ('deferred_click', 'deferred_drag', 'deferred_keyboard', 'reentrant_release', 'deferred_keyboard_same_value')]
         capture_cases = [(case, kind, screen) for case in ('capture_outside', 'capture_over_other',

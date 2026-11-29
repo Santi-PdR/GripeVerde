@@ -1,0 +1,222 @@
+[
+  {
+    "file": "back1.ogg",
+    "rate": 44100,
+    "channels": 1,
+    "seconds": 0.2,
+    "previous_peak": 0.35348,
+    "peak": 0.80439,
+    "rms_db": -15.748,
+    "sha256": "59f35cd8c9fec13dc1eed2b6a2db981d3ce70a57a1614d5062bdd158654b10da"
+  },
+  {
+    "file": "back2.ogg",
+    "rate": 44100,
+    "channels": 1,
+    "seconds": 0.2,
+    "previous_peak": 0.33442,
+    "peak": 0.79601,
+    "rms_db": -15.939,
+    "sha256": "2ab9978b08d8d476f03d00f31826817886e0f63047b5379c7584a266873aa0cd"
+  },
+  {
+    "file": "button_clean_03_brass_latch.ogg",
+    "rate": 44100,
+    "channels": 1,
+    "seconds": 0.165,
+    "previous_peak": 0.23741,
+    "peak": 0.78413,
+    "rms_db": -16.35,
+    "sha256": "d5bd3bb2792787e35dee91565002e23717f2fd079742de3c35cdb7a96feb521a"
+  },
+  {
+    "file": "click1.ogg",
+    "rate": 44100,
+    "channels": 1,
+    "seconds": 0.15,
+    "previous_peak": 1.461,
+    "peak": 0.84365,
+    "rms_db": -22.796,
+    "sha256": "3eb10dc909c1ba1932e69a3befa144fa1640bddcf5e7446307f6a528424031c4"
+  },
+  {
+    "file": "click2.ogg",
+    "rate": 44100,
+    "channels": 1,
+    "seconds": 0.15,
+    "previous_peak": 1.39632,
+    "peak": 0.80331,
+    "rms_db": -22.962,
+    "sha256": "a5fd731f8ad8ccd32d7331a0a3fd5b1d413905787512bd018966c27dbbe352ba"
+  },
+  {
+    "file": "click3.ogg",
+    "rate": 44100,
+    "channels": 1,
+    "seconds": 0.15,
+    "previous_peak": 1.4561,
+    "peak": 0.75269,
+    "rms_db": -22.303,
+    "sha256": "c7b6804b15ecd87b975d4f20a73388245d79016964be523db8943a5130dc5eab"
+  },
+  {
+    "file": "click_create.ogg",
+    "rate": 44100,
+    "channels": 1,
+    "seconds": 0.28,
+    "previous_peak": 0.67497,
+    "peak": 0.76683,
+    "rms_db": -17.788,
+    "sha256": "bfa5e024661e6148d4e6b04008a0f79f579926abdeb46bed387907b568c60eef"
+  },
+  {
+    "file": "click_destroy.ogg",
+    "rate": 44100,
+    "channels": 1,
+    "seconds": 0.38,
+    "previous_peak": 1.02425,
+    "peak": 0.77614,
+    "rms_db": -21.398,
+    "sha256": "a34af77de6e264bc1dec4533008a889438b3bf1e7c4e55edafcf6c318b8ee6cf"
+  },
+  {
+    "file": "click_heavy1.ogg",
+    "rate": 44100,
+    "channels": 1,
+    "seconds": 0.22,
+    "previous_peak": 1.9621,
+    "peak": 0.74373,
+    "rms_db": -20.834,
+    "sha256": "9fb631f31346c791f2dcbb515c3a8c91d07586771b8f7c7e02d075b923943eaa"
+  },
+  {
+    "file": "click_heavy2.ogg",
+    "rate": 44100,
+    "channels": 1,
+    "seconds": 0.22,
+    "previous_peak": 1.93647,
+    "peak": 0.78384,
+    "rms_db": -20.318,
+    "sha256": "f0247a3034846a5830538f13c411afd870f2f5665b3a647521e4e5be82e6f0c2"
+  },
+  {
+    "file": "close1.ogg",
+    "rate": 44100,
+    "channels": 1,
+    "seconds": 0.28,
+    "previous_peak": 0.25318,
+    "peak": 0.81726,
+    "rms_db": -11.086,
+    "sha256": "2ad547a046604c3891c8bebd0797ae6d19aa8aa87c3c014e59044b0632192f2f"
+  },
+  {
+    "file": "close2.ogg",
+    "rate": 44100,
+    "channels": 1,
+    "seconds": 0.28,
+    "previous_peak": 0.26556,
+    "peak": 0.7983,
+    "rms_db": -12.806,
+    "sha256": "7d5cb91aa55afe339436f5b279e6da5f82e875a10d44de2547a62a4d67428767"
+  },
+  {
+    "file": "hover1.ogg",
+    "rate": 44100,
+    "channels": 1,
+    "seconds": 0.12,
+    "previous_peak": 0.17265,
+    "peak": 0.74078,
+    "rms_db": -18.23,
+    "sha256": "746533446d46041390fa777ee554821901d7c0e76b51a27bdea60a0a43f67606"
+  },
+  {
+    "file": "hover2.ogg",
+    "rate": 44100,
+    "channels": 1,
+    "seconds": 0.12,
+    "previous_peak": 0.1664,
+    "peak": 0.75351,
+    "rms_db": -18.723,
+    "sha256": "6e3396f31b4d05b73b2da0b6879e2c0937abd0f0e0b4ed2bb60df0815b9a1889"
+  },
+  {
+    "file": "hover3.ogg",
+    "rate": 44100,
+    "channels": 1,
+    "seconds": 0.12,
+    "previous_peak": 0.14548,
+    "peak": 0.77731,
+    "rms_db": -18.42,
+    "sha256": "fd73fca695e52d1d6fdbace7d5eb108a3ba937b39b3590fdec2e628266ff1998"
+  },
+  {
+    "file": "modal.ogg",
+    "rate": 44100,
+    "channels": 1,
+    "seconds": 0.55,
+    "previous_peak": 0.33788,
+    "peak": 0.81072,
+    "rms_db": -14.003,
+    "sha256": "df97b205a0855e808502e2951c67db0ae2853a2f3fbbfe9a3d7c5ede83e612e1"
+  },
+  {
+    "file": "notification.ogg",
+    "rate": 44100,
+    "channels": 1,
+    "seconds": 0.35,
+    "previous_peak": 0.46073,
+    "peak": 0.78458,
+    "rms_db": -15.173,
+    "sha256": "b88bdb79080afea42a11b234bc92e42f03973878605776fc5238df7d77299093"
+  },
+  {
+    "file": "scroll1.ogg",
+    "rate": 44100,
+    "channels": 1,
+    "seconds": 0.07,
+    "previous_peak": 0.58269,
+    "peak": 0.74182,
+    "rms_db": -20.861,
+    "sha256": "3f25f430629558deeb9d9c3953733861af8af2a9b78363034fcc20c432aa1ec4"
+  },
+  {
+    "file": "scroll2.ogg",
+    "rate": 44100,
+    "channels": 1,
+    "seconds": 0.07,
+    "previous_peak": 0.58522,
+    "peak": 0.76513,
+    "rms_db": -21.358,
+    "sha256": "19d21f69bbed914d885ac3d4bc5de6eddda3bdbb14678ec2199870e24fe7a03e"
+  },
+  {
+    "file": "success.ogg",
+    "rate": 44100,
+    "channels": 1,
+    "seconds": 0.32,
+    "previous_peak": 0.81865,
+    "peak": 0.74917,
+    "rms_db": -21.616,
+    "sha256": "84c4d17b8393fdf3f844ad1a756f2dc24a74e8ae19f3e52ae172c031a7731ef2"
+  },
+  {
+    "file": "tab1.ogg",
+    "rate": 44100,
+    "channels": 1,
+    "seconds": 0.13,
+    "previous_peak": 0.50424,
+    "peak": 0.78636,
+    "rms_db": -18.548,
+    "sha256": "5bd709944d7b222639da25a8398dd77c03e798919cab98184c9ae93fb9d3bba2"
+  },
+  {
+    "file": "tab2.ogg",
+    "rate": 44100,
+    "channels": 1,
+    "seconds": 0.13,
+    "previous_peak": 0.513,
+    "peak": 0.83728,
+    "rms_db": -18.345,
+    "sha256": "75c954573898f81752924df00daabe75f3d5eb6bba0c8a984f89cec7df8ff0bc"
+  }
+]

@@ -72,6 +72,25 @@ class Wiring(unittest.TestCase):
 
 
 class Executable(unittest.TestCase):
+    def test_direct_actions(self):
+        if not shutil.which('javac') or not shutil.which('java'):
+            if '--require-java' in sys.argv:
+                self.fail('JDK 17 required')
+            self.skipTest('JDK unavailable; CI requires executable checks')
+        slim = (ROOT / 'src/main/java/com/eternalcraft/gripeverde/client/widgets/SlimButton.java').read_text()
+        harness = '''public class DirectButtonHarness {
+          static int actions;static class UiSounds{static boolean fail;static void playClick(){if(fail)throw new IllegalStateException("sound unavailable");}}
+          static class Button{boolean active=true,visible=true;Runnable onClick=()->actions++,clickSound=UiSounds::playClick;__PRESS__}
+          static void check(boolean b){if(!b)throw new AssertionError();}
+          public static void main(String[] args){var b=new Button();b.active=false;b.onPress();check(actions==0);b.active=true;b.visible=false;b.onPress();check(actions==0);b.visible=true;b.onPress();check(actions==1);UiSounds.fail=true;b.onPress();check(actions==2);b.onClick=null;b.onPress();check(actions==2);}
+        }'''
+        with tempfile.TemporaryDirectory() as tmp:
+            for source in (*SOURCES.values(), slim):
+                path = Path(tmp) / 'DirectButtonHarness.java'
+                path.write_text(harness.replace('__PRESS__', method(source, 'public void onPress(')))
+                subprocess.run(['javac', '--release', '17', '-d', tmp, str(path)], check=True, timeout=60)
+                subprocess.run(['java', '-cp', tmp, 'DirectButtonHarness'], check=True, timeout=15)
+
     def test_pointer_animation_guards(self):
         if not shutil.which('javac') or not shutil.which('java'):
             if '--require-java' in sys.argv:

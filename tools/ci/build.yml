@@ -101,6 +101,10 @@ jobs:
         run: python3 tools/test_title_open_count.py --require-java
       - name: Test UI sound cooldowns and failure isolation
         run: python3 tools/test_ui_sounds.py --require-java
+      - name: Decode and validate actual UI sound samples
+        run: |
+          python3 -m pip install 'soundfile==0.13.1' 'numpy==2.2.6'
+          python3 tools/test_ui_assets.py --require-decode
       - name: Shared toggle and progress regressions
         run: python3 tools/test_shared_widgets.py --require-java
       - name: Test menu ambience lifecycle and silent guards

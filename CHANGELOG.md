@@ -1,3 +1,19 @@
+## En desarrollo — Reparación de feedback de interfaz y tanda de 50 intervenciones
+
+- [Cuenta explícita y evidencia](docs/TANDA_AUDIO_50.md): 28 cambios de
+  comportamiento/robustez y 22 muestras UI corregidas, no 50 funciones nuevas.
+- Sonidos demasiado bajos y con overshoot equilibrados; fallback vanilla si
+  faltan eventos/registro, reintento sin consumir cooldowns durante fallo de
+  recursos/motor, separación de cooldowns de toggle y escritura.
+- Probar muestra diagnóstico ES/EN reactivo: Interfaz/Maestro silenciado,
+  recursos, motor o solicitud enviada. Nunca se fuerzan volúmenes ni se afirma
+  que play() equivalga a sonido audible en el dispositivo.
+- Botones: acciones directas y hover protegidos, feedback de teclado y fallos
+  de audio aislados. Sliders: valores/coordenadas no finitos, etiquetas nulas,
+  render diminuto y release de propietario ausente. Vista/exportación robustas.
+- Decodificación real de 22 Ogg aprobada localmente; suites Java obligatorias
+  en CI pendientes (sin JDK local). Falta prueba de escucha en el modpack real.
+
 ## En desarrollo — Sin reloj de partida y diez mejoras de La casa
 
 Reloj eliminado: sin overlay, clase de dibujo, configuración enabled/corner ni

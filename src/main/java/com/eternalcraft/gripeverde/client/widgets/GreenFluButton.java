@@ -39,7 +39,11 @@ public class GreenFluButton extends AbstractButton {
         this.wearRng = new java.util.Random(wearSeed);
     }
 
-    @Override public void onPress(){ UiSounds.playClick(); onClick.run(); }
+    @Override public void onPress(){
+        if (!active || !visible) return;
+        try { UiSounds.playClick(); } catch (RuntimeException unavailable) { /* Keep the action usable. */ }
+        if (onClick != null) onClick.run();
+    }
     @Override public void playDownSound(SoundManager sm){}
     @Override public boolean mouseClicked(double mx,double my,int btn){
         if(isValidClickButton(btn)&&!MotionPolicy.isReduced()&&active&&visible&&clicked(mx,my)) { pressTicks=7; sealTicks=SEAL_TICKS; }
@@ -48,7 +52,7 @@ public class GreenFluButton extends AbstractButton {
 
     @Override
     protected void renderWidget(GuiGraphics g, int mouseX, int mouseY, float partialTick){
-        boolean hovered=isHovered();
+        boolean hovered=isHoveredOrFocused() && active && visible;
         if(hovered&&!wasHovered) UiSounds.playHover();
         wasHovered=hovered;
         boolean motionDisabled = MotionPolicy.isReduced();

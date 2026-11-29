@@ -20,6 +20,7 @@ public abstract class DiaryPointerSlider extends AbstractSliderButton {
      * through to an unrelated widget. Secondary/unowned releases remain vanilla.
      */
     public static boolean releaseCaptured(ContainerEventHandler owner, double mouseX, double mouseY, int button) {
+        if (owner == null) return false;
         if (!(owner.getFocused() instanceof DiaryPointerSlider slider)
                 || !slider.pointerPressed || !slider.isValidClickButton(button)) return false;
         owner.setDragging(false);
@@ -38,6 +39,7 @@ public abstract class DiaryPointerSlider extends AbstractSliderButton {
 
     /** Consume endpoint keys without repeating callbacks unless a pointer edit is pending. */
     protected final boolean updateKeyboardValue(double next) {
+        if (!Double.isFinite(next)) return false;
         next = net.minecraft.util.Mth.clamp(next, 0.0D, 1.0D);
         boolean hadPointer = this.pointerPressed;
         this.cancelPointerGesture();
@@ -48,7 +50,14 @@ public abstract class DiaryPointerSlider extends AbstractSliderButton {
     }
 
     @Override
+    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        if (!Double.isFinite(mouseX) || !Double.isFinite(mouseY)) return false;
+        return super.mouseClicked(mouseX, mouseY, button);
+    }
+
+    @Override
     public void onClick(double mouseX, double mouseY) {
+        if (!Double.isFinite(mouseX) || !Double.isFinite(mouseY)) return;
         // Set before vanilla applies the initial click, not just the first drag.
         this.pointerPressed = true;
         this.awaitingPointerFocus = true;
@@ -69,6 +78,11 @@ public abstract class DiaryPointerSlider extends AbstractSliderButton {
 
     @Override
     protected void onDrag(double mouseX, double mouseY, double dragX, double dragY) {
+        if (!Double.isFinite(mouseX) || !Double.isFinite(mouseY)
+                || !Double.isFinite(dragX) || !Double.isFinite(dragY)) {
+            this.cancelPointerGesture();
+            return;
+        }
         if (this.getWidth() <= 8) this.applyNarrowPointerValue(mouseX);
         else super.onDrag(mouseX, mouseY, dragX, dragY);
     }

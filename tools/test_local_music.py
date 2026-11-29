@@ -183,6 +183,11 @@ public class LocalLibraryHarness {
     check(MusicLibraryView.select(extra,"",MusicLibraryView.Sort.RECENT,false).get(0).id().equals("c"),"recent sort failed");
     check(MusicLibraryView.exportTitles(extra).contains("Zulu")&&!MusicLibraryView.exportTitles(extra).contains(id),"export leaked identifiers");
     check(MusicLibraryView.clock(72).equals("1:12")&&MusicLibraryView.clock(-1).equals("0:00"),"elapsed formatter failed");
+    check(MusicLibraryView.select(null,null,null,false).isEmpty(),"null source list crashed view");
+    check(MusicLibraryView.select(Arrays.asList(null,track),null,null,false).equals(List.of(track)),"null row was not skipped");
+    check(MusicLibraryView.exportTitles(null).isEmpty(),"null export source crashed");
+    var multiline=new LocalMusicLibrary.Track("q","hello\nworld\tline\u2028next");
+    check(MusicLibraryView.exportTitles(Arrays.asList(null,multiline)).equals("hello world line next"),"export broke one-title-per-line contract");
     try(var reloaded=new LocalMusicLibrary(root)){await(reloaded);check(reloaded.shuffle()&&reloaded.repeatOne()&&reloaded.snapshot().tracks().get(0).equals(track),"metadata/options not durable");}
     // Failed index replacement must keep the old title/favorite in memory.
     Files.delete(root.resolve("library.properties"));Files.createDirectory(root.resolve("library.properties"));

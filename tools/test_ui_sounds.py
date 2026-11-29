@@ -18,7 +18,10 @@ ROOT = Path(__file__).resolve().parents[1]
 PREFIX = 'com/eternalcraft/gripeverde/'
 SOURCE = (ROOT / 'src/main/java/com/eternalcraft/gripeverde/client/audio/UiSounds.java').read_text()
 STUBS = {
-    'net/minecraft/sounds/SoundEvent.java': 'package net.minecraft.sounds; public class SoundEvent {}',
+    'net/minecraft/resources/ResourceLocation.java': 'package net.minecraft.resources;public record ResourceLocation(String namespace,String path){}',
+    'net/minecraft/sounds/SoundSource.java': 'package net.minecraft.sounds;public enum SoundSource{MASTER}',
+    'net/minecraft/sounds/SoundEvent.java': 'package net.minecraft.sounds;public class SoundEvent{net.minecraft.resources.ResourceLocation id=new net.minecraft.resources.ResourceLocation("test","custom");public net.minecraft.resources.ResourceLocation getLocation(){return id;}public static SoundEvent createVariableRangeEvent(net.minecraft.resources.ResourceLocation id){SoundEvent event=new SoundEvent();event.id=id;return event;}}',
+
     'net/minecraftforge/registries/RegistryObject.java': '''package net.minecraftforge.registries;
 public class RegistryObject<T> {
     public T value;
@@ -51,11 +54,14 @@ import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 public class Minecraft {
     public static Minecraft instance=new Minecraft();
     public SoundManager sounds=new SoundManager();
+    public Options options=new Options();
+    public static class Options{public float master=1;public float getSoundSourceVolume(net.minecraft.sounds.SoundSource source){return master;}}
     public static Minecraft getInstance() { return instance; }
     public SoundManager getSoundManager() { return sounds; }
     public static class SoundManager {
         public java.util.List<SimpleSoundInstance> played=new java.util.ArrayList<>();
-        public boolean failNext;
+        public boolean failNext,missingCustom,missingAll;
+        public Object getSoundEvent(net.minecraft.resources.ResourceLocation id){return missingAll||(missingCustom&&!id.namespace().equals("minecraft"))?null:new Object();}
         public void play(SimpleSoundInstance sound) {
             if (failNext) { failNext=false; throw new IllegalStateException("engine reloading"); }
             played.add(sound);
@@ -158,13 +164,13 @@ public class UiSoundsHarness {
             }
             case "registry_failure_retry" -> {
                 ModSounds.UI_BUTTON_MAIN.fail=true; UiSounds.playClick();
-                check(!map.containsKey("button_main"),"failed registry consumed cooldown");
-                ModSounds.UI_BUTTON_MAIN.fail=false; UiSounds.playClick();
-                check(mc.sounds.played.size()==1,"registry failure prevented retry");
+                check(mc.sounds.played.size()==1&&mc.sounds.played.get(0).event.getLocation().namespace().equals("minecraft"),"registry failure lacked vanilla fallback");
+                ModSounds.UI_BUTTON_MAIN.fail=false;map.clear();UiSounds.playClick();
+                check(mc.sounds.played.size()==2&&mc.sounds.played.get(1).event==ModSounds.UI_BUTTON_MAIN.value,"custom event did not recover");
             }
             case "empty_registry" -> {
                 ModSounds.UI_BUTTON_MAIN.value=null; UiSounds.playClick();
-                check(mc.sounds.played.isEmpty() && !map.containsKey("button_main"),"empty event played");
+                check(mc.sounds.played.size()==1&&mc.sounds.played.get(0).event.getLocation().namespace().equals("minecraft"),"empty event had no fallback");
             }
             case "volume_scaled" -> {
                 UiSounds.playClick(); near(mc.sounds.played.get(0).volume,0.18f);
@@ -187,6 +193,47 @@ public class UiSoundsHarness {
                 Minecraft.instance=null; UiSounds.playRaw(new SoundEvent(),1,1);
                 check(mc.sounds.played.isEmpty(),"raw sound played without client");
             }
+            case "master_muted_retry" -> {
+                mc.options.master=0;UiSounds.playClick();UiSounds.playHover();
+                check(map.isEmpty()&&mc.sounds.played.isEmpty(),"master mute consumed cooldown/played");
+                check(UiSounds.diagnostic(true).contains("Master muted"),"master mute not diagnosed");
+                mc.options.master=1;UiSounds.playClick();check(mc.sounds.played.size()==1,"unmute blocked click");
+            }
+            case "master_nonfinite" -> {
+                for(float gain:new float[]{-1,Float.NaN,Float.POSITIVE_INFINITY}){mc.options.master=gain;UiSounds.playClick();}
+                check(map.isEmpty()&&mc.sounds.played.isEmpty(),"invalid master reached engine");
+            }
+            case "missing_custom_fallback" -> {
+                mc.sounds.missingCustom=true;UiSounds.playClick();
+                check(mc.sounds.played.size()==1&&mc.sounds.played.get(0).event.getLocation().namespace().equals("minecraft"),"missing resource was silent");
+                near(mc.sounds.played.get(0).volume,0.18f);
+                check(UiSounds.diagnostic(true).contains("vanilla fallback"),"fallback not diagnosed");
+            }
+            case "missing_all_retry" -> {
+                mc.sounds.missingAll=true;UiSounds.playClick();check(map.isEmpty(),"missing resources consumed cooldown");
+                check(UiSounds.diagnostic(false).contains("F3+T"),"resource failure lacks repair hint");
+                mc.sounds.missingAll=false;UiSounds.playClick();check(mc.sounds.played.size()==1,"reload did not recover immediately");
+            }
+            case "hover_failed_retry" -> {
+                Minecraft.SoundManager engine=mc.sounds;mc.sounds=null;UiSounds.playHover();
+                check(!map.containsKey("hover_dispatch"),"failed hover consumed global cooldown");
+                mc.sounds=engine;UiSounds.playHover();check(mc.sounds.played.size()==2,"hover failed immediate retry");
+            }
+            case "family_isolation" -> {
+                UiSounds.buttonSection();UiSounds.toggle();UiSounds.type();UiSounds.scroll();
+                check(mc.sounds.played.size()==4,"typing/scroll or toggle/section suppressed each other");
+            }
+            case "diagnostic_muted_spanish" -> {
+                ClientConfig.UI_VOLUME.value=0.0;check(UiSounds.diagnostic(false).contains("Interfaz silenciada"),"UI mute not diagnosed");
+                check(ClientConfig.UI_VOLUME.value==0.0&&map.isEmpty(),"diagnosis changed mute state");
+            }
+            case "diagnostic_engine" -> {
+                mc.sounds.failNext=true;UiSounds.playClick();check(UiSounds.diagnostic(true).contains("engine unavailable"),"engine failure hidden");
+                UiSounds.playClick();check(UiSounds.diagnostic(true).contains("sent to Minecraft"),"diagnostic did not recover after playback");
+            }
+            case "null_options" -> {mc.options=null;UiSounds.playClick();check(mc.sounds.played.size()==1,"options unavailable silenced loading UI");}
+            case "null_client_diagnostic" -> {Minecraft.instance=null;check(UiSounds.diagnostic(false).contains("Cliente"),"null client diagnostic crashed");}
+            case "preview_volume" -> {UiSounds.testSound();near(mc.sounds.played.get(0).volume,0.29f);}
             case "muted_retry" -> {
                 ClientConfig.UI_VOLUME.value=0.0;UiSounds.playClick();UiSounds.playHover();
                 check(mc.sounds.played.isEmpty()&&map.isEmpty(),"muted effects allocated sounds or consumed cooldowns");
@@ -224,7 +271,9 @@ CASES = ('first_negative_origin', 'cooldown_boundary', 'click_deduplicated', 'fa
          'expired_click', 'back_deduplicated', 'expired_back', 'hover_deduplicated', 'hover_dispatch_gate',
          'hover_dispatch_expires', 'no_client_retry', 'no_manager_retry', 'engine_failure_action_retry',
          'registry_failure_retry', 'empty_registry', 'volume_scaled', 'config_fallback',
-         'raw_volume_no_cooldown', 'raw_null_event', 'raw_no_client', 'raw_no_manager', 'raw_failure_action_retry', 'muted_retry', 'invalid_gain', 'invalid_raw')
+         'raw_volume_no_cooldown', 'raw_null_event', 'raw_no_client', 'raw_no_manager', 'raw_failure_action_retry', 'muted_retry', 'invalid_gain', 'invalid_raw', 'master_muted_retry', 'master_nonfinite', 'missing_custom_fallback', 'missing_all_retry',
+         'hover_failed_retry', 'family_isolation', 'diagnostic_muted_spanish', 'diagnostic_engine',
+         'null_options', 'null_client_diagnostic', 'preview_volume')
 
 
 class Wiring(unittest.TestCase):
@@ -234,8 +283,8 @@ class Wiring(unittest.TestCase):
 
     def test_failure_does_not_consume_family_cooldown(self):
         body = method(SOURCE, 'private static void play(')
-        self.assertLess(body.index('mc.getSoundManager().play('), body.index('lastPlayed.put('))
-        self.assertIn('catch (Exception ignored)', body)
+        self.assertLess(body.index('tryPlay('), body.index('lastPlayed.put('))
+        self.assertIn('catch (RuntimeException unavailable)', method(SOURCE, 'private static boolean tryPlay('))
         self.assertNotIn('getOrDefault(key, 0L)', SOURCE)
 
     def test_ci_requires_execution(self):

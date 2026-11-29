@@ -242,6 +242,12 @@ public final class SliderPointerRegression {
     }
 
     public static void main(String[] args) throws Exception {
+        for (double invalid : new double[] {Double.NaN, Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY}) {
+            DiarySlider safe = new DiarySlider(0, 0, 100, 20, invalid, null, null);
+            check(safe.getMessage().getString().equals("0%"), "invalid initial value/formatter not normalized");
+        }
+        DiarySlider nullLabel = new DiarySlider(0, 0, 100, 20, 0.5, value -> null, null);
+        check(nullLabel.getMessage().getString().equals("50%"), "null formatted label did not use percentage");
         int[] liveEvents = new int[2];
         Probe live = new Probe(true, liveEvents, null);
         check(!live.mouseReleased(50, 10, 0), "bare release must not invoke vanilla sound/client or commit");

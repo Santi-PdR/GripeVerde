@@ -60,6 +60,7 @@ public class DiarySoundOptionsScreen extends SoundOptionsScreen {
     private DiaryAmbienceSlider ambienceSlider;
     private DiaryButton ambienceToggleButton;
     private DiarySlider uiVolumeSlider;
+    private String uiSoundDiagnostic = "";
     private DiaryButton testUiSoundButton;
     private DiaryButton testAmbienceSoundButton;
 
@@ -259,6 +260,7 @@ public class DiarySoundOptionsScreen extends SoundOptionsScreen {
             Component.translatable("gripeverde.options.sound.ui_slider.tooltip")));
         this.addRenderableWidget(this.uiVolumeSlider);
 
+        this.uiSoundDiagnostic = "";
         this.testUiSoundButton = new DiaryButton(
             sliderX + uiSliderW + buttonGap, uiSliderY, testButtonW, compactH,
             Component.translatable("gripeverde.options.sound.test_button"),
@@ -473,6 +475,14 @@ public class DiarySoundOptionsScreen extends SoundOptionsScreen {
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         refreshMenuMusicToggleButton();
+        if (this.testUiSoundButton != null) {
+            String diagnostic = com.eternalcraft.gripeverde.client.audio.UiSounds.diagnostic(
+                com.eternalcraft.gripeverde.client.lore.Discoveries.isEnglish());
+            if (!diagnostic.equals(this.uiSoundDiagnostic)) {
+                this.uiSoundDiagnostic = diagnostic;
+                this.testUiSoundButton.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(diagnostic)));
+            }
+        }
         if (this.skipTrackButton != null) {
             this.skipTrackButton.active = this.canSkipMenuTrack();
         }

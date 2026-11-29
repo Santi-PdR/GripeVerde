@@ -18,9 +18,11 @@ public final class MusicLibraryView {
             .replaceAll("\\p{M}+", "").toLowerCase(Locale.ROOT).strip();
     }
     public static List<LocalMusicLibrary.Track> select(List<LocalMusicLibrary.Track> tracks, String query, Sort sort, boolean favorites) {
+        if (tracks == null || tracks.isEmpty()) return List.of();
         String key = fold(query);
         List<LocalMusicLibrary.Track> result = new ArrayList<>();
         for (var track : tracks) {
+            if (track == null) continue;
             if ((!favorites || track.favorite()) && fold(track.title()).contains(key)) result.add(track);
         }
         if (sort == Sort.TITLE) result.sort(Comparator.comparing(t -> fold(t.title())));
@@ -28,7 +30,9 @@ public final class MusicLibraryView {
         return List.copyOf(result);
     }
     public static String exportTitles(List<LocalMusicLibrary.Track> tracks) {
-        return String.join(System.lineSeparator(), tracks.stream().map(LocalMusicLibrary.Track::title).toList());
+        if (tracks == null) return "";
+        return String.join(System.lineSeparator(), tracks.stream().filter(java.util.Objects::nonNull)
+            .map(track -> track.title() == null ? "" : track.title().replaceAll("[\\p{Cntrl}\\p{Zl}\\p{Zp}]+", " ").strip()).toList());
     }
     public static String clock(long seconds) {
         seconds = Math.max(0, seconds);

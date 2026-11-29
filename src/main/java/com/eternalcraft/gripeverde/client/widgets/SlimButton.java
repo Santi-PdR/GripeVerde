@@ -51,8 +51,9 @@ public class SlimButton extends AbstractButton {
 
     @Override
     public void onPress() {
-        this.clickSound.run();
-        this.onClick.run();
+        if (!this.active || !this.visible) return;
+        try { this.clickSound.run(); } catch (RuntimeException unavailable) { /* Feedback cannot cancel navigation. */ }
+        if (this.onClick != null) this.onClick.run();
     }
 
     @Override
@@ -71,7 +72,7 @@ public class SlimButton extends AbstractButton {
 
     @Override
     protected void renderWidget(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        boolean hovered = this.isHovered();
+        boolean hovered = this.isHoveredOrFocused() && this.active && this.visible;
         if (hovered && !wasHovered) UiSounds.playHover();
         wasHovered = hovered;
 
