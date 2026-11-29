@@ -3,6 +3,7 @@ package com.eternalcraft.gripeverde.client.audio;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.io.RandomAccessFile;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -28,8 +29,20 @@ public final class LocalMusicLibrary implements AutoCloseable {
     private static final long MAX_WORK_BYTES = 128L * 1024 * 1024;
     private static final Duration IMPORT_TIMEOUT = Duration.ofMinutes(5);
     public record Track(String id, String title) {}
-    public record Snapshot(List<Track> tracks, boolean enabled, boolean busy, String status) {
+    public enum Mode {
+        MOD, LOCAL, MIXED;
+        public Mode next() { return values()[(ordinal() + 1) % values().length]; }
+    }
+    public record Snapshot(List<Track> tracks, Mode mode, boolean busy, String status) {
         public Snapshot { tracks = List.copyOf(tracks); }
+        public Snapshot(List<Track> tracks, boolean enabled, boolean busy, String status) {
+            this(tracks, enabled ? Mode.LOCAL : Mode.MOD, busy, status);
+        }
+        public boolean enabled() { return mode != Mode.MOD; }
+    }
+    /** Percent is real downloader output, or -1 when the current phase has no total. */
+    public record ImportProgress(String stage, int percent) {
+        public ImportProgress { percent = Math.max(-1, Math.min(100, percent)); }
     }
 
     private final Path root;
@@ -40,6 +53,7 @@ public final class LocalMusicLibrary implements AutoCloseable {
     });
     private final AtomicBoolean cancelled = new AtomicBoolean();
     private volatile Snapshot snapshot = new Snapshot(List.of(), false, true, "loading");
+    private volatile ImportProgress progress = new ImportProgress("idle", -1);
     private volatile Process process;
     private volatile boolean closed;
 
@@ -49,6 +63,7 @@ public final class LocalMusicLibrary implements AutoCloseable {
     }
 
     public Snapshot snapshot() { return snapshot; }
+    public ImportProgress progress() { return progress; }
 
     /** An allowlist, not a generic network fetcher. Spotify does not expose downloadable audio. */
     public static URI validateLink(String input) {
@@ -79,27 +94,32 @@ public final class LocalMusicLibrary implements AutoCloseable {
         if (closed || snapshot.busy()) return;
         final URI link;
         try { link = validateLink(input); }
-        catch (IllegalArgumentException e) { publish(snapshot.tracks(), snapshot.enabled(), false, e.getMessage()); return; }
+        catch (IllegalArgumentException e) { publish(snapshot.tracks(), snapshot.mode(), false, e.getMessage()); return; }
         if (snapshot.tracks().size() >= MAX_TRACKS) { status("full"); return; }
         cancelled.set(false);
-        publish(snapshot.tracks(), snapshot.enabled(), true, "importing");
+        progress = new ImportProgress("preparing", -1);
+        publish(snapshot.tracks(), snapshot.mode(), true, "importing");
         worker.execute(() -> download(link));
     }
 
     public void cancelImport() {
         cancelled.set(true);
+        if (snapshot.busy() && snapshot.status().equals("importing")) progress = new ImportProgress("cancelling", -1);
         terminate(process);
     }
 
-    public synchronized void setEnabled(boolean enabled) {
-        if (closed || snapshot.busy()) return;
-        publish(snapshot.tracks(), snapshot.enabled(), true, "saving");
+    public void setEnabled(boolean enabled) { setMode(enabled ? Mode.LOCAL : Mode.MOD); }
+
+    public synchronized void setMode(Mode mode) {
+        java.util.Objects.requireNonNull(mode);
+        if (closed || snapshot.busy() || snapshot.mode() == mode) return;
+        Snapshot before = snapshot;
+        publish(before.tracks(), before.mode(), true, "saving");
         worker.execute(() -> {
-            Snapshot before = snapshot;
             try {
-                save(before.tracks(), enabled);
-                publish(before.tracks(), enabled, false, "ready");
-            } catch (IOException e) { publish(before.tracks(), before.enabled(), false, "storage_error"); }
+                save(before.tracks(), mode);
+                publish(before.tracks(), mode, false, "ready");
+            } catch (IOException e) { publish(before.tracks(), before.mode(), false, "storage_error"); }
         });
     }
 
@@ -108,16 +128,16 @@ public final class LocalMusicLibrary implements AutoCloseable {
         List<Track> remaining = snapshot.tracks().stream().filter(track -> !track.id().equals(id)).toList();
         if (remaining.size() == snapshot.tracks().size()) return;
         Snapshot before = snapshot;
-        publish(before.tracks(), before.enabled(), true, "saving");
+        publish(before.tracks(), before.mode(), true, "saving");
         worker.execute(() -> {
             try {
-                save(remaining, before.enabled());
+                save(remaining, before.mode());
                 // Commit the index first; a failed unlink never corrupts the library.
                 String result = "removed";
                 try { Files.deleteIfExists(trackPath(id)); }
                 catch (IOException e) { result = "cleanup_error"; }
-                publish(remaining, before.enabled(), false, result);
-            } catch (IOException e) { publish(before.tracks(), before.enabled(), false, "storage_error"); }
+                publish(remaining, before.mode(), false, result);
+            } catch (IOException e) { publish(before.tracks(), before.mode(), false, "storage_error"); }
         });
     }
 
@@ -137,6 +157,8 @@ public final class LocalMusicLibrary implements AutoCloseable {
                 if (Files.size(index) > 64 * 1024) throw new IOException("index too large");
                 try (InputStream input = Files.newInputStream(index)) { properties.load(input); }
             }
+            Mode mode = Mode.valueOf(properties.getProperty("mode",
+                Boolean.parseBoolean(properties.getProperty("enabled", "false")) ? "LOCAL" : "MOD"));
             int count = Integer.parseInt(properties.getProperty("count", "0"));
             if (count < 0 || count > MAX_TRACKS) throw new IOException("invalid count");
             List<Track> tracks = new ArrayList<>();
@@ -162,10 +184,10 @@ public final class LocalMusicLibrary implements AutoCloseable {
                     }
                 }
             }
-            publish(tracks, Boolean.parseBoolean(properties.getProperty("enabled", "false")), false, "ready");
+            publish(tracks, mode, false, "ready");
         } catch (Exception e) {
             // Never overwrite a damaged index implicitly. Explicit user actions can create a new one.
-            publish(List.of(), false, false, "storage_error");
+            publish(List.of(), Mode.MOD, false, "storage_error");
         }
     }
 
@@ -189,10 +211,13 @@ public final class LocalMusicLibrary implements AutoCloseable {
                     ? reason : "runtime_error");
             }
             checkCancelled();
+            progress = new ImportProgress("connecting", -1);
             List<String> args = new ArrayList<>(List.of(tools.extractor().toString(),
                 "--ffmpeg-location", tools.ffmpegDirectory().toString(),
                 "--js-runtimes", "deno:" + tools.deno(), "--ignore-config", "--no-playlist", "--no-plugin-dirs",
-                "--playlist-items", "1", "--no-cache-dir", "--no-progress", "--no-warnings", "--no-simulate",
+                "--playlist-items", "1", "--no-cache-dir", "--newline", "--progress", "--progress-delta", "0.5",
+                "--progress-template", "download:GV_DOWNLOAD:%(progress._percent_str)s",
+                "--progress-template", "postprocess:GV_CONVERT", "--no-colors", "--no-warnings", "--no-simulate",
                 "--socket-timeout", "15", "--retries", "1", "--fragment-retries", "1",
                 "--match-filters", "!is_live & duration > 0 & duration <= 1200", "--max-filesize", "64M",
                 "--format", "bestaudio/best", "--extract-audio", "--audio-format", "vorbis", "--audio-quality", "5",
@@ -208,10 +233,11 @@ public final class LocalMusicLibrary implements AutoCloseable {
             catch (IOException e) { throw new ImportFailure("missing_tools"); }
             process = child;
             long deadline = System.nanoTime() + IMPORT_TIMEOUT.toNanos();
-            try {
+            try (ProgressTail tail = new ProgressTail(log)) {
                 child.getOutputStream().close(); // No interactive prompts, cookies or credential input.
                 while (!child.waitFor(200, java.util.concurrent.TimeUnit.MILLISECONDS)) {
                     checkCancelled();
+                    tail.read();
                     if (System.nanoTime() >= deadline) throw new ImportFailure("timeout");
                     if (directorySize(staging) > MAX_WORK_BYTES || Files.size(log) > 256 * 1024) {
                         throw new ImportFailure("too_large");
@@ -221,8 +247,10 @@ public final class LocalMusicLibrary implements AutoCloseable {
                 if (directorySize(staging) > MAX_WORK_BYTES || Files.size(log) > 256 * 1024) {
                     throw new ImportFailure("too_large");
                 }
+                tail.read();
                 if (child.exitValue() != 0) throw new ImportFailure("import_failed");
             } finally { terminate(child); process = null; }
+            progress = new ImportProgress("saving", -1);
             Path audio = staging.resolve("audio.ogg");
             if (!Files.isRegularFile(audio, LinkOption.NOFOLLOW_LINKS)) throw new ImportFailure("import_failed");
             if (Files.size(audio) > MAX_TRACK_BYTES) throw new ImportFailure("too_large");
@@ -239,9 +267,9 @@ public final class LocalMusicLibrary implements AutoCloseable {
             Files.move(audio, committed);
             List<Track> tracks = new ArrayList<>(before.tracks());
             tracks.add(new Track(id, title));
-            save(tracks, before.enabled());
+            save(tracks, before.mode());
             committed = null;
-            publish(tracks, before.enabled(), false, "imported");
+            publish(tracks, before.mode(), false, "imported");
             return;
         } catch (ImportFailure e) { result = e.getMessage(); }
         catch (InterruptedException e) { Thread.currentThread().interrupt(); result = "cancelled"; }
@@ -250,7 +278,44 @@ public final class LocalMusicLibrary implements AutoCloseable {
             if (committed != null) try { Files.deleteIfExists(committed); } catch (IOException ignored) {}
             cleanup(staging);
         }
-        publish(before.tracks(), before.enabled(), false, result);
+        publish(before.tracks(), before.mode(), false, result);
+    }
+
+    private void readProgressLine(String line) {
+        if (cancelled.get() || closed) return;
+        if (line.equals("GV_CONVERT") || line.startsWith("[ExtractAudio]")) {
+            progress = new ImportProgress("converting", -1);
+        } else if (line.startsWith("GV_DOWNLOAD:")) {
+            String value = line.substring("GV_DOWNLOAD:".length()).strip();
+            if (value.equals("NA%") || value.equals("Unknown") || value.equals("N/A")) {
+                progress = new ImportProgress("downloading", -1);
+                return;
+            }
+            if (!value.matches("[0-9]{1,3}(?:\\.[0-9]{1,3})?%")) return;
+            double percent = Double.parseDouble(value.substring(0, value.length() - 1));
+            if (percent <= 100) progress = new ImportProgress("downloading", (int) percent);
+        }
+    }
+
+    /** Bounded incremental tail; never parses a partially written progress record. */
+    private final class ProgressTail implements AutoCloseable {
+        private final RandomAccessFile input;
+        private final StringBuilder line = new StringBuilder();
+        private boolean oversized;
+        ProgressTail(Path log) throws IOException { input = new RandomAccessFile(log.toFile(), "r"); }
+        void read() throws IOException {
+            for (int n = 0; n < 16384 && input.getFilePointer() < input.length(); n++) {
+                int c = input.read();
+                if (c < 0) break;
+                if (c == '\n' || c == '\r') {
+                    if (!oversized) readProgressLine(line.toString());
+                    line.setLength(0);
+                    oversized = false;
+                } else if (line.length() < 256) line.append((char) c);
+                else oversized = true;
+            }
+        }
+        @Override public void close() throws IOException { input.close(); }
     }
 
     private void checkCancelled() throws ImportFailure {
@@ -275,10 +340,11 @@ public final class LocalMusicLibrary implements AutoCloseable {
         }
     }
 
-    private void save(List<Track> tracks, boolean enabled) throws IOException {
+    private void save(List<Track> tracks, Mode mode) throws IOException {
         Properties properties = new Properties();
         properties.setProperty("count", Integer.toString(tracks.size()));
-        properties.setProperty("enabled", Boolean.toString(enabled));
+        properties.setProperty("enabled", Boolean.toString(mode != Mode.MOD));
+        properties.setProperty("mode", mode.name());
         for (int i = 0; i < tracks.size(); i++) {
             properties.setProperty(i + ".id", tracks.get(i).id());
             properties.setProperty(i + ".title", tracks.get(i).title());
@@ -299,9 +365,10 @@ public final class LocalMusicLibrary implements AutoCloseable {
         return clean.isEmpty() ? "Local audio" : clean;
     }
 
-    private void status(String status) { publish(snapshot.tracks(), snapshot.enabled(), false, status); }
-    private void publish(List<Track> tracks, boolean enabled, boolean busy, String status) {
-        snapshot = new Snapshot(tracks, enabled, busy, status);
+    private void status(String status) { publish(snapshot.tracks(), snapshot.mode(), false, status); }
+    private void publish(List<Track> tracks, Mode mode, boolean busy, String status) {
+        if (!busy) progress = new ImportProgress("idle", -1);
+        snapshot = new Snapshot(tracks, mode, busy, status);
     }
 
     private static void terminate(Process child) {

@@ -4,6 +4,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.sounds.SoundSource;
 import net.minecraftforge.fml.loading.FMLPaths;
 
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -11,7 +12,7 @@ import java.util.Set;
 /** Client-thread playback owner. Downloads/index IO live exclusively in LocalMusicLibrary. */
 public final class LocalMenuMusic {
     private static LocalMusicLibrary library;
-    private static LocalMusicInstance current;
+    private static FadingMusicInstance current;
     private static boolean observedActive;
     private static String currentId;
     private static String requestedId;
@@ -32,17 +33,43 @@ public final class LocalMenuMusic {
 
     public static boolean selected() {
         var snapshot = library().snapshot();
-        return snapshot.enabled() && !snapshot.tracks().isEmpty();
+        return snapshot.mode() == LocalMusicLibrary.Mode.LOCAL
+            || snapshot.mode() == LocalMusicLibrary.Mode.MIXED && !snapshot.tracks().isEmpty();
+    }
+
+    private record Entry(String id, int bundledIndex) {
+        boolean local() { return bundledIndex < 0; }
+    }
+
+    /** Each song appears once per cycle. Distribute the mod's four tracks evenly. */
+    private static List<Entry> playlist() {
+        var snapshot = library().snapshot();
+        if (snapshot.mode() == LocalMusicLibrary.Mode.MOD) return List.of();
+        List<Entry> queue = new ArrayList<>();
+        int locals = snapshot.tracks().size();
+        int bundled = snapshot.mode() == LocalMusicLibrary.Mode.MIXED ? MenuMusic.bundledTrackCount() : 0;
+        int total = locals + bundled;
+        int localIndex = 0, modIndex = 0;
+        for (int i = 0; i < total; i++) {
+            if ((i + 1) * bundled / total > i * bundled / total) {
+                queue.add(new Entry("mod:" + modIndex, modIndex++));
+            } else queue.add(new Entry(snapshot.tracks().get(localIndex++).id(), -1));
+        }
+        return queue;
+    }
+
+    private static boolean decodeFailed() {
+        return current instanceof LocalMusicInstance local && local.decodeFailed();
     }
 
     public static boolean isPlaying() { return current != null && !current.isStopped(); }
     public static boolean isPaused() { return paused; }
     public static String currentId() { return currentId; }
     public static String playbackStatus() { return playbackStatus; }
-    public static int trackCount() { return library().snapshot().tracks().size(); }
+    public static int trackCount() { return playlist().size(); }
     public static int trackNumber() {
         if (!isPlaying()) return 0;
-        var tracks = library().snapshot().tracks();
+        var tracks = playlist();
         for (int i = 0; i < tracks.size(); i++) if (tracks.get(i).id().equals(currentId)) return i + 1;
         return 0;
     }
@@ -71,7 +98,7 @@ public final class LocalMenuMusic {
     }
 
     public static void skip(int direction) {
-        var tracks = library().snapshot().tracks();
+        var tracks = playlist();
         if (tracks.isEmpty() || direction == 0) return;
         String anchor = requestedId != null ? requestedId : currentId;
         int index = -1;
@@ -101,17 +128,17 @@ public final class LocalMenuMusic {
             if (current != null) current.setDynamicVolume(0);
             return;
         }
-        List<LocalMusicLibrary.Track> tracks = library().snapshot().tracks();
+        List<Entry> tracks = playlist();
         if (current != null && tracks.stream().noneMatch(track -> track.id().equals(currentId))) stop();
         if (current != null) {
             current.setDynamicVolume(volume);
             boolean active = mc.getSoundManager().isActive(current);
             observedActive |= active;
-            if (active && !current.decodeFailed()) playbackStatus = "";
+            if (active && !decodeFailed()) playbackStatus = "";
             if (current.getElapsedMs() < 1500) return;
             if (!current.isStopped() && active) return;
             // A decoder/device failure must not spin forever through broken files.
-            if (current.decodeFailed() || !observedActive) {
+            if (decodeFailed() || !observedActive) {
                 failed.add(currentId);
                 playbackStatus = "playback_error";
             }
@@ -130,7 +157,8 @@ public final class LocalMenuMusic {
             if (failed.contains(track.id())) continue;
             currentId = track.id();
             try {
-                current = new LocalMusicInstance(library().trackPath(track.id()), volume);
+                current = track.local() ? new LocalMusicInstance(library().trackPath(track.id()), volume)
+                    : MenuMusic.mixedTrack(track.bundledIndex(), volume);
                 observedActive = false;
                 mc.getSoundManager().play(current);
                 return;

@@ -32,7 +32,9 @@ def main():
             flag = '--version' if name in ('yt-dlp', 'deno') else '-version'
             subprocess.run([str(tools / (name + '.exe')), flag], env=env, check=True, timeout=60)
         subprocess.run([str(tools / 'yt-dlp.exe'), '--ignore-config', '--no-plugin-dirs', '--js-runtimes',
-                        'deno:' + str(tools / 'deno.exe'), '--help'], env=env, check=True, timeout=60,
+                        'deno:' + str(tools / 'deno.exe'), '--newline', '--progress', '--progress-delta', '0.5',
+                        '--progress-template', 'download:GV_DOWNLOAD:%(progress._percent_str)s',
+                        '--progress-template', 'postprocess:GV_CONVERT', '--no-colors', '--help'], env=env, check=True, timeout=60,
                        stdout=subprocess.DEVNULL)
         output = work / 'tone.ogg'
         subprocess.run([str(tools / 'ffmpeg.exe'), '-hide_banner', '-y', '-f', 'lavfi', '-i',

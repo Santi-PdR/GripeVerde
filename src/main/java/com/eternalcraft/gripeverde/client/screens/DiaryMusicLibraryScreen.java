@@ -77,7 +77,7 @@ public final class DiaryMusicLibraryScreen extends Screen {
         int controlsY = y + h - 52;
         mode = button(x + 10, controlsY, cell, "", () -> {
             var state = LocalMenuMusic.library().snapshot();
-            LocalMenuMusic.library().setEnabled(!state.enabled());
+            LocalMenuMusic.library().setMode(state.mode().next());
         });
         pause = button(x + 10 + cell + gap, controlsY, cell, "", LocalMenuMusic::togglePause);
         previous = button(x + 10 + (cell + gap) * 2, controlsY, cell, "<", () -> LocalMenuMusic.skip(-1));
@@ -139,8 +139,8 @@ public final class DiaryMusicLibraryScreen extends Screen {
     private void showHelp() {
         minecraft.setScreen(new DiaryConfirmScreen(ignored -> minecraft.setScreen(this),
             label("Música por enlaces", "Music from links"),
-            label("Descarga solo contenido autorizado. Motor incluido para Windows 10/11 x64: no instales herramientas. Se prepara localmente al importar. Admite YouTube, SoundCloud y Bandcamp según disponibilidad; no Spotify/DRM. Ver docs/MUSICA_LOCAL.md.",
-                "Only download authorized content. Engine included for Windows 10/11 x64: no tools to install. Prepared locally on import. YouTube, SoundCloud and Bandcamp depend on availability; no Spotify/DRM. See docs/MUSICA_LOCAL.md."),
+            label("Mod / Local / Mezcla: cambia el modo con el botón inferior. Mezcla combina ambas listas, sin superponer canciones. Descarga solo contenido autorizado. Motor incluido para Windows 10/11 x64: no instales herramientas. Se prepara localmente al importar. Admite YouTube, SoundCloud y Bandcamp según disponibilidad; no Spotify/DRM. Ver docs/MUSICA_LOCAL.md.",
+                "Mod / Local / Mixed: change mode with the bottom button. Mixed combines both lists without overlapping songs. Only download authorized content. Engine included for Windows 10/11 x64: no tools to install. Prepared locally on import. YouTube, SoundCloud and Bandcamp depend on availability; no Spotify/DRM. See docs/MUSICA_LOCAL.md."),
             label("Entendido", "OK"), label("Volver", "Back"), this));
     }
 
@@ -150,7 +150,11 @@ public final class DiaryMusicLibraryScreen extends Screen {
         add.setMessage(label(downloading ? "Cancelar" : "Añadir", downloading ? "Cancel" : "Add"));
         add.active = downloading || (!snapshot.busy() && !link.getValue().isBlank());
         link.setEditable(!snapshot.busy());
-        mode.setMessage(label(snapshot.enabled() ? "Local: sí" : "Local: no", snapshot.enabled() ? "Local: on" : "Local: off"));
+        mode.setMessage(switch (snapshot.mode()) {
+            case MOD -> label("Mod", "Mod");
+            case LOCAL -> label("Local", "Local");
+            case MIXED -> label("Mezcla", "Mixed");
+        });
         mode.active = !snapshot.busy();
         pause.setMessage(label(LocalMenuMusic.isPaused() ? "Repetir" : "Parar", LocalMenuMusic.isPaused() ? "Play" : "Stop"));
         pause.active = snapshot.enabled() && !snapshot.tracks().isEmpty();
@@ -199,7 +203,7 @@ public final class DiaryMusicLibraryScreen extends Screen {
             case "loading" -> text("Leyendo biblioteca…", "Loading library…");
             case "saving" -> text("Guardando…", "Saving…");
             case "importing" -> text("Preparando motor / descargando…", "Preparing engine / downloading…");
-            case "imported" -> text("Añadida. Activa Local o elige una pista.", "Added. Enable Local or choose a track.");
+            case "imported" -> text("Añadida. Elige Local, Mezcla o una pista.", "Added. Choose Local, Mixed or a track.");
             case "cleanup_error" -> text("Quitada de la lista; cierra el juego para liberar el archivo.", "Removed from list; close the game to release the file.");
             case "removed" -> text("Audio eliminado.", "Audio removed.");
             case "invalid_link" -> text("Pega un enlace HTTPS válido, sin credenciales.", "Paste a valid HTTPS link without credentials.");
@@ -221,6 +225,30 @@ public final class DiaryMusicLibraryScreen extends Screen {
         };
     }
 
+    private static String importStatus(LocalMusicLibrary.ImportProgress progress) {
+        return switch (progress.stage()) {
+            case "downloading" -> text("Descargando", "Downloading")
+                + (progress.percent() >= 0 ? ": " + progress.percent() + "%" : "…");
+            case "connecting" -> text("Conectando con la fuente…", "Connecting to source…");
+            case "converting" -> text("Convirtiendo a Ogg…", "Converting to Ogg…");
+            case "saving" -> text("Guardando canción…", "Saving track…");
+            case "cancelling" -> text("Cancelando…", "Cancelling…");
+            default -> text("Preparando motor incluido…", "Preparing included engine…");
+        };
+    }
+
+    private void drawImportProgress(GuiGraphics graphics, LocalMusicLibrary.ImportProgress progress) {
+        int barW = w - 20;
+        graphics.fill(x + 10, y + 33, x + 10 + barW, y + 35, 0x506B5533);
+        if (progress.percent() >= 0) {
+            graphics.fill(x + 10, y + 33, x + 10 + barW * progress.percent() / 100, y + 35, 0xFF4A6139);
+        } else {
+            int segment = Math.max(8, barW / 4);
+            int offset = (int) Math.floorMod(System.nanoTime() / 15_000_000L, barW - segment + 1);
+            graphics.fill(x + 10 + offset, y + 33, x + 10 + offset + segment, y + 35, 0xFF4A6139);
+        }
+    }
+
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         QuarantineSceneRenderer.renderDiaryBackground(graphics, width, height);
@@ -228,13 +256,17 @@ public final class DiaryMusicLibraryScreen extends Screen {
         PaperTexture.drawTornSheet(graphics, x, y, w, h, PaperTexture.PaperKind.OFFICIAL);
         super.render(graphics, mouseX, mouseY, partialTick);
         var snapshot = LocalMenuMusic.library().snapshot();
-        String title = text("Música local", "Local music") + "  " + snapshot.tracks().size() + "/40"
+        String title = text("Música", "Music") + "  " + snapshot.tracks().size() + "/40"
             + "  " + (page + 1) + "/" + Math.max(1, (displayed.size() + perPage - 1) / perPage);
         graphics.drawString(font, DiaryChrome.fitText(font, title, w - 20), x + 10, y + 8, DiaryChrome.INK_TITLE, false);
         String code = snapshot.status();
         if (!snapshot.busy() && snapshot.enabled() && List.of("ready", "imported", "removed", "cancelled").contains(code)
                 && !LocalMenuMusic.playbackStatus().isEmpty()) code = LocalMenuMusic.playbackStatus();
-        graphics.drawString(font, DiaryChrome.fitText(font, status(code), w - 20), x + 10, y + 22, DiaryChrome.INK_SUBTITLE, false);
+        boolean importing = snapshot.busy() && snapshot.status().equals("importing");
+        var progress = LocalMenuMusic.library().progress();
+        String statusText = importing ? importStatus(progress) : status(code);
+        graphics.drawString(font, DiaryChrome.fitText(font, statusText, w - 20), x + 10, y + 22, DiaryChrome.INK_SUBTITLE, false);
+        if (importing) drawImportProgress(graphics, progress);
         if (displayed.isEmpty()) {
             graphics.drawString(font, DiaryChrome.fitText(font, text("Añade una canción con su enlace. Motor incluido.",
                 "Add a song using its link. Engine included."), w - 20), x + 10, y + 66, DiaryChrome.INK_SUBTITLE, false);

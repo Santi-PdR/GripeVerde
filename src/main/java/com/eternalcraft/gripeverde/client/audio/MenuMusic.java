@@ -90,6 +90,12 @@ public class MenuMusic {
     private static boolean ghostPlayedThisSession = false;
     private static long ghostWhisperAtMs = 0L;
 
+    // Mixed playback uses the same registered tracks and durations as Mod-only.
+    static int bundledTrackCount() { return PLAYLIST.size(); }
+    static FadingMusicInstance mixedTrack(int index, float volume) {
+        return new FadingMusicInstance(PLAYLIST.get(index).get(), volume, TRACK_DURATIONS_MS[index]);
+    }
+
     // === API publica ===
     public static float getUserVolume() {
         if (!volumeLoadedFromConfig) {

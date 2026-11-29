@@ -46,10 +46,15 @@ public DiaryConfirmScreen(Consumer<Boolean> c,Component title,Component message,
 public DiaryConfirmScreen(Consumer<Boolean> c,Component title,Component message,Component yes,Component no,Screen parent){this(c,title,message,parent);}}
 ''',
     P+'client/audio/LocalMusicLibrary.java': '''package com.eternalcraft.gripeverde.client.audio;import java.util.*;import java.net.URI;
-public class LocalMusicLibrary {public record Track(String id,String title){}public record Snapshot(List<Track> tracks,boolean enabled,boolean busy,String status){}
+public class LocalMusicLibrary {public record Track(String id,String title){}
+public enum Mode{MOD,LOCAL,MIXED;public Mode next(){return values()[(ordinal()+1)%3];}}
+public record Snapshot(List<Track> tracks,Mode mode,boolean busy,String status){public Snapshot(List<Track> t,boolean e,boolean b,String s){this(t,e?Mode.LOCAL:Mode.MOD,b,s);}public boolean enabled(){return mode!=Mode.MOD;}}
+public record ImportProgress(String stage,int percent){}
+public ImportProgress download=new ImportProgress("preparing",-1);public ImportProgress progress(){return download;}
 public Snapshot state=new Snapshot(List.of(),false,false,"ready");public int imports,cancels,removes;public String imported;
-public Snapshot snapshot(){return state;}public void importLink(String u){imports++;imported=u;}public void cancelImport(){cancels++;}public void setEnabled(boolean v){state=new Snapshot(state.tracks(),v,false,"ready");}public void remove(String id){removes++;}
+public Snapshot snapshot(){return state;}public void importLink(String u){imports++;imported=u;}public void cancelImport(){cancels++;}public void setEnabled(boolean v){setMode(v?Mode.LOCAL:Mode.MOD);}public void setMode(Mode v){if(!state.busy())state=new Snapshot(state.tracks(),v,false,"ready");}public void remove(String id){removes++;}
 public static URI validateLink(String s){if(!s.startsWith("https://"))throw new IllegalArgumentException();return URI.create(s);}}
+
 ''',
     P+'client/audio/LocalMenuMusic.java': '''package com.eternalcraft.gripeverde.client.audio;
 public class LocalMenuMusic {public static LocalMusicLibrary lib=new LocalMusicLibrary();public static boolean paused;public static String playing,error="";
@@ -75,6 +80,9 @@ public class MusicScreenHarness {
     for(var other:screen.renderables)if(other!=render){AbstractWidget b=(AbstractWidget)other;
      check(!(a.x<b.x+b.width&&a.x+a.width>b.x&&a.y<b.y+b.height&&a.y+a.height>b.y),"music controls overlap");}
    }
+   ((DiaryButton)field(screen,"mode")).action.run();screen.tick();check(lib.snapshot().mode()==LocalMusicLibrary.Mode.MIXED&&((DiaryButton)field(screen,"mode")).message.getString().equals("Mezcla"),"mode did not select Mixed");
+   ((DiaryButton)field(screen,"mode")).action.run();screen.tick();check(lib.snapshot().mode()==LocalMusicLibrary.Mode.MOD&&!((DiaryButton)field(screen,"pause")).active,"mode did not select Mod");
+   ((DiaryButton)field(screen,"mode")).action.run();screen.tick();check(lib.snapshot().mode()==LocalMusicLibrary.Mode.LOCAL,"mode did not select Local");
    DiaryTextField link=(DiaryTextField)field(screen,"link");link.setValue("https://youtu.be/example");screen.tick();
    check(!((DiaryButton)field(screen,"pagePrevious")).active&&((DiaryButton)field(screen,"pageNext")).active,"first page boundary buttons wrong");
    invoke(screen,"changePage",Integer.MIN_VALUE);check(field(screen,"link")==link,"boundary page action rebuilt widgets");
@@ -119,6 +127,16 @@ public class MusicScreenHarness {
    lib.state=new LocalMusicLibrary.Snapshot(tracks,false,false,"ready");GuiGraphics disabled=new GuiGraphics();screen.render(disabled,0,0,0);disabled.flush();
    check(disabled.texts.stream().noneMatch(t->t.value().startsWith("No se pudo reproducir")),"stale playback error shown with local disabled");
    lib.state=new LocalMusicLibrary.Snapshot(tracks,true,true,"importing");screen.tick();check(((DiaryButton)field(screen,"add")).message.getString().equals("Cancelar"),"busy did not expose cancel");
+   for(var progress:List.of(new LocalMusicLibrary.ImportProgress("preparing",-1),new LocalMusicLibrary.ImportProgress("downloading",42),new LocalMusicLibrary.ImportProgress("converting",-1),new LocalMusicLibrary.ImportProgress("saving",-1))){
+    lib.download=progress;GuiGraphics install=new GuiGraphics();screen.render(install,0,0,0);install.flush();
+    if(progress.percent()==42)check(install.texts.stream().anyMatch(t->t.value().contains("42%")),"download percentage not visible");
+    else check(install.texts.stream().noneMatch(t->t.value().contains("%")),"phase fabricated a percentage");
+    for(var bar:install.rectangles){
+     check(bar.x()>=0&&bar.right()<=width&&bar.y()>=0&&bar.bottom()<=height,"progress bar outside viewport");
+     for(var widget:screen.renderables){var box=(AbstractWidget)widget;check(!(bar.x()<box.x+box.width&&bar.right()>box.x&&bar.y()<box.y+box.height&&bar.bottom()>box.y),"progress bar overlaps a control");}
+    }
+   }
+   check(!((DiaryButton)field(screen,"mode")).active,"busy import allowed mode mutation");
    int cancels=lib.cancels;invoke(screen,"requestImport");check(lib.cancels==cancels+1,"cancel did not reach importer");
    lib.state=new LocalMusicLibrary.Snapshot(List.of(),false,false,"ready");screen.tick();check((int)field(screen,"page")==0,"empty list retained invalid page");
    check(!((DiaryButton)field(screen,"pagePrevious")).active&&!((DiaryButton)field(screen,"pageNext")).active,"empty library retained page actions");
