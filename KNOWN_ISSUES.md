@@ -9,6 +9,16 @@ que una seccion posterior lo mencione expresamente.
 
 Estado comprobado en la rama `arena/48be547c-gripeverde`:
 
+- **Pedido de retirar reloj + diez mejoras:** retirados clase/overlay/config
+  del reloj y controles Reloj/Esquina. Se mantienen los coleccionables de portada.
+  La casa compacta, tres volúmenes en alturas bajas, Portada propia, etiquetas
+  accesibles claras, reset solo de audio sin tocar accesibilidad/integración,
+  tooltips completos, ayuda por foco, previews persistidos en transiciones y
+  porcentajes no finitos saneados. Avisos sin hueco de reloj y registro de capas
+  independientes. Pruebas ampliadas; validación local parcial, CI pendiente.
+  Candidata para jugadores (cliente), no desplegada en servidor. Sin bump ni
+  sobrescritura de release; publicación y revisión nativa aún pendientes.
+
 - **Navegación de despachos e idiomas:** Tab sin trampa de campos, Enter
   numérico y rueda acotada; captura de tecla sin contaminar texto y cancelada
   al editar/desasignar/reconstruir. Resize preserva ranura, foco, borrador,

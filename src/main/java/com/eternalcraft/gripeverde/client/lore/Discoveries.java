@@ -284,7 +284,7 @@ public final class Discoveries {
         String visibleName = DiaryChrome.fitText(mc.font, name, contentWidth);
         int bw = Math.min(Math.min(200, screenW - 24),
             Math.max(104, Math.max(mc.font.width(visibleHeader), mc.font.width(visibleName)) + 26));
-        paintSlip(g, mc.font, screenW - bw - 8, com.eternalcraft.gripeverde.client.hud.WatchHud.gameToastTop(screenH),
+        paintSlip(g, mc.font, screenW - bw - 8, screenH - 46,
             bw, alpha, visibleHeader, visibleName);
     }
 

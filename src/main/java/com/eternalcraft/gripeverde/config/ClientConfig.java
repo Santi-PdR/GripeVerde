@@ -22,8 +22,6 @@ public final class ClientConfig {
     public static final ForgeConfigSpec.BooleanValue REPLACE_PAUSE;
     public static final ForgeConfigSpec.BooleanValue DEBUG_SHORTCUT;
     // v0.295.0: el reloj de bolsillo en la esquina de la partida.
-    public static final ForgeConfigSpec.BooleanValue HUD_WATCH_ENABLED;
-    public static final ForgeConfigSpec.IntValue HUD_WATCH_CORNER;
 
     static {
         ForgeConfigSpec.Builder b = new ForgeConfigSpec.Builder();
@@ -62,14 +60,6 @@ public final class ClientConfig {
         REPLACE_PAUSE = b
             .comment("Reemplazar la PauseScreen vanilla por la pantalla Diary.")
             .define("replacePauseScreen", true);
-        b.pop();
-        b.push("hud");
-        HUD_WATCH_ENABLED = b
-            .comment("Mostrar el reloj de bolsillo en la esquina mientras se juega.")
-            .define("watchEnabled", true);
-        HUD_WATCH_CORNER = b
-            .comment("Esquina del reloj en partida: 0 arriba izquierda, 1 arriba derecha, 2 abajo izquierda. Con un mapa arriba, el reloj se aparta solo.")
-            .defineInRange("watchCorner", 2, 0, 2);
         b.pop();
         b.push("debug");
         DEBUG_SHORTCUT = b

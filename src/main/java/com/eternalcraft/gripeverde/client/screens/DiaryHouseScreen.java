@@ -11,7 +11,9 @@ import com.eternalcraft.gripeverde.client.widgets.DiarySlider;
 import com.eternalcraft.gripeverde.client.widgets.DiaryPointerSlider;
 import com.eternalcraft.gripeverde.client.widgets.DiaryToggle;
 import com.eternalcraft.gripeverde.config.ClientConfig;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
@@ -23,7 +25,7 @@ import java.util.List;
 
 /**
  * v0.296.0 - "La casa": una hoja con los interruptores de la casa (musica,
- * ambiente, movimiento, destellos y el reloj de la partida). Son los mismos
+ * ambiente, movimiento, destellos y pantallas propias). Son los mismos
  * valores de {@code gripeverde-client.toml}, sin salir del cuaderno.
  *
  * v0.301.0: cada boton explica lo que hace cuando la mano se le acerca, los
@@ -33,7 +35,7 @@ import java.util.List;
 public class DiaryHouseScreen extends Screen {
 
     private static final int PANEL_MAX_W = 360;
-    private static final int PANEL_MAX_H = 320;
+    private static final int PANEL_MAX_H = 260;
     private static final int TOGGLE_H = 22;
     private static final int ROW_H = 26;
     private static final int COL_GAP = 10;
@@ -50,6 +52,7 @@ public class DiaryHouseScreen extends Screen {
     private int toggleW;
     private boolean compactHeader;
     private boolean showHelpStrip;
+    private boolean uiVolumeDirty;
 
     private final List<AbstractWidget> widgetsWithHelp = new ArrayList<>();
     private final List<String> helps = new ArrayList<>();
@@ -83,13 +86,10 @@ public class DiaryHouseScreen extends Screen {
         this.showHelpStrip = this.panelH >= 200;
         this.titleY = this.panelY + (this.compactHeader ? 8 : 14);
         this.gridTop = this.titleY + (this.compactHeader ? 30 : 46);
-        // Reserve footer, optional help strip and corner control before sizing
-        // the three toggle rows. Reducing the step alone made 22px hitboxes overlap.
+        // Five rows: three switch rows and two volume rows, even on short windows.
         int backTop = this.panelY + this.panelH - 32;
-        int cornerLimit = (this.showHelpStrip ? this.panelY + this.panelH - 46 : backTop)
-            - 6 - TOGGLE_H;
-        this.rowStep = Math.max(14, Math.min(ROW_H,
-            (cornerLimit - 4 - this.gridTop) / 3));
+        int contentBottom = this.showHelpStrip ? this.panelY + this.panelH - 52 : backTop - 6;
+        this.rowStep = Math.max(14, Math.min(ROW_H, (contentBottom - this.gridTop) / 5));
         this.toggleW = (this.panelW - 32 - COL_GAP) / 2;
 
         int col1 = this.panelX + 16;
@@ -104,84 +104,60 @@ public class DiaryHouseScreen extends Screen {
             help("Los ruidos de la casa: maderas, lluvia y pasos lejanos.",
                 "The house's noises: timber, rain and faraway steps."));
         addToggle(col1, row(1), ClientConfig.REDUCED_MOTION,
-            "Mov. corto", "Short motion",
+            "Menos movimiento", "Less motion",
             help("Menos vaiven en el ambiente y en los avisos.",
                 "Less sway in the ambience and in the notices."));
         addToggle(col2, row(1), ClientConfig.REDUCE_FLASHES,
-            "Destellos", "Flashes",
+            "Sin destellos", "No flashes",
             help("Apaga los relampagos de la tormenta. Para ojos sensibles.",
                 "Turns off storm lightning. For sensitive eyes."));
-        addToggle(col1, row(2), ClientConfig.HUD_WATCH_ENABLED,
-            "Reloj", "Watch",
-            help("El reloj de bolsillo en la esquina, mientras se juega.",
-                "The pocket watch in the corner, while playing."));
-        // v0.363.0: fuera el pestillo de coordenadas (las escribe el mapa). En
-        // su sitio, el pestillo de la pausa propia, que estaba solo en el
-        // archivo de configuracion.
+        addToggle(col1, row(2), ClientConfig.REPLACE_TITLE,
+            "Portada propia", "Own title",
+            help("Usa la portada del diario. No cambia la pantalla actual ni afecta al servidor.",
+                "Uses the diary title screen. Does not change the current screen or the server."));
         addToggle(col2, row(2), ClientConfig.REPLACE_PAUSE,
             "Pausa propia", "Own pause",
             help("Usa la hoja de pausa de la casa en vez de la del juego.",
                 "Uses the house's pause sheet instead of the game's."));
 
-        int cursor = row(3);
-        boolean roomy = this.panelH >= 300;
-        if (roomy) {
-            DiarySlider music = createMusicSlider(col1, cursor, this.toggleW);
-            addWithHelp(music, help("Volumen del gramofono de la portada.",
-                "Volume of the title screen gramophone."));
-
-            DiarySlider ambience = createAmbienceSlider(col2, cursor, this.toggleW);
-            addWithHelp(ambience, help("Volumen de los ruidos de la casa.",
-                "Volume of the house's noises."));
-
-            cursor += 24;
-            DiarySlider ui = new DiarySlider(
-                col1, cursor, this.panelW - 32, 20, ClientConfig.UI_VOLUME.get(),
-                v -> (en() ? "interface " : "interfaz ") + pct(v),
-                v -> ClientConfig.UI_VOLUME.set(v),
-                true, () -> ClientConfig.UI_VOLUME.save());
-            addWithHelp(ui, help("Volumen de los sellos y las hojas al abrirse.",
-                "Volume of the seals and sheets as they open."));
-            cursor += 24;
-        }
-
-        // v0.316.0: y si aun asi no cabe, el pestillo se pega al pie.
-        final int cornerY = Math.min(cursor, cornerLimit);
-        DiaryButton corner = new DiaryButton(
-            this.panelX + 16, cornerY, this.panelW - 32, TOGGLE_H,
-            cornerLabel(),
-            DiaryButton.Icon.GEAR, DiaryButton.Variant.SECONDARY, DiaryButton.SoundProfile.OPTION_OPEN,
-            () -> {
-                int next = (ClientConfig.HUD_WATCH_CORNER.get() + 1) % 3;
-                ClientConfig.HUD_WATCH_CORNER.set(next);
-                ClientConfig.HUD_WATCH_CORNER.save();
-                this.rebuildWidgets();
-            });
-        addWithHelp(corner, help("Donde se cuelga el reloj de la partida. Aprieta para cambiarlo.",
-            "Where the in-game watch hangs. Click to change it."));
+        DiarySlider music = createMusicSlider(col1, row(3), this.toggleW, Math.min(20, this.rowStep - 2));
+        addWithHelp(music, help("Volumen de la musica, solo en menus; no suena durante la partida.",
+            "Music volume, menus only; never plays during gameplay."));
+        DiarySlider ambience = createAmbienceSlider(col2, row(3), this.toggleW, Math.min(20, this.rowStep - 2));
+        addWithHelp(ambience, help("Volumen ambiental, solo en menus.", "Ambience volume, menus only."));
+        DiarySlider ui = new DiarySlider(
+            col1, row(4), this.panelW - 32, Math.min(20, this.rowStep - 2), ClientConfig.UI_VOLUME.get(),
+            v -> (en() ? "interface " : "interfaz ") + pct(v),
+            v -> { ClientConfig.UI_VOLUME.set(v); this.uiVolumeDirty = true; },
+            true, this::persistVolumePreviews);
+        addWithHelp(ui, help("Volumen de botones y avisos. Flechas ajustan; Inicio/Fin llevan al minimo/maximo.",
+            "Buttons and notices volume. Arrows adjust; Home/End set minimum/maximum."));
 
         int backW = (this.panelW - 32 - 12) / 3;
         int backY = this.panelY + this.panelH - 32;
         int rowX = this.panelX + 16;
-        addRenderableWidget(new DiaryButton(
+        addWithHelp(new DiaryButton(
             rowX, backY, backW, 22,
             label("Biblioteca", "Library"),
             DiaryButton.Icon.SCROLL, DiaryButton.Variant.SECONDARY, DiaryButton.SoundProfile.OPTION_OPEN,
-            () -> this.minecraft.setScreen(new DiaryMusicLibraryScreen(this))));
+            () -> this.minecraft.setScreen(new DiaryMusicLibraryScreen(this))),
+            help("Canciones locales y del mod: importar, mezclar y organizar.",
+                "Local and bundled tracks: import, mix and organize."));
         DiaryButton reset = new DiaryButton(
             rowX + backW + 6, backY, backW, 22,
-            label("Restaurar", "Reset"),
+            label("Restaurar audio", "Reset audio"),
             DiaryButton.Icon.SCROLL, DiaryButton.Variant.SECONDARY, DiaryButton.SoundProfile.BACK,
             this::resetHouse);
-        addWithHelp(reset, help("Devuelve pestillos, volumenes y esquina a como vienen de fabrica.",
-            "Returns latches, volumes and corner to their factory values."));
+        addWithHelp(reset, help("Restaura solo audio. Conserva accesibilidad, pantallas y biblioteca; sin borrar canciones.",
+            "Resets audio only. Keeps accessibility, screen preferences and library; no tracks deleted."));
 
-        addRenderableWidget(new DiaryButton(
+        addWithHelp(new DiaryButton(
             rowX + (backW + 6) * 2, backY, backW, 22,
             Component.translatable("gripeverde.options.button.done"),
             DiaryButton.Icon.DOOR, DiaryButton.Variant.PRIMARY, DiaryButton.SoundProfile.BACK,
             this::onClose
-        ));
+        ), help("Guardar los volumenes pendientes y volver. Esc tambien vuelve.",
+                "Save pending volumes and return. Esc also returns."));
     }
 
     @Override
@@ -190,52 +166,34 @@ public class DiaryHouseScreen extends Screen {
         QuarantineSceneRenderer.tick(1f / 20f);
     }
 
-    private static DiarySlider createMusicSlider(int x, int y, int width) {
-        return new DiarySlider(x, y, width, 20, MenuMusic.getUserVolume(),
+    private static DiarySlider createMusicSlider(int x, int y, int width, int height) {
+        return new DiarySlider(x, y, width, height, MenuMusic.getUserVolume(),
             v -> (en() ? "music " : "musica ") + pct(v),
             v -> MenuMusic.setUserVolumeLive((float) v),
             true, () -> MenuMusic.setUserVolume(MenuMusic.getUserVolume()));
     }
 
-    private static DiarySlider createAmbienceSlider(int x, int y, int width) {
-        return new DiarySlider(x, y, width, 20, MenuAmbience.getUserVolume(),
+    private static DiarySlider createAmbienceSlider(int x, int y, int width, int height) {
+        return new DiarySlider(x, y, width, height, MenuAmbience.getUserVolume(),
             v -> (en() ? "ambience " : "ambiente ") + pct(v),
             v -> MenuAmbience.setUserVolumeLive((float) v),
             true, () -> MenuAmbience.setUserVolume(MenuAmbience.getUserVolume()));
     }
 
     private void addWithHelp(AbstractWidget widget, String helpLine) {
+        widget.setTooltip(Tooltip.create(Component.literal(helpLine)));
         this.widgetsWithHelp.add(widget);
         this.helps.add(helpLine);
         addRenderableWidget(widget);
     }
 
     private static String pct(double value) {
+        if (!Double.isFinite(value)) value = 0;
         return Math.round(Math.max(0.0, Math.min(1.0, value)) * 100.0) + "%";
     }
 
     private int row(int index) {
         return this.gridTop + index * this.rowStep;
-    }
-
-    private Component cornerLabel() {
-        int corner = ClientConfig.HUD_WATCH_CORNER.get();
-        String where = switch (corner) {
-            case 1 -> en() ? "top right" : "arriba derecha";
-            case 2 -> en() ? "bottom" : "abajo";
-            default -> en() ? "top left" : "arriba izquierda";
-        };
-        // v0.305.0: si hay mapa arriba, se dice, porque el reloj se aparta solo.
-        String extra = "";
-        try {
-            if (net.minecraftforge.fml.ModList.get().isLoaded("journeymap")
-                    || net.minecraftforge.fml.ModList.get().isLoaded("xaerominimap")
-                    || net.minecraftforge.fml.ModList.get().isLoaded("xaeroworldmap")) {
-                extra = en() ? "  (map up)" : "  (con mapa)";
-            }
-        } catch (Throwable ignored) {
-        }
-        return label("Esquina: " + where + extra, "Corner: " + where + extra);
     }
 
     private void addToggle(int x, int y, net.minecraftforge.common.ForgeConfigSpec.BooleanValue value,
@@ -274,7 +232,7 @@ public class DiaryHouseScreen extends Screen {
         String helpLine = null;
         for (int i = 0; i < this.widgetsWithHelp.size(); i++) {
             AbstractWidget w = this.widgetsWithHelp.get(i);
-            if (w.visible && w.isMouseOver(mouseX, mouseY)) {
+            if (w.visible && (w.isMouseOver(mouseX, mouseY) || w.isFocused())) {
                 helpLine = this.helps.get(i);
                 break;
             }
@@ -302,15 +260,34 @@ public class DiaryHouseScreen extends Screen {
         }
     }
 
+    /** Save only changed previews; also called on resize/external screen replacement. */
+    private void persistVolumePreviews() {
+        float music = MenuMusic.getUserVolume();
+        if (Math.abs(ClientConfig.MUSIC_VOLUME.get() - music) > 0.000001)
+            MenuMusic.setUserVolume(music);
+        float ambience = MenuAmbience.getUserVolume();
+        if (Math.abs(ClientConfig.AMBIENCE_VOLUME.get() - ambience) > 0.000001)
+            MenuAmbience.setUserVolume(ambience);
+        if (this.uiVolumeDirty) {
+            ClientConfig.UI_VOLUME.save();
+            this.uiVolumeDirty = false;
+        }
+    }
+
+    @Override
+    public void resize(Minecraft minecraft, int width, int height) {
+        this.persistVolumePreviews();
+        super.resize(minecraft, width, height);
+    }
+
+    @Override
+    public void removed() {
+        this.persistVolumePreviews();
+        super.removed();
+    }
+
     /** v0.297.0: vuelve a los valores de fabrica de la casa (los del archivo). */
     private void resetHouse() {
-        setBool(ClientConfig.REDUCED_MOTION, false);
-        setBool(ClientConfig.REDUCE_FLASHES, false);
-        setBool(ClientConfig.HUD_WATCH_ENABLED, true);
-        setBool(ClientConfig.REPLACE_PAUSE, true);
-        setBool(ClientConfig.REPLACE_TITLE, true);
-        ClientConfig.HUD_WATCH_CORNER.set(0);
-        ClientConfig.HUD_WATCH_CORNER.save();
         MenuMusic.setUserVolume(0.4f);
         MenuAmbience.setUserVolume(1.0f);
         // Restore gains before restarting audio, not after a burst at the old gain.
@@ -318,6 +295,7 @@ public class DiaryHouseScreen extends Screen {
         setBool(ClientConfig.AMBIENCE_ENABLED, true);
         ClientConfig.UI_VOLUME.set(1.0);
         ClientConfig.UI_VOLUME.save();
+        this.uiVolumeDirty = false;
         this.rebuildWidgets();
     }
 

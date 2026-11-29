@@ -20,13 +20,18 @@ SOURCE = PATH.read_text()
 CHROME = (ROOT / 'src/main/java/com/eternalcraft/gripeverde/client/render/DiaryChrome.java').read_text()
 
 STUBS = {
+    'net/minecraftforge/client/event/RegisterGuiOverlaysEvent.java': '''package net.minecraftforge.client.event;public class RegisterGuiOverlaysEvent{
+      public java.util.List<String> names=new java.util.ArrayList<>();public boolean failFirst;
+      public interface Overlay{void render(Object gui,net.minecraft.client.gui.GuiGraphics graphics,float tick,int w,int h);}
+      public void registerAboveAll(String name,Overlay overlay){names.add(name);if(failFirst&&names.size()==1)throw new IllegalStateException("injected failure");}}
+''',
+    'com/eternalcraft/gripeverde/client/compat/JourneyMapPaper.java': 'package com.eternalcraft.gripeverde.client.compat;public class JourneyMapPaper{public static void render(net.minecraft.client.gui.GuiGraphics g){}}',
     'net/minecraft/Util.java': 'package net.minecraft;public class Util{public static long now=10000;public static long getMillis(){return now;}}',
     'com/eternalcraft/gripeverde/GripeVerdeMod.java': 'package com.eternalcraft.gripeverde;public class GripeVerdeMod{public static final String MOD_ID="gripeverde";}',
     'net/minecraftforge/api/distmarker/Dist.java': 'package net.minecraftforge.api.distmarker;public enum Dist{CLIENT}',
-    'net/minecraftforge/fml/common/Mod.java': 'package net.minecraftforge.fml.common;public @interface Mod{public @interface EventBusSubscriber{String modid();net.minecraftforge.api.distmarker.Dist[] value();}}',
+    'net/minecraftforge/fml/common/Mod.java': 'package net.minecraftforge.fml.common;public @interface Mod{public @interface EventBusSubscriber{String modid();net.minecraftforge.api.distmarker.Dist[] value();Bus bus() default Bus.FORGE;enum Bus{MOD,FORGE}}}',
     'net/minecraftforge/eventbus/api/SubscribeEvent.java': 'package net.minecraftforge.eventbus.api;public @interface SubscribeEvent{}',
     'net/minecraftforge/client/event/ClientPlayerNetworkEvent.java': 'package net.minecraftforge.client.event;public class ClientPlayerNetworkEvent{public static class LoggingOut{}}',
-    'com/eternalcraft/gripeverde/client/hud/WatchHud.java': 'package com.eternalcraft.gripeverde.client.hud;public class WatchHud {public static int resets;public static void resetSession(){resets++;}public static int gameToastTop(int h){return h-78;}}',
     'net/minecraft/client/gui/Font.java': '''package net.minecraft.client.gui;
 public class Font {
     public int scale = 1, calls;
@@ -124,6 +129,13 @@ public class DiscoveriesHarness {
     public static void main(String[] args) throws Exception {
         Minecraft mc = Minecraft.instance;
         switch (args[0]) {
+            case "overlay_registration" -> {
+                for(boolean fail:new boolean[]{false,true}){
+                    var event=new net.minecraftforge.client.event.RegisterGuiOverlaysEvent();event.failFirst=fail;
+                    com.eternalcraft.gripeverde.client.hud.DiaryHudEvents.onRegisterOverlays(event);
+                    check(event.names.equals(List.of("gripeverde_ficha","gripeverde_journeymap")),"watch registered or one layer suppressed unrelated registration");
+                }
+            }
             case "monotonic_expiry" -> {
                 net.minecraft.Util.now=-10000;language("es_uy");check(!Discoveries.isEnglish(),"negative origin returned uninitialized language cache");
                 check(Discoveries.discover(Discoveries.WATCH_KEY),"new discovery failed");
@@ -137,7 +149,6 @@ public class DiscoveriesHarness {
                 com.eternalcraft.gripeverde.client.ClientSessionEvents.onLoggingOut(null);
                 check(!Discoveries.hasActiveToast()&&field("gameName")==null&&((Deque<?>)field("gameQueue")).isEmpty(),"logout retained notifications");
                 check(ChroniclerMemory.ids.contains(Discoveries.WATCH_KEY),"logout deleted persistent discoveries");
-                check(com.eternalcraft.gripeverde.client.hud.WatchHud.resets==1,"logout did not reset HUD session");
             }
             case "invalid_discovery" -> {
                 toast("keep me"); set("toastStartMs", 123L);
@@ -214,7 +225,7 @@ public class DiscoveriesHarness {
                 mc.level = new Object(); Discoveries.discover(Discoveries.WATCH_KEY);
                 check(((Deque<?>)field("gameQueue")).size() == 1, "game discovery not queued");
                 GuiGraphics g = new GuiGraphics(); Discoveries.drawGameToast(g, 300, 200);
-                check(g.ys.get(0)==126 && g.ys.get(1)==135, "toast ignored reserved watch space");
+                check(g.ys.get(0)==158 && g.ys.get(1)==167, "toast kept an obsolete watch reservation");
                 check(g.text.size() == 2 && field("gameName").equals(Discoveries.nameFor(Discoveries.WATCH_KEY)), "queued game toast not drawn");
             }
             case "queue_bounds" -> {
@@ -266,11 +277,12 @@ class Executable(unittest.TestCase):
         cases = ('invalid_discovery', 'null_lookups', 'known_and_duplicate', 'unknown_supported',
                  'all_labels', 'count_change', 'cache_hit', 'language_change', 'width_change',
                  'font_change', 'name_change', 'narrow_window', 'in_game_queue', 'queue_bounds',
-                 'game_visibility_guards', 'monotonic_expiry', 'logout_clears_transient_only')
+                 'game_visibility_guards', 'monotonic_expiry', 'logout_clears_transient_only', 'overlay_registration')
         with tempfile.TemporaryDirectory() as tmp:
             work = Path(tmp)
             sources = dict(STUBS)
             sources['com/eternalcraft/gripeverde/client/ClientSessionEvents.java'] = (ROOT / 'src/main/java/com/eternalcraft/gripeverde/client/ClientSessionEvents.java').read_text()
+            sources['com/eternalcraft/gripeverde/client/hud/DiaryHudEvents.java'] = (ROOT / 'src/main/java/com/eternalcraft/gripeverde/client/hud/DiaryHudEvents.java').read_text()
             sources['com/eternalcraft/gripeverde/client/lore/Discoveries.java'] = SOURCE
             shorten = method(CHROME, 'public static String shorten(')
             sources['com/eternalcraft/gripeverde/client/render/DiaryChrome.java'] = (

@@ -1,3 +1,31 @@
+## En desarrollo — Sin reloj de partida y diez mejoras de La casa
+
+Reloj eliminado: sin overlay, clase de dibujo, configuración enabled/corner ni
+controles de reloj/esquina. Los coleccionables del reloj de la portada no se
+borran: son independientes del HUD. Avisos de descubrimiento y mapa conservados;
+los avisos ya no reservan espacio para un reloj inexistente.
+
+1. Hoja más compacta (máximo 260 px), sin el hueco de la esquina retirada.
+2. Tres volúmenes disponibles también en ventanas bajas, con alturas adaptadas.
+3. Interruptor Portada propia para la preferencia de integración ya existente.
+4. Sin destellos expresa correctamente que «sí» reduce los relámpagos.
+5. Menos movimiento reemplaza la abreviatura ambigua Mov. corto.
+6. Restaurar audio solo restaura audio: conserva accesibilidad, integración,
+   biblioteca, favoritos y fuentes; sigue sin pedir confirmación.
+7. Tooltip completo en cada control, incluidos Biblioteca, Restaurar y Volver.
+8. Franja de ayuda también para controles enfocados desde el teclado.
+9. Volúmenes pendientes guardados al redimensionar/cerrar/sustituir la pantalla,
+   sin repetir escrituras de previews sin cambios; UI también marca cambios.
+10. Porcentajes no finitos se presentan como 0%, sin etiquetas Infinity/NaN.
+
+Registro independiente de capas de avisos/mapa: un fallo de registro no impide
+intentar registrar la otra capa. Regresiones ampliadas de 66 tamaños, tooltips,
+foco, tres sliders, reset limitado, persistencia interrumpida y ausencia del
+reloj. Local sin JDK: validación parcial; CI Java/Forge/Windows pendiente.
+No se cambia versión ni se sobrescribe release existente. Distribución a
+jugadores: mod de cliente, no instalación en el servidor dedicado. Falta revisión
+visual y escucha con el modpack antes de dar por cerrada la publicación.
+
 ## En desarrollo — Navegación de despachos y búsqueda de idiomas
 
 - Despachos: Tab vuelve al recorrido normal de widgets (permite llegar a Volver

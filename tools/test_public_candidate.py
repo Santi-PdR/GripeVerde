@@ -16,7 +16,6 @@ ROOT = Path(__file__).resolve().parents[1]
 P = 'com/eternalcraft/gripeverde/'
 S = ROOT / 'src/main/java' / P
 CREDITS = (S / 'client/screens/DiaryCreditsScreen.java').read_text()
-WATCH = (S / 'client/hud/WatchHud.java').read_text()
 HOUSE = (S / 'client/screens/DiaryHouseScreen.java').read_text()
 MODS = (S / 'client/screens/DiaryModListScreen.java').read_text()
 OPTIONS = (S / 'client/screens/DiaryOptionsScreen.java').read_text()
@@ -38,7 +37,7 @@ public class Screen {public int width,height;public Font font=new Font();public 
  public net.minecraft.client.Minecraft minecraft=net.minecraft.client.Minecraft.getInstance();public List<Renderable> renderables=new ArrayList<>();
  public Screen(Component c){title=c;}protected void init(){}public void rebuild(int w,int h){width=w;height=h;clearWidgets();init();}
  public void clearWidgets(){renderables.clear();}public <T extends Renderable>T addRenderableWidget(T r){renderables.add(r);return r;}
- public void tick(){}public void render(GuiGraphics g,int x,int y,float tick){}public void renderBackground(GuiGraphics g){}public void onClose(){}
+ public void resize(net.minecraft.client.Minecraft mc,int w,int h){rebuild(w,h);}public void removed(){}public void tick(){}public void render(GuiGraphics g,int x,int y,float tick){}public void renderBackground(GuiGraphics g){}public void onClose(){}
  public boolean mouseClicked(double x,double y,int button){return false;}public boolean mouseScrolled(double x,double y,double delta){return false;}
  public boolean keyPressed(int key,int scan,int mods){return false;}}
 ''',
@@ -90,10 +89,6 @@ public class Marginalia{public static final String N_HINGE="hinge";public static
 ''',
  P+'client/audio/UiSounds.java': 'package com.eternalcraft.gripeverde.client.audio;public class UiSounds{public static void open(){}public static void back(){}}',
  P+'client/util/MotionPolicy.java': 'package com.eternalcraft.gripeverde.client.util;public class MotionPolicy{public static boolean isReduced(){return true;}}',
- P+'config/ClientConfig.java': '''package com.eternalcraft.gripeverde.config;public class ClientConfig {
- public static Bool HUD_WATCH_ENABLED=new Bool();public static Num HUD_WATCH_CORNER=new Num();
- public static class Bool{public boolean value=true;public boolean get(){return value;}}public static class Num{public int value;public int get(){return value;}}}
-''',
  'net/minecraftforge/fml/ModList.java': 'package net.minecraftforge.fml;public class ModList {public static boolean loaded;public static ModList get(){return new ModList();}public boolean isLoaded(String id){return loaded;}}',
  'net/minecraft/client/gui/components/AbstractSelectionList.java': '''package net.minecraft.client.gui.components;
 import java.util.*;public class AbstractSelectionList<T>{public List<T> kids=new ArrayList<>();public double scroll;public int getRowLeft(){return 60;}public int getRowWidth(){return 180;}public int getTop(){return 100;}public int getBottom(){return 220;}public List<T> children(){return kids;}public double getScrollAmount(){return scroll;}public T getSelected(){return null;}}
@@ -103,11 +98,12 @@ STUBS[P+'client/screens/DiaryMusicLibraryScreen.java'] = '''package com.eternalc
 
 # Full House screen shares these GUI/config doubles with Credits/Watch.
 STUBS.update({
+ 'net/minecraft/client/gui/components/Tooltip.java': 'package net.minecraft.client.gui.components;public class Tooltip{public static Tooltip create(net.minecraft.network.chat.Component c){return new Tooltip();}}',
  'net/minecraft/client/gui/components/AbstractWidget.java': '''package net.minecraft.client.gui.components;
 import net.minecraft.client.gui.*;import net.minecraft.network.chat.Component;
-public class AbstractWidget implements Renderable {public int x,y,width,height;public boolean visible=true;
+public class AbstractWidget implements Renderable {public int x,y,width,height;public boolean visible=true,focused;public net.minecraft.client.gui.components.Tooltip tooltip;
  public AbstractWidget(int x,int y,int w,int h){this.x=x;this.y=y;width=w;height=h;}public int getX(){return x;}public int getY(){return y;}public int getHeight(){return height;}
- public boolean isMouseOver(double mx,double my){return mx>=x&&mx<x+width&&my>=y&&my<y+height;}public void render(GuiGraphics g,int x,int y,float t){}}
+ public boolean isFocused(){return focused;}public void setTooltip(net.minecraft.client.gui.components.Tooltip t){tooltip=t;}public boolean isMouseOver(double mx,double my){return mx>=x&&mx<x+width&&my>=y&&my<y+height;}public void render(GuiGraphics g,int x,int y,float t){}}
 ''',
  P+'client/widgets/DiaryButton.java': '''package com.eternalcraft.gripeverde.client.widgets;
 import net.minecraft.network.chat.Component;import net.minecraft.client.gui.components.AbstractWidget;
@@ -140,7 +136,7 @@ STUBS[name] = STUBS[name].replace('public static String fitText(', 'public stati
 STUBS[P+'client/screens/DiaryHouseScreen.java'] = HOUSE
 HARNESS = r'''import java.util.*;import java.lang.reflect.*;
 import net.minecraft.client.*;import net.minecraft.client.gui.*;import net.minecraft.client.gui.components.*;
-import com.eternalcraft.gripeverde.client.screens.*;import com.eternalcraft.gripeverde.client.hud.WatchHud;
+import com.eternalcraft.gripeverde.client.screens.*;
 import com.eternalcraft.gripeverde.client.lore.*;import com.eternalcraft.gripeverde.client.render.*;
 public class PublicCandidateHarness {
  static void check(boolean b,String why){if(!b)throw new AssertionError(why);}
@@ -195,47 +191,11 @@ public class PublicCandidateHarness {
    check(b.x>=x+18&&b.x+b.w<=x+w-18&&b.y>=y+h-46&&b.y+b.h<=y+h-20,"credits buttons escaped paper");check(b.x>=right,"credits buttons overlap");right=b.x+b.w;
   }
  }
- static void watch(){Minecraft mc=Minecraft.getInstance();
-  for(boolean map:new boolean[]{false,true})for(boolean enabled:new boolean[]{false,true})for(int corner:new int[]{0,1,2}){
-   net.minecraftforge.fml.ModList.loaded=map;
-   com.eternalcraft.gripeverde.config.ClientConfig.HUD_WATCH_ENABLED.value=enabled;
-   com.eternalcraft.gripeverde.config.ClientConfig.HUD_WATCH_CORNER.value=corner;
-   int top=WatchHud.gameToastTop(240);
-   if(map&&enabled&&corner!=2)check(top+24<=240-42-6-6,"notification overlaps watch");
-   else check(top==194,"toast reserved a nonexistent bottom-right watch");
-  }
-  net.minecraftforge.fml.ModList.loaded=false;
-  com.eternalcraft.gripeverde.config.ClientConfig.HUD_WATCH_ENABLED.value=true;
-  com.eternalcraft.gripeverde.config.ClientConfig.HUD_WATCH_CORNER.value=0;
-  for(int w:new int[]{200,210,240,320,854}){
-   mc.level=new Minecraft.Level();mc.level.time=Long.MAX_VALUE;mc.level.storm=true;
-   GuiGraphics g=new GuiGraphics();WatchHud.render(g,w,240);g.flush();check(g.texts.size()==3,"watch did not paint");
-   for(var t:g.texts)check(t.x()>=6&&t.x()+t.width()<=w-13,"watch escaped actual narrow slip width");
-  }
-  mc.options.hideGui=true;GuiGraphics hidden=new GuiGraphics();WatchHud.render(hidden,320,240);hidden.flush();check(hidden.texts.isEmpty(),"F1 did not hide watch");mc.options.hideGui=false;
-  mc.level=new Minecraft.Level();mc.level.time=0;GuiGraphics a=new GuiGraphics();WatchHud.render(a,320,240);a.flush();
-  mc.level=new Minecraft.Level();mc.level.time=240000;GuiGraphics b=new GuiGraphics();WatchHud.render(b,320,240);b.flush();
-  check(!a.texts.get(1).value().equals(b.texts.get(1).value()),"same-hash world reused previous world cache");
-  mc.level.time=-1;mc.level=new Minecraft.Level();mc.level.time=-1;GuiGraphics negative=new GuiGraphics();WatchHud.render(negative,320,240);negative.flush();
-  check(negative.texts.stream().noneMatch(t->t.value().contains(":-")),"negative world time rendered invalid minutes");
-  check(negative.texts.get(1).value().startsWith("dia 0 "),"negative world day used truncating division");
-  check(mc.level.timeReads==1,"HUD sampled world time twice for one line");
-  WatchHud.resetSession();net.minecraft.Util.now=-60000;mc.level=new Minecraft.Level();
-  GuiGraphics start=new GuiGraphics();WatchHud.render(start,320,240);start.flush();
-  net.minecraft.Util.now=0;GuiGraphics later=new GuiGraphics();WatchHud.render(later,320,240);later.flush();
-  check(later.texts.get(2).value().startsWith("1 min"),"negative clock origin restarted session timer");
-  com.eternalcraft.gripeverde.client.lore.Discoveries.english=true;
-  GuiGraphics translated=new GuiGraphics();WatchHud.render(translated,320,240);translated.flush();
-  check(translated.texts.get(1).value().startsWith("day "),"language change retained HUD cache");
-  com.eternalcraft.gripeverde.client.lore.Discoveries.english=false;WatchHud.resetSession();
-  net.minecraft.Util.now=10000;GuiGraphics reset=new GuiGraphics();WatchHud.render(reset,320,240);reset.flush();
-  check(reset.texts.get(2).value().startsWith("0 min"),"logout/reset retained previous session duration");
-
- }
- static void house(){int cases=0;
+ static void house()throws Exception{int cases=0;
   for(int width:new int[]{240,280,320,360,480,854})for(int height:new int[]{180,190,200,210,220,240,280,320,324,360,480}){
    DiaryHouseScreen s=new DiaryHouseScreen(null);s.rebuild(width,height);
    for(var r:s.renderables){AbstractWidget a=(AbstractWidget)r;
+    check(a.tooltip!=null,"house control lacks full help tooltip");
     check(a.width>0&&a.height>0&&a.x>=0&&a.y>=0&&a.x+a.width<=width&&a.y+a.height<=height,"house widget outside screen");
     for(var other:s.renderables)if(other!=r){AbstractWidget b=(AbstractWidget)other;
      check(!(a.x<b.x+b.width&&a.x+a.width>b.x&&a.y<b.y+b.height&&a.y+a.height>b.y),"house hitboxes overlap at "+height);
@@ -248,12 +208,17 @@ public class PublicCandidateHarness {
      check(!(t.x()<a.x+a.width&&t.x()+t.width()>a.x&&t.y()<a.y+a.height&&t.y()+t.height()>a.y),"house help/header overlaps control");
     }}
    }
-   s.rebuild(width,height);check(s.renderables.size()==(height-24>=300?13:10),"house resize duplicated/lost controls");cases++;
+   if((boolean)field(s,"showHelpStrip")){
+    ((AbstractWidget)s.renderables.get(0)).focused=true;GuiGraphics focusedHelp=new GuiGraphics();s.render(focusedHelp,-100,-100,0);focusedHelp.flush();
+    check(focusedHelp.texts.stream().anyMatch(t->t.value().startsWith("Enciende")),"keyboard focus did not show control help");
+   }
+   check(s.renderables.stream().filter(r->r instanceof com.eternalcraft.gripeverde.client.widgets.DiarySlider).count()==3,"compact window lost volume controls");
+   s.rebuild(width,height);check(s.renderables.size()==12,"house resize duplicated/lost controls");cases++;
   }
   System.out.println("House: "+cases+" compact/roomy sizes with help and resize passed");
  }
  public static void main(String[] args)throws Exception{
-  rows();credits();house();watch();for(int i=0;i<25;i++){Cabinet c=new Cabinet();for(int resize=0;resize<10;resize++)c.recordCabinetOpening();}
+  rows();credits();house();for(int i=0;i<25;i++){Cabinet c=new Cabinet();for(int resize=0;resize<10;resize++)c.recordCabinetOpening();}
   check(ChroniclerMemory.count==25&&Discoveries.rewards==1&&Marginalia.notes==1,"resize repeated cabinet count/reward");
  }
 }
@@ -286,7 +251,7 @@ class Executable(unittest.TestCase):
         harness = HARNESS.replace('__ROWS__', method(MODS, 'private void paintRowsInk(')).replace(
             '__COUNT__', method(OPTIONS, 'private void recordCabinetOpening('))
         files = dict(STUBS, **{P+'client/screens/DiaryCreditsScreen.java': CREDITS,
-                              P+'client/hud/WatchHud.java': WATCH, 'PublicCandidateHarness.java': harness})
+                              'PublicCandidateHarness.java': harness})
         with tempfile.TemporaryDirectory() as tmp:
             paths = []
             for name, text in files.items():

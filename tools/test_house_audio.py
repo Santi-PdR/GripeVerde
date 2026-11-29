@@ -23,9 +23,8 @@ CONFIG = '''package com.eternalcraft.gripeverde.config;
 import net.minecraftforge.common.ForgeConfigSpec.BooleanValue;
 public class ClientConfig {
     public static Value<Double> MUSIC_VOLUME = new Value<>(0.4), AMBIENCE_VOLUME = new Value<>(1.0), UI_VOLUME = new Value<>(0.6);
-    public static Value<Integer> HUD_WATCH_CORNER = new Value<>(2);
     public static BooleanValue MENU_MUSIC_ENABLED = new BooleanValue(false), AMBIENCE_ENABLED = new BooleanValue(false),
-        REDUCED_MOTION = new BooleanValue(true), REDUCE_FLASHES = new BooleanValue(true), HUD_WATCH_ENABLED = new BooleanValue(false),
+        REDUCED_MOTION = new BooleanValue(true), REDUCE_FLASHES = new BooleanValue(true),
         REPLACE_PAUSE = new BooleanValue(false), REPLACE_TITLE = new BooleanValue(false);
     public static class Value<T> {
         public T value;
@@ -71,32 +70,33 @@ HARNESS = '''package com.eternalcraft.gripeverde.client.screens;
 import com.eternalcraft.gripeverde.client.audio.*;
 import com.eternalcraft.gripeverde.client.widgets.DiarySlider;
 import com.eternalcraft.gripeverde.config.ClientConfig;
-public class HouseAudioHarness {
+import net.minecraft.client.Minecraft;
+class BaseScreen {public void resize(Minecraft mc,int w,int h){}public void removed(){}}
+public class HouseAudioHarness extends BaseScreen {
     static boolean english = true;
     static boolean en() { return english; }
-    int rebuilds;
+    int rebuilds; boolean uiVolumeDirty;
     void rebuildWidgets() { rebuilds++; }
     __METHODS__
     static void check(boolean value,String why) { if (!value) throw new AssertionError(why); }
     static void near(double actual,double expected) { check(Math.abs(actual-expected)<0.000001,actual+" != "+expected); }
     static double volume(String kind) { return kind.equals("music") ? MenuMusic.getUserVolume() : MenuAmbience.getUserVolume(); }
     static ClientConfig.Value<Double> config(String kind) { return kind.equals("music") ? ClientConfig.MUSIC_VOLUME : ClientConfig.AMBIENCE_VOLUME; }
-    static DiarySlider slider(String kind) { return kind.equals("music") ? createMusicSlider(10,20,100) : createAmbienceSlider(10,20,100); }
+    static DiarySlider slider(String kind) { return kind.equals("music") ? createMusicSlider(10,20,100,20) : createAmbienceSlider(10,20,100,20); }
     static void resetAssertions(HouseAudioHarness house) {
         near(MenuMusic.getUserVolume(),0.4); near(MenuAmbience.getUserVolume(),1.0);
         near(ClientConfig.MUSIC_VOLUME.get(),0.4); near(ClientConfig.AMBIENCE_VOLUME.get(),1.0);
         near(ClientConfig.UI_VOLUME.get(),1.0);
         check(ClientConfig.MUSIC_VOLUME.saves==1 && ClientConfig.AMBIENCE_VOLUME.saves==1 && ClientConfig.UI_VOLUME.saves==1,
               "reset must persist each volume once");
-        check(ClientConfig.HUD_WATCH_CORNER.get()==0 && ClientConfig.HUD_WATCH_CORNER.saves==1,"corner reset changed");
-        check(ClientConfig.MENU_MUSIC_ENABLED.value && ClientConfig.AMBIENCE_ENABLED.value && ClientConfig.HUD_WATCH_ENABLED.value
-            && ClientConfig.REPLACE_PAUSE.value && ClientConfig.REPLACE_TITLE.value,"reset failed to enable default switches");
-        check(!ClientConfig.REDUCED_MOTION.value && !ClientConfig.REDUCE_FLASHES.value,"reset failed to clear reduced effects");
+        check(ClientConfig.MENU_MUSIC_ENABLED.value && ClientConfig.AMBIENCE_ENABLED.value,"reset failed to enable audio switches");
+        check(!ClientConfig.REPLACE_PAUSE.value && !ClientConfig.REPLACE_TITLE.value,"audio reset changed screen preferences");
+        check(ClientConfig.REDUCED_MOTION.value && ClientConfig.REDUCE_FLASHES.value,"audio reset disabled accessibility");
         check(MenuMusic.starts==1 && MenuAmbience.starts==1 && !MenuAmbience.muted,"reset did not resume audio");
         check(ClientConfig.MENU_MUSIC_ENABLED.saves==1 && ClientConfig.AMBIENCE_ENABLED.saves==1,
               "audio switches must persist once on reset");
         check(house.rebuilds==1,"reset must rebuild once after updating state");
-        near(createMusicSlider(0,0,100).value,0.4); near(createAmbienceSlider(0,0,100).value,1.0);
+        near(createMusicSlider(0,0,100,20).value,0.4); near(createAmbienceSlider(0,0,100,20).value,1.0);
     }
     public static void main(String[] args) {
         // Cache both channels before touching the house: this is the failing
@@ -104,6 +104,20 @@ public class HouseAudioHarness {
         near(MenuMusic.getUserVolume(),0.4); near(MenuAmbience.getUserVolume(),1.0);
         String test=args[0],kind=args[1];
         HouseAudioHarness house=new HouseAudioHarness();
+        if (test.equals("percent_nonfinite")) {
+            for(double v:new double[]{Double.NaN,Double.POSITIVE_INFINITY,Double.NEGATIVE_INFINITY})check(pct(v).equals("0%"),"invalid percent label");
+            check(pct(-2).equals("0%")&&pct(2).equals("100%"),"percent not clamped");return;
+        }
+        if (test.startsWith("interrupted_")) {
+            MenuMusic.setUserVolumeLive(0.2f);MenuAmbience.setUserVolumeLive(0.3f);
+            ClientConfig.UI_VOLUME.set(0.25);house.uiVolumeDirty=true;
+            if(test.equals("interrupted_resize"))house.resize(new Minecraft(),240,180);
+            else house.removed();
+            near(ClientConfig.MUSIC_VOLUME.get(),0.2);near(ClientConfig.AMBIENCE_VOLUME.get(),0.3);near(ClientConfig.UI_VOLUME.get(),0.25);
+            house.removed();house.resize(new Minecraft(),854,480);
+            check(ClientConfig.MUSIC_VOLUME.saves==1&&ClientConfig.AMBIENCE_VOLUME.saves==1&&ClientConfig.UI_VOLUME.saves==1,"transition lost preview or repeated unchanged saves");
+            check(!house.uiVolumeDirty,"dirty flag retained");return;
+        }
         if (test.startsWith("switch_")) {
             switch (test) {
                 case "switch_music_off_on" -> {
@@ -133,15 +147,15 @@ public class HouseAudioHarness {
         }
         if (test.startsWith("reset")) {
             if (test.equals("reset_after_drag")) {
-                createMusicSlider(0,0,100).move(0.2); createAmbienceSlider(0,0,100).move(0.3);
+                createMusicSlider(0,0,100,20).move(0.2); createAmbienceSlider(0,0,100,20).move(0.3);
             } else {
                 MenuMusic.setUserVolumeLive(0.2f); MenuAmbience.setUserVolumeLive(0.3f);
             }
             if (test.equals("reset_labels")) english=false;
             house.resetHouse(); resetAssertions(house);
             if (test.equals("reset_labels")) {
-                check(createMusicSlider(0,0,100).label().equals("musica 40%"),"music reset label stale");
-                check(createAmbienceSlider(0,0,100).label().equals("ambiente 100%"),"ambience reset label stale");
+                check(createMusicSlider(0,0,100,20).label().equals("musica 40%"),"music reset label stale");
+                check(createAmbienceSlider(0,0,100,20).label().equals("ambiente 100%"),"ambience reset label stale");
             }
             return;
         }
@@ -187,10 +201,20 @@ public class HouseAudioHarness {
 
 
 class Wiring(unittest.TestCase):
+    def test_watch_is_removed_not_hidden(self):
+        java = ROOT / 'src/main/java'
+        for path in java.rglob('*.java'):
+            text = path.read_text()
+            self.assertNotIn('HUD_WATCH_', text, str(path))
+            self.assertNotIn('WatchHud', text, str(path))
+        config = (java / 'com/eternalcraft/gripeverde/config/ClientConfig.java').read_text()
+        self.assertNotIn('"watchEnabled"', config)
+        self.assertNotIn('"watchCorner"', config)
+
     def test_init_uses_live_factories(self):
         body = method(HOUSE, 'protected void init(')
-        self.assertIn('createMusicSlider(col1, cursor, this.toggleW)', body)
-        self.assertIn('createAmbienceSlider(col2, cursor, this.toggleW)', body)
+        self.assertIn('createMusicSlider(col1, row(3), this.toggleW, ', body)
+        self.assertIn('createAmbienceSlider(col2, row(3), this.toggleW, ', body)
         self.assertNotIn('ClientConfig.MUSIC_VOLUME.set(', body)
         self.assertNotIn('ClientConfig.AMBIENCE_VOLUME.set(', body)
 
@@ -217,13 +241,14 @@ class Executable(unittest.TestCase):
             self.skipTest('JDK unavailable; CI requires executable checks')
         cases = [(case, kind) for case in ('initial_cache', 'live_no_save', 'release', 'rebuild', 'round_trip', 'zero_volume')
                  for kind in ('music', 'ambience')]
-        cases += [(case, 'music') for case in ('reset', 'reset_after_drag', 'reset_labels', 'switch_music_off_on', 'switch_ambience_off_on', 'switch_non_audio')]
+        cases += [(case, 'music') for case in ('reset', 'reset_after_drag', 'reset_labels', 'switch_music_off_on', 'switch_ambience_off_on', 'switch_non_audio', 'interrupted_resize', 'interrupted_remove', 'percent_nonfinite')]
         with tempfile.TemporaryDirectory() as tmp:
             work=Path(tmp)
             prefix='com/eternalcraft/gripeverde/'
             signatures=('private static DiarySlider createMusicSlider(', 'private static DiarySlider createAmbienceSlider(',
-                        'private void resetHouse(', 'private static void setBool(', 'private static String pct(')
+                        'private void resetHouse(', 'private void persistVolumePreviews(', 'public void resize(', 'public void removed(', 'private static void setBool(', 'private static String pct(')
             sources={
+                'net/minecraft/client/Minecraft.java': 'package net.minecraft.client;public class Minecraft{}',
                 prefix+'config/ClientConfig.java': CONFIG,
                 prefix+'client/widgets/DiarySlider.java': SLIDER,
                 'net/minecraftforge/common/ForgeConfigSpec.java': FORGE,

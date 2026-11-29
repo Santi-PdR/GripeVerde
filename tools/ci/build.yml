@@ -65,7 +65,7 @@ jobs:
         run: python3 tools/test_death_resize.py --require-java
       - name: Test artifact installer transaction safety
         run: python3 tools/test_artifact_installer.py
-      - name: Test public candidate credits, large mod lists, HUD and counters
+      - name: Test public candidate credits, large mod lists, house layout and counters
         run: python3 tools/test_public_candidate.py --require-java
       - name: Test partial world and server row clipping and failure cleanup
         run: python3 tools/test_list_row_clipping.py --require-java
