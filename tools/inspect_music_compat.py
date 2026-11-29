@@ -50,7 +50,7 @@ def main():
     for name, url, needle in checks:
         with urllib.request.urlopen(url, timeout=30) as response:
             lines = response.read(65536).decode().splitlines()
-        report(name + ' upstream checksum: ' + '\n'.join(line for line in lines if needle in line))
+        report(name + ' upstream checksum: ' + '\n'.join(lines if name == 'deno' else [line for line in lines if needle in line]))
 
 
 if __name__ == '__main__':

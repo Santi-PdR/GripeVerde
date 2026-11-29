@@ -52,6 +52,7 @@ public class DiarySoundOptionsScreen extends SoundOptionsScreen {
 
     private int panelX, panelY, panelW, panelH;
     private OptionsList reflectedList;
+    private Button optionalVolumeButton;
     private final SmoothScroll smoothScroll = new SmoothScroll();
     private DiaryMusicSlider musicSlider;
     private DiaryButton skipTrackButton;
@@ -76,7 +77,8 @@ public class DiarySoundOptionsScreen extends SoundOptionsScreen {
     }
 
     private int listBottomY() {
-        int desiredBottom = this.panelY + this.panelH - (compactLayout() ? 86 : 118);
+        int desiredBottom = this.panelY + this.panelH - (compactLayout() ? 86 : 118)
+            - (this.optionalVolumeButton == null ? 0 : 32);
         return Math.max(listTopY() + 1, desiredBottom);
     }
 
@@ -127,6 +129,7 @@ public class DiarySoundOptionsScreen extends SoundOptionsScreen {
             } catch (Throwable ignored) {
             }
         }
+        this.optionalVolumeButton = null;
         super.init();
 
         this.panelW = Math.max(1, Math.min(PANEL_W, this.width - 24));
@@ -279,6 +282,33 @@ public class DiarySoundOptionsScreen extends SoundOptionsScreen {
             DiaryButton.Variant.PRIMARY,
             () -> this.onClose()
         ));
+    }
+
+    /** Reserve one row for Darkest Hours' existing owner-drawn button, not a copy. */
+    public void layoutOptionalVolumeButton() {
+        Button original = com.eternalcraft.gripeverde.client.compat.DarkestHoursSoundCompat.findOriginalButton();
+        if (original != this.optionalVolumeButton) {
+            if (this.optionalVolumeButton != null) this.removeWidget(this.optionalVolumeButton);
+            this.optionalVolumeButton = original;
+            if (original != null && !this.children().contains(original)) {
+                // No render registration: Darkest Hours draws this itself in
+                // Render.Post. Its mouse pre-hook consumes clicks exactly once.
+                this.addWidget(original);
+            }
+        }
+        if (original != null) {
+            int width = Math.max(1, Math.min(220, this.panelW - 40));
+            original.setX(this.panelX + (this.panelW - width) / 2);
+            original.setY(musicSliderY() - 32);
+            original.setWidth(width);
+            if (original.getMessage().getString().isEmpty()) {
+                original.setMessage(Component.literal("Volumenes Eternal"));
+            }
+        }
+        if (this.reflectedList != null && this.reflectedList.getBottom() != listBottomY()) {
+            this.reflectedList.updateSize(this.width, this.height, listTopY(), listBottomY());
+            this.smoothScroll.snapToCurrent(this.reflectedList);
+        }
     }
 
     /**
