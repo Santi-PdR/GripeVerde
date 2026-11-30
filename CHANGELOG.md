@@ -1,18 +1,12 @@
-## En desarrollo — Fondo ilustrado y controles sin combinaciones
+## En desarrollo — Fondo original conservado y controles sin combinaciones
 
-- Portada con calle de cuarentena ilustrada: faroles ámbar, edificios y adoquines,
-  con niebla/lluvia existentes por encima y velos graduados de contraste.
-- Recorte centrado proporcional para pantallas estrechas y ultrapanorámicas;
-  el escenario procedural queda como respaldo si falta la textura.
-- Las hojas fuera de partida comparten el fondo; dentro de partida se conserva
-  únicamente el velo fijo, sin tapar el mundo con la ilustración.
-- Fuera Ctrl+F, Ctrl+L, Alt+flechas y acciones especiales de teclado de biblioteca.
-  Se mantienen botones, rueda y edición de texto normal. Mundos tiene un botón
-  visible en portada en lugar de la antigua combinación Ctrl+S.
-- PNG de 789.162 bytes (1024×572), sin una secuencia de vídeo ni librerías nuevas.
-- 235 tests locales OK, uno omitido por falta de PowerShell; 64 proporciones de
-  render y 80 geometrías de biblioteca verificadas con dobles, no en Minecraft.
-  [Detalle y límites](docs/FONDO_VISIBLE_Y_SIN_ATAJOS.md).
+- Retirada la imagen generada por IA y su renderizador. Portada y hojas vuelven
+  exactamente al fondo procedural anterior, con sus edificios, luces, niebla,
+  lluvia y calle originales. No se sustituye por una ilustración.
+- Se conserva la retirada de Ctrl+F, Ctrl+L, Alt+flechas y acciones especiales de
+  teclado de biblioteca. Botones, rueda y edición de texto normal permanecen.
+- Mundos tiene un botón visible en portada en lugar de la combinación Ctrl+S.
+- [Alcance y límites](docs/FONDO_VISIBLE_Y_SIN_ATAJOS.md).
 
 ## En desarrollo — Mejoras visibles de biblioteca
 

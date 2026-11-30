@@ -45,52 +45,45 @@ public final class QuarantineSceneRenderer {
 
     // ── Full scene for Title ──
     public static void renderTitleScene(GuiGraphics g, int w, int h) {
-        if (g == null || w <= 0 || h <= 0) return;
+        if (w <= 0 || h <= 0) return;
         com.eternalcraft.gripeverde.client.audio.MenuAmbience.setPocketWatchVisible(h >= 290);
 
-        boolean illustrated = TitleBackdrop.draw(g, w, h);
-        if (!illustrated) {
-            AtmosphereRenderer.renderSky(g, w, h);
-            VictorianSkyline.renderBackground(g, w, h);
-            AtmosphereRenderer.renderSearchlights(g, w, h);
-            VictorianSkyline.renderGhoulWatcher(g, w, h);
-            LivingAtmosphere.renderHorizonHaze(g, w, h);
-        }
+        AtmosphereRenderer.renderSky(g, w, h);
+        VictorianSkyline.renderBackground(g, w, h);
+        AtmosphereRenderer.renderSearchlights(g, w, h);
+        VictorianSkyline.renderGhoulWatcher(g, w, h);
+        // v0.364.0: calima entre la ciudad y la niebla, para que la silueta no
+        // corte el cielo de golpe.
+        LivingAtmosphere.renderHorizonHaze(g, w, h);
         LivingAtmosphere.renderFogLow(g, w, h);
+        // v0.358.0: segunda niebla, mas alta y en sentido contrario: paralaje.
         LivingAtmosphere.renderFogDrift(g, w, h);
-        if (!illustrated) {
-            VictorianSkyline.renderForeground(g, w, h);
-            LivingAtmosphere.renderStreetLevel(g, w, h);
-        } else {
-            LivingAtmosphere.renderStormVeil(g, w, h);
-        }
+        VictorianSkyline.renderForeground(g, w, h);
+        LivingAtmosphere.renderStreetLevel(g, w, h);
         LivingAtmosphere.renderAir(g, w, h);
         LivingAtmosphere.renderFlash(g, w, h);
         LivingAtmosphere.renderVignette(g, w, h);
         renderFilmGrain(g, w, h);
         renderAtmosphericDust(g, w, h);
-        if (!illustrated) {
-            renderDistantFactoryGlow(g, w, h);
-            renderInfectedHorizon(g, w, h);
-        }
+        renderDistantFactoryGlow(g, w, h);
+        renderInfectedHorizon(g, w, h);
     }
 
     // ── Light scene for Diary screens (parchment overlay, street only, no fog/air heavy) ──
     public static void renderDiaryBackground(GuiGraphics g, int w, int h) {
-        if (g == null || w <= 0 || h <= 0) return;
+        if (w <= 0 || h <= 0) return;
         if (hasActiveWorld()) {
             // Mientras la partida sigue viva, el diario solo aplica un velo fijo.
             // No dibuja cielo, tormenta, grano ni partículas sobre el mundo.
             g.fill(0, 0, w, h, 0x99060401);
             return;
         }
-        if (!TitleBackdrop.draw(g, w, h)) {
-            g.fill(0, 0, w, h, 0xFF060401);
-            AtmosphereRenderer.renderSkyLight(g, w, h);
-            VictorianSkyline.renderBackground(g, w, h);
-            VictorianSkyline.renderForeground(g, w, h);
-            LivingAtmosphere.renderStreet(g, w, h);
-        }
+        g.fill(0, 0, w, h, 0xFF060401);
+        // v0.364.0: cielo abreviado (sin estrellas ni pajaros) detras del velo.
+        AtmosphereRenderer.renderSkyLight(g, w, h);
+        VictorianSkyline.renderBackground(g, w, h);
+        VictorianSkyline.renderForeground(g, w, h);
+        LivingAtmosphere.renderStreet(g, w, h);
         LivingAtmosphere.renderStormVeil(g, w, h);
         LivingAtmosphere.renderVignette(g, w, h);
         // Overlay oscuro del gabinete

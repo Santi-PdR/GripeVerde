@@ -1,60 +1,40 @@
-# Fondo visible, no más combinaciones
+# Fondo original conservado, sin combinaciones añadidas
 
-## Qué cambia al abrir el mod
+## Corrección de alcance
 
-- La portada usa una calle victoriana de cuarentena ilustrada, con faroles ámbar,
-  adoquines húmedos, profundidad y bruma azul verdosa. Es arte generado para esta
-  interfaz, no una captura del juego ni una textura de otro mod.
-- El fondo conserva su proporción: recorta desde el centro en vez de estirar la
-  imagen en 4:3, ventanas verticales o ultrapanorámicas. Las capas existentes de
-  niebla, lluvia, aire, relámpagos y viñeta permanecen por encima; la calle
-  procedural opaca ya no tapa la ilustración. Los adornos ligados a chimeneas de
-  la escena antigua solo se dibujan en el respaldo procedural.
-- Dos gradientes suaves dan contraste arriba y abajo sin borrar los faroles.
-- Las pantallas de papel fuera del mundo comparten la ilustración oscurecida.
-  Dentro de una partida no se dibuja: se mantiene el velo fijo sobre el mundo.
-- «Mundos» está arriba a la izquierda. En ventanas estrechas pasa a icono con
-  tooltip. Sustituye el antiguo acceso oculto Ctrl+S; la fila derecha y el botón
-  de música tienen espacio reservado.
+El usuario pidió mejorar el fondo existente, no sustituirlo con arte generado.
+Se elimina `quarantine_street.png`, `TitleBackdrop` y la prueba específica de la
+ilustración, junto con su paso de CI. No se incluye ninguna imagen nueva.
 
-## Qué se quita
+`QuarantineSceneRenderer.java` y `TextureAssets.java` se restauran exactamente
+al contenido anterior a esa sustitución (commit `8ef4a8f`). La portada recupera
+su cielo, edificios, luces, nieblas, calle, partículas y efectos procedurales
+originales, sin depender de una textura alternativa. Las hojas fuera de partida
+recuperan también su render anterior; dentro de partida permanece el velo fijo.
+Esta corrección restaura el fondo: no se presenta como una mejora visual nueva.
 
-La biblioteca ya no captura Ctrl+F, Ctrl+L, Alt+flechas, Espacio, Home/End o
-PageUp/PageDown para acciones especiales. Tampoco captura Escape para limpiar
-filtros antes de volver: el botón X ya hace esa tarea. Las herramientas retiran
-su paginación especial por teclado. Siguen disponibles todos los botones y la
-rueda, el foco/activación nativos y la edición normal (incluido copiar/pegar).
-Enter en el campo de enlace sigue enviándolo, sin cancelar una descarga por
-repetición de tecla. No se agregan combinaciones nuevas.
+## Cambios que se conservan
 
-También se retiran el estado cinematográfico muerto y su pista F10, que no tenía
-ninguna tecla asociada. La inspección modal existente no pierde sus guardas.
+- La biblioteca ya no captura Ctrl+F, Ctrl+L, Alt+flechas, Espacio, Home/End o
+  PageUp/PageDown para acciones especiales. Escape vuelve a su navegación normal;
+  el botón X limpia los filtros.
+- Permanecen todos los botones, la rueda, el foco/activación nativos y la edición
+  normal de texto (incluido copiar/pegar). Enter en el campo de enlace sigue
+  enviándolo, sin cancelar una descarga por repetición de tecla.
+- Las herramientas retiran su paginación especial por teclado.
+- «Mundos» tiene un botón arriba a la izquierda en lugar de Ctrl+S. En ventanas
+  estrechas se representa como icono con tooltip.
+- Se retira el estado cinematográfico muerto y su pista F10, sin cambiar las
+  guardas de la inspección modal existente.
 
-## Tamaño y respaldo
+## Validación y límites
 
-`quarantine_street.png`: 1024×572, **789.162 bytes** (~771 KiB), RGB. La textura
-original se redujo antes de incorporarla; no se incluye vídeo ni una dependencia
-nueva. `TitleBackdrop` verifica el recurso contra los paquetes actuales sin
-conservar una ausencia en caché después de una recarga. Si no existe o no puede
-resolverse, se usa la escena procedural previa.
+La suite de biblioteca comprueba 80 geometrías y seis flujos de experiencia con
+36 aserciones, incluida la retirada de atajos y el funcionamiento por botones.
+Se comprueba además por comparación de contenido que los dos archivos del fondo
+son idénticos a `8ef4a8f` y que no queda ninguna referencia al renderizador o a la
+imagen retirados en el código ni en los workflows.
 
-## Evidencia y límites
-
-- `tools/check-local.sh --require-java`: **235 tests OK, uno omitido** por falta
-  de PowerShell local. Gate e instalador estáticos adicionales también pasan.
-- `test_title_backdrop.py` ejecuta la clase Java real con un registro de blits:
-  **64 combinaciones** de anchura/altura (incluyendo 4:3, vertical y ultrawide),
-  recorte dentro de textura, proporción con tolerancia de redondeo, gradientes,
-  entrada inválida, recurso ausente, recarga y respaldo ante excepción.
-- Comprueba también dimensiones/peso del PNG, guardia de partida activa y
-  separación horizontal del botón Mundos respecto a música e iconos derechos
-  entre 180 y 1600 px. No es una prueba completa de layout de la portada.
-- Biblioteca: **80 geometrías** y seis flujos, **36 aserciones** de experiencia.
-  El flujo de teclado verifica que las combinaciones retiradas no sean manejadas
-  ni cambien reproducción/página, en vez de exigir que sigan funcionando.
-- Java 17/ECJ local, dobles de Minecraft/GUI/audio. Sin captura dentro de Minecraft
-  ni prueba visual, escucha o ejecución en el modpack. La compilación Forge real
-  y las suites Windows se verifican por separado en CI; no se atribuye aquí el
-  resultado de una ejecución anterior a estas fuentes.
-
-No se publica una release ni se cambia el enlace del instalador en esta tanda.
+Las pruebas locales usan Java 17/ECJ y dobles de Minecraft/GUI/audio. No son una
+captura ni una validación visual dentro del modpack. No se publica una release
+ni se cambia el instalador en esta corrección.

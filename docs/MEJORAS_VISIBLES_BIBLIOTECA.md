@@ -46,9 +46,9 @@ directo al pulsar Añadir/Enter, nunca por escribir o enfocar un campo.
 
 ## Corrección posterior: cambios realmente visibles
 
-Ver [fondo visible y retirada de atajos](FONDO_VISIBLE_Y_SIN_ATAJOS.md).
+Ver [fondo original conservado y retirada de atajos](FONDO_VISIBLE_Y_SIN_ATAJOS.md).
 Los resultados de CI y el hash de abajo corresponden **a la tanda original**,
-no a la nueva ilustración ni a la retirada de atajos.
+no a la retirada de atajos. La ilustración fue retirada a petición del usuario.
 
 ## Pruebas de la tanda original
 
