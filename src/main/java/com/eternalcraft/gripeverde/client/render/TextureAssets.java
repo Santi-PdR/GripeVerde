@@ -12,8 +12,8 @@ import net.minecraftforge.api.distmarker.OnlyIn;
  *                el path solo como discriminador (ver drawButtonIcon).
  * ICON_BTN_MODS: idem para el boton de mods (path contiene "mods").
  *
- * Nota v0.21.1: BG_TOWN (2.1M) fue eliminado por no tener uso real. El Title usa render
- * procedural (QuarantineSceneRenderer), no textura estática.
+ * El fondo ilustrado usado realmente por portada y hojas vive en TitleBackdrop;
+ * QuarantineSceneRenderer conserva el escenario procedural como respaldo.
  * Nota v0.21.9: exists() eliminado (no tenia llamadas).
  */
 @OnlyIn(Dist.CLIENT)

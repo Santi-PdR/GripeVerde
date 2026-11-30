@@ -116,16 +116,6 @@ public final class DiaryMusicToolsScreen extends Screen {
             saveRename();
             return true;
         }
-        if (rename == null && modifiers == 0) {
-            if (key == GLFW.GLFW_KEY_PAGE_UP || key == GLFW.GLFW_KEY_PAGE_DOWN) {
-                changePage(key == GLFW.GLFW_KEY_PAGE_UP ? -1 : 1);
-                return true;
-            }
-            if (key == GLFW.GLFW_KEY_HOME || key == GLFW.GLFW_KEY_END) {
-                changePage(key == GLFW.GLFW_KEY_HOME ? -page : Math.max(0, (actions.size() - 1) / perPage) - page);
-                return true;
-            }
-        }
         return super.keyPressed(key, scan, modifiers);
     }
     @Override public boolean mouseScrolled(double mouseX, double mouseY, double delta) {

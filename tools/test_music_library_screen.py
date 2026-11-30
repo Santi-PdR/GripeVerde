@@ -100,11 +100,11 @@ public class MusicScreenHarness {
    check(((DiaryTextField)field(screen,"link")).getValue().equals("https://youtu.be/example"),"wheel lost link");
    screen.mouseScrolled(sx+20,sy+rowsTop+3,1);((DiaryTextField)field(screen,"link")).focused=false;
    check(!screen.keyPressed(269,0,2)&&(int)field(screen,"page")==0,"modified shortcut hijacked");
-   check(screen.keyPressed(269,0,0)&&(int)field(screen,"page")>0,"End did not reach last page");
+   invoke(screen,"changePage",Integer.MAX_VALUE);
    check(!((DiaryButton)field(screen,"pageNext")).active&&((DiaryButton)field(screen,"pagePrevious")).active,"last page boundary buttons wrong");
-   int end=(int)field(screen,"page");screen.keyPressed(266,0,0);check((int)field(screen,"page")==end-1,"PageUp did not move");
-   screen.keyPressed(267,0,0);check((int)field(screen,"page")==end,"PageDown did not move");
-   screen.keyPressed(268,0,0);check((int)field(screen,"page")==0,"Home did not return to start");
+   int end=(int)field(screen,"page");((DiaryButton)field(screen,"pagePrevious")).action.run();check((int)field(screen,"page")==end-1,"previous page button failed");
+   ((DiaryButton)field(screen,"pageNext")).action.run();check((int)field(screen,"page")==end,"next page button failed");
+   invoke(screen,"changePage",Integer.MIN_VALUE);check((int)field(screen,"page")==0,"page return failed");
    int oldSize=screen.renderables.size();invoke(screen,"changePage",1000);check((int)field(screen,"page")>0,"pagination never advanced");
    check(((DiaryTextField)field(screen,"link")).getValue().equals("https://youtu.be/example"),"pagination lost typed link");
    invoke(screen,"changePage",-1000);screen.rebuild(width,height);check(screen.renderables.size()==oldSize,"resize duplicated widgets");
@@ -164,16 +164,16 @@ public class MusicScreenHarness {
    for(var widget:List.copyOf(screen.renderables))if(widget instanceof DiaryButton button&&button.y==sy+60&&button.message.getString().equals("★"))button.action.run();
    check(((List<?>)field(screen,"displayed")).size()==40,"favorite filter did not restore all songs");
    DiaryTextField search=(DiaryTextField)field(screen,"search");
-   screen.keyPressed(70,0,2);check(search.isFocused()&&!((DiaryTextField)field(screen,"link")).isFocused(),"Ctrl+F did not focus search");
+   ((DiaryTextField)field(screen,"link")).focused=false;search.setFocused(true);
    search.setValue("39");screen.tick();check(((List<?>)field(screen,"displayed")).size()==1,"search did not filter to one title");
-   check(screen.keyPressed(256,0,0)&&((List<?>)field(screen,"displayed")).size()==40,"Escape did not clear search");
+   invoke(screen,"clearFilters");check(((List<?>)field(screen,"displayed")).size()==40,"clear button did not reset search");
    search=(DiaryTextField)field(screen,"search");search.setValue("no matching title");screen.tick();
    GuiGraphics noMatch=new GuiGraphics();screen.render(noMatch,0,0,0);noMatch.flush();
    check(noMatch.texts.stream().anyMatch(t->t.value().startsWith("Sin coincidencias")),"filtered empty state pretended library was empty");
    LocalMenuMusic.playing="id39";screen.focusPlaying();check((int)field(screen,"page")>0&&((List<?>)field(screen,"displayed")).size()==40,"find playing did not reset filters and reveal page");
    ((DiaryTextField)field(screen,"search")).focused=false;((DiaryTextField)field(screen,"link")).focused=false;
-   boolean wasPaused=LocalMenuMusic.paused;check(screen.keyPressed(32,0,0)&&LocalMenuMusic.paused!=wasPaused,"Space did not toggle playback");
-   int oldSkips=LocalMenuMusic.skips;check(screen.keyPressed(262,0,4)&&LocalMenuMusic.skips==oldSkips+1,"Alt+right did not skip");
+   boolean wasPaused=LocalMenuMusic.paused;((DiaryButton)field(screen,"pause")).action.run();check(LocalMenuMusic.paused!=wasPaused,"pause button failed");
+   int oldSkips=LocalMenuMusic.skips;((DiaryButton)field(screen,"next")).action.run();check(LocalMenuMusic.skips==oldSkips+1,"next track button failed");
    ((DiaryTextField)field(screen,"search")).focused=true;oldSkips=LocalMenuMusic.skips;
    check(!screen.keyPressed(262,0,4)&&oldSkips==LocalMenuMusic.skips,"transport hijacked editor");
    invoke(screen,"showTools");check(Minecraft.instance.screen instanceof DiaryMusicToolsScreen,"tools sheet did not open");
@@ -184,12 +184,12 @@ public class MusicScreenHarness {
     invoke(tools,"changePage",1);
    }
    int lastToolsPage=7/(int)field(tools,"perPage");
-   check(tools.keyPressed(268,0,0)&&(int)field(tools,"page")==0,"tools Home did not reset page");
+   invoke(tools,"changePage",Integer.MIN_VALUE);check((int)field(tools,"page")==0,"tools previous-page control failed");
    check(!tools.keyPressed(267,0,2)&&(int)field(tools,"page")==0,"modified tools shortcut hijacked");
-   tools.keyPressed(267,0,0);check((int)field(tools,"page")==Math.min(1,lastToolsPage),"tools PageDown failed");
-   tools.keyPressed(269,0,0);check((int)field(tools,"page")==lastToolsPage,"tools End failed");
-   tools.keyPressed(266,0,0);check((int)field(tools,"page")==Math.max(0,lastToolsPage-1),"tools PageUp failed");
-   tools.keyPressed(268,0,0);int tx=(int)field(tools,"x"),ty=(int)field(tools,"y");
+   invoke(tools,"changePage",1);check((int)field(tools,"page")==Math.min(1,lastToolsPage),"tools PageDown failed");
+   invoke(tools,"changePage",Integer.MAX_VALUE);check((int)field(tools,"page")==lastToolsPage,"tools End failed");
+   invoke(tools,"changePage",-1);check((int)field(tools,"page")==Math.max(0,lastToolsPage-1),"tools PageUp failed");
+   invoke(tools,"changePage",Integer.MIN_VALUE);int tx=(int)field(tools,"x"),ty=(int)field(tools,"y");
    check(!tools.mouseScrolled(0,0,-1)&&!tools.mouseScrolled(tx+20,ty+35,Double.NaN),"invalid/outside tools wheel accepted");
    check(tools.mouseScrolled(tx+20,ty+35,-1)&&(int)field(tools,"page")==Math.min(1,lastToolsPage),"tools wheel failed");
    invoke(tools,"changePage",Integer.MAX_VALUE);check((int)field(tools,"page")==lastToolsPage,"tools large page overflow");
@@ -266,17 +266,18 @@ public class MusicExperienceHarness{
  check(!(boolean)field(screen,"favoritesOnly")&&editor(screen,"search").getValue().isEmpty()&&((List<?>)field(screen,"displayed")).size()==40,"clear did not restore entire library");
  check(editor(screen,"link").getValue().equals("https://youtu.be/keep-draft"),"clear lost import draft");
  set(screen,"favoritesOnly",true);editor(screen,"search").setValue("cafe");editor(screen,"link").setFocused(false);editor(screen,"search").setFocused(true);screen.tick();
- screen.keyPressed(256,0,0);check(editor(screen,"search").getValue().isEmpty()&&(boolean)field(screen,"favoritesOnly"),"first Escape did not clear only query");
- screen.keyPressed(256,0,0);check(!(boolean)field(screen,"favoritesOnly"),"second Escape left favorite trap");break;
- case "shortcuts":
+ check(!screen.keyPressed(256,0,0)&&!editor(screen,"search").getValue().isEmpty(),"Escape was hijacked instead of leaving normal Back behavior");
+ call(screen,"clearFilters");check(!(boolean)field(screen,"favoritesOnly"),"clear control left favorite filter active");break;
+ case "mouse_controls":
  editor(screen,"link").setValue("https://youtu.be/selected");editor(screen,"search").setValue("cafe");screen.tick();
- check(screen.keyPressed(70,0,2),"Ctrl+F not consumed");var search=editor(screen,"search");
- check(search.isFocused()&&!editor(screen,"link").isFocused()&&search.cursor==4&&search.highlight==0,"Ctrl+F did not select search");
- screen.rebuild(480,320);check(editor(screen,"search").cursor==4&&editor(screen,"search").highlight==0,"resize lost search selection");
- check(screen.keyPressed(76,0,2),"Ctrl+L not consumed");var link=editor(screen,"link");
- check(link.isFocused()&&!editor(screen,"search").isFocused()&&link.cursor==link.value.length()&&link.highlight==0,"Ctrl+L did not select URL");
- screen.rebuild(480,300);link=editor(screen,"link");check(link.cursor==link.value.length()&&link.highlight==0,"resize lost URL selection");
- check(!screen.keyPressed(76,0,4)&&lib.imports==0,"shortcut triggered import or hijacked Alt+L");break;
+ editor(screen,"link").setFocused(false);editor(screen,"search").setFocused(false);
+ int removedSkips=LocalMenuMusic.skips;boolean paused=LocalMenuMusic.paused;int pageBefore=number(screen,"page");
+ for(int[] binding:new int[][]{{70,2},{76,2},{263,4},{262,4},{32,0},{266,0},{267,0},{268,0},{269,0}})
+  check(!screen.keyPressed(binding[0],0,binding[1]),"removed menu shortcut still handled");
+ check(LocalMenuMusic.skips==removedSkips&&LocalMenuMusic.paused==paused&&number(screen,"page")==pageBefore,"removed shortcuts mutated state");
+ var search=editor(screen,"search");search.setFocused(true);search.setCursorPosition(4);search.setHighlightPos(1);
+ screen.rebuild(480,320);check(editor(screen,"search").cursor==4&&editor(screen,"search").highlight==1,"mouse selection lost on resize");
+ check(lib.imports==0,"key combination imported audio");break;
  case "player":
  LocalMenuMusic.playing="t25";screen.tick();var now=button(screen,"nowPlaying");
  check(now!=null&&now.active&&now.message.getString().contains("1:12")&&now.message.getString().contains("Local"),"dedicated player missing time/source");
@@ -338,7 +339,7 @@ class Executable(unittest.TestCase):
                 paths.append(str(path))
             subprocess.run(['javac', '--release', '17', '-encoding', 'UTF-8', '-d', temp, *paths], check=True, timeout=60)
             subprocess.run(['java', '-cp', temp, 'MusicScreenHarness'], check=True, timeout=30)
-            for case in ('search', 'filters', 'shortcuts', 'player', 'resize', 'mixed'):
+            for case in ('search', 'filters', 'mouse_controls', 'player', 'resize', 'mixed'):
                 with self.subTest(experience=case):
                     subprocess.run(['java', '-cp', temp, 'MusicExperienceHarness', case], check=True, timeout=30)
 

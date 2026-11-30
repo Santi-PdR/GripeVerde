@@ -26,7 +26,6 @@ import com.eternalcraft.gripeverde.client.screens.DiaryMultiplayerScreen;
 import net.minecraft.client.gui.screens.worldselection.SelectWorldScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraftforge.client.gui.ModListScreen;
-import org.lwjgl.glfw.GLFW;
 
 public class DiaryTitleScreen extends Screen {
 
@@ -40,8 +39,6 @@ public class DiaryTitleScreen extends Screen {
     private int musicBadgeX = -1;
     private int musicBadgeY = -1;
     private int musicBadgeW = 0;
-    private static boolean cinematicMode = false;
-    private static long cinematicHintUntilMs = 0L;
     private boolean skipTooltipInitialized = false;
     private boolean lastSkipTooltipReady = false;
     private boolean lastSkipTooltipEnglish = false;
@@ -309,8 +306,6 @@ public class DiaryTitleScreen extends Screen {
                 Component.translatable("gripeverde.title.button.quit"),
                 () -> this.minecraft.stop()));
 
-            // v0.352.0: fuera la ficha "Un jugador". El owner la quiere solo en
-            // Ctrl+S, como estaba antes de la 0.334.0.
         }
 
         // v0.221.0: el manual de campo sale de la portada (el lector lo pidio
@@ -364,6 +359,17 @@ public class DiaryTitleScreen extends Screen {
                 isEnglishSelected() ? "The house: switches and volumes"
                     : "La casa: interruptores y volumenes")));
             this.addRenderableWidget(houseBtn);
+        }
+
+        // Worlds is a visible control now, not a hidden Ctrl+S combination.
+        if (this.width >= 180) {
+            boolean textWorlds = this.width >= 300;
+            SlimButton worlds = new SlimButton(48, 8, textWorlds ? 76 : 20, 20,
+                Component.literal(isEnglishSelected() ? "Worlds" : "Mundos"), this::onSingleplayer);
+            if (!textWorlds) worlds.withIcon(SlimButton.Icon.OPEN_LEDGER);
+            worlds.setTooltip(Tooltip.create(Component.literal(isEnglishSelected()
+                ? "Singleplayer worlds" : "Mundos de un jugador")));
+            this.addRenderableWidget(worlds);
         }
 
         // --- Audio control buttons (bottom-left, discrete) ---
@@ -533,18 +539,6 @@ public class DiaryTitleScreen extends Screen {
             com.eternalcraft.gripeverde.client.render.PocketWatchRenderer.closeInspection();
             return true;
         }
-        // v0.269.0: fuera la tecla del modo cine. La unica llave sigue siendo
-        // Ctrl+S; el resto se pide a los botones.
-        // v0.265.0: Ctrl+S vuelve a abrir el registro de mundos propios. Sigue
-        // sin anunciarse en ninguna parte: es una llave, no un cartel.
-        if (keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_S) {
-            boolean ctrl = hasControlDown()
-                || (modifiers & org.lwjgl.glfw.GLFW.GLFW_MOD_CONTROL) != 0;
-            if (ctrl) {
-                this.onSingleplayer();
-                return true;
-            }
-        }
         return super.keyPressed(keyCode, scanCode, modifiers);
     }
 
@@ -585,43 +579,39 @@ public class DiaryTitleScreen extends Screen {
         com.eternalcraft.gripeverde.client.render.QuarantineSceneRenderer.renderTitleScene(g, this.width, this.height);
         drawDawnIfDue(g);
 
-        if (!cinematicMode) {
-            // v0.16.0: el reloj sostenido en la mano ocupa la vigilia entera.
-            if (com.eternalcraft.gripeverde.client.render.PocketWatchRenderer.isInspecting()) {
-                com.eternalcraft.gripeverde.client.render.PocketWatchRenderer.drawInspection(
-                    g, this.width, this.height, GripeVerdeMod.VERSION);
-                return;
-            }
-
-            if (!isMinimalMode()) {
-                // v0.188.0: fuera los periodicos de la portada (bando de
-                // cuarentena y "se busca"); queda la ciudad al fondo.
-                drawPocketWatch(g, mouseX, mouseY);
-            }
-
-            com.eternalcraft.gripeverde.client.render.LogoRenderer.setWatchedMouse(mouseX, mouseY);
-            drawLogo(g);
-            drawSignature(g);
-            drawMusicBadge(g);
-            // v0.288.0: el distintivo de musica tambien se subraya al pasar.
-            if (this.musicBadgeX >= 0 && mouseX >= this.musicBadgeX
-                    && mouseX <= this.musicBadgeX + this.musicBadgeW
-                    && mouseY >= this.musicBadgeY && mouseY <= this.musicBadgeY + 12) {
-                g.fill(this.musicBadgeX + 2, this.musicBadgeY + 11,
-                    this.musicBadgeX + this.musicBadgeW - 2, this.musicBadgeY + 12,
-                    DiaryTheme.withAlpha(DiaryTheme.SEPIA_MID, 150));
-            }
-            // v0.283.0: la firma se subraya cuando la mano la busca.
-            if (this.sigX >= 0 && mouseX >= this.sigX && mouseX <= this.sigX + this.sigW
-                    && mouseY >= this.sigY && mouseY <= this.sigY + 12) {
-                g.fill(this.sigX, this.sigY + 11, this.sigX + this.sigW, this.sigY + 12,
-                    DiaryTheme.withAlpha(DiaryTheme.SEPIA_MID, 150));
-            }
-            super.render(g, mouseX, mouseY, partialTick);
-            renderChroniclerNote(g);
-        } else {
-            drawCinematicHint(g);
+        // v0.16.0: el reloj sostenido en la mano ocupa la vigilia entera.
+        if (com.eternalcraft.gripeverde.client.render.PocketWatchRenderer.isInspecting()) {
+            com.eternalcraft.gripeverde.client.render.PocketWatchRenderer.drawInspection(
+                g, this.width, this.height, GripeVerdeMod.VERSION);
+            return;
         }
+
+        if (!isMinimalMode()) {
+            // v0.188.0: fuera los periodicos de la portada (bando de
+            // cuarentena y "se busca"); queda la ciudad al fondo.
+            drawPocketWatch(g, mouseX, mouseY);
+        }
+
+        com.eternalcraft.gripeverde.client.render.LogoRenderer.setWatchedMouse(mouseX, mouseY);
+        drawLogo(g);
+        drawSignature(g);
+        drawMusicBadge(g);
+        // v0.288.0: el distintivo de musica tambien se subraya al pasar.
+        if (this.musicBadgeX >= 0 && mouseX >= this.musicBadgeX
+                && mouseX <= this.musicBadgeX + this.musicBadgeW
+                && mouseY >= this.musicBadgeY && mouseY <= this.musicBadgeY + 12) {
+            g.fill(this.musicBadgeX + 2, this.musicBadgeY + 11,
+                this.musicBadgeX + this.musicBadgeW - 2, this.musicBadgeY + 12,
+                DiaryTheme.withAlpha(DiaryTheme.SEPIA_MID, 150));
+        }
+        // v0.283.0: la firma se subraya cuando la mano la busca.
+        if (this.sigX >= 0 && mouseX >= this.sigX && mouseX <= this.sigX + this.sigW
+                && mouseY >= this.sigY && mouseY <= this.sigY + 12) {
+            g.fill(this.sigX, this.sigY + 11, this.sigX + this.sigW, this.sigY + 12,
+                DiaryTheme.withAlpha(DiaryTheme.SEPIA_MID, 150));
+        }
+        super.render(g, mouseX, mouseY, partialTick);
+        renderChroniclerNote(g);
 
         // v0.221.0: fuera los adornos de la cabecera. Ya no hay cristal sobre la
         // escena ni huevo que se dispare pulsando el emblema; la vigilia se
@@ -861,20 +851,6 @@ public class DiaryTitleScreen extends Screen {
         // MenuMusic.stop() omitido intencionalmente: musica sobrevive a Options/subpantallas
         super.removed();
     }
-
-    private void drawCinematicHint(GuiGraphics g) {
-        if (this.width < 420 || System.currentTimeMillis() > cinematicHintUntilMs) return;
-        boolean english = com.eternalcraft.gripeverde.client.lore.Discoveries.isEnglish();
-        String hint = english ? "F10 to return" : "F10 para volver";
-        int x = this.width - DiaryTypography.width(this.font, hint) - 10;
-        int y = this.height - 16;
-        int col = com.eternalcraft.gripeverde.client.render.DiaryTheme.withAlpha(
-            com.eternalcraft.gripeverde.client.render.DiaryTheme.SEPIA_LIGHT, 100);
-        DiaryTypography.draw(g, this.font, hint, x, y, col, false);
-    }
-
-
-
 
     private void drawPocketWatch(GuiGraphics g, int mouseX, int mouseY) {
         LayoutRegion rightCol = rightColumn();

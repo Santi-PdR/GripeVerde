@@ -142,8 +142,8 @@ public final class DiaryMusicLibraryScreen extends Screen {
         String pages = text("Página ", "Page ") + (page + 1) + "/" + (lastPage() + 1);
         pagePrevious.setTooltip(Tooltip.create(Component.literal(text("Anterior · ", "Previous · ") + pages)));
         pageNext.setTooltip(Tooltip.create(Component.literal(text("Siguiente · ", "Next · ") + pages)));
-        previous.setTooltip(Tooltip.create(label("Pista anterior · Alt+Izquierda", "Previous track · Alt+Left")));
-        next.setTooltip(Tooltip.create(label("Pista siguiente · Alt+Derecha", "Next track · Alt+Right")));
+        previous.setTooltip(Tooltip.create(label("Pista anterior", "Previous track")));
+        next.setTooltip(Tooltip.create(label("Pista siguiente", "Next track")));
         if (searchFocused) setInitialFocus(search);
         else if (focused) setInitialFocus(link);
         updateControls();
@@ -165,14 +165,6 @@ public final class DiaryMusicLibraryScreen extends Screen {
         favoritesOnly = false;
         search.setValue("");
         refreshView();
-    }
-
-    private void focusEditor(DiaryTextField field) {
-        link.setFocused(false);
-        search.setFocused(false);
-        setInitialFocus(field);
-        field.setCursorPosition(field.getValue().length());
-        field.setHighlightPos(0);
     }
 
     private String nowPlayingText() {
@@ -257,8 +249,8 @@ public final class DiaryMusicLibraryScreen extends Screen {
                 () -> { LocalMenuMusic.retryPlayback(); minecraft.setScreen(this); }),
             new DiaryMusicToolsScreen.Action(() -> text("Uso: ", "Used: ") + String.format(java.util.Locale.ROOT, "%.1f / 512 MiB", library.usedBytes() / 1048576.0), () -> true,
                 () -> minecraft.setScreen(new DiaryConfirmScreen(ignored -> minecraft.setScreen(this), label("Almacenamiento local", "Local storage"),
-                    Component.literal(String.format(java.util.Locale.ROOT, text("Audio: %.1f MiB. Límite: 512 MiB / 40 pistas. Motor incluido aparte. Ctrl+F busca; Ctrl+L selecciona el enlace; el botón X limpia filtros; Espacio y Alt+flechas controlan fuera de campos. Escape limpia la búsqueda. Solo se copian títulos, nunca enlaces ni cuentas.",
-                        "Audio: %.1f MiB. Limit: 512 MiB / 40 tracks. Embedded engine is separate. Ctrl+F searches; Ctrl+L selects the link; the X button clears filters; Space and Alt+arrows control playback outside editors. Escape clears search. Only titles are copied, never links or accounts."), library.usedBytes() / 1048576.0)),
+                    Component.literal(String.format(java.util.Locale.ROOT, text("Audio: %.1f MiB. Límite: 512 MiB / 40 pistas. Motor incluido aparte. Usa Buscar para filtrar, X para limpiar y los botones inferiores para reproducir o cambiar de pista. Solo se copian títulos, nunca enlaces ni cuentas.",
+                        "Audio: %.1f MiB. Limit: 512 MiB / 40 tracks. Embedded engine is separate. Use Search to filter, X to clear and the bottom buttons to play or change tracks. Only titles are copied, never links or accounts."), library.usedBytes() / 1048576.0)),
                     label("Entendido", "OK"), label("Volver", "Back"), this))),
             new DiaryMusicToolsScreen.Action(() -> text("Ayuda y fuentes compatibles", "Help and supported sources"), () -> true, this::showHelp),
             new DiaryMusicToolsScreen.Action(() -> text("Recuperar audios: ", "Recover audio: ") + library.recoverableTracks(),
@@ -296,7 +288,7 @@ public final class DiaryMusicLibraryScreen extends Screen {
             && snapshot.tracks().stream().anyMatch(t -> t.id().equals(LocalMenuMusic.currentId()));
         if (!currentInfo.equals(playbackTooltip)) {
             playbackTooltip = currentInfo;
-            pause.setTooltip(Tooltip.create(Component.literal(currentInfo + text(" · Espacio fuera de campos", " · Space outside editors"))));
+            pause.setTooltip(Tooltip.create(Component.literal(currentInfo)));
             if (nowPlaying != null) nowPlaying.setTooltip(Tooltip.create(Component.literal(currentInfo
                 + (canLocate ? text(" · Clic: encontrar pista local", " · Click: find local track") : ""))));
         }
@@ -336,34 +328,6 @@ public final class DiaryMusicLibraryScreen extends Screen {
             // from Add to Cancel. Cancelling requires the explicit button action.
             if (add.active && !LocalMenuMusic.library().snapshot().busy()) requestImport();
             return true;
-        }
-        if (key == GLFW.GLFW_KEY_F && modifiers == GLFW.GLFW_MOD_CONTROL) {
-            focusEditor(search); return true;
-        }
-        if (key == GLFW.GLFW_KEY_L && modifiers == GLFW.GLFW_MOD_CONTROL) {
-            focusEditor(link); return true;
-        }
-        if (key == GLFW.GLFW_KEY_ESCAPE && search.isFocused() && !search.getValue().isEmpty()) {
-            search.setValue(""); refreshView(); return true;
-        }
-        if (key == GLFW.GLFW_KEY_ESCAPE && search.isFocused() && favoritesOnly) {
-            clearFilters(); return true;
-        }
-        if (!link.isFocused() && !search.isFocused()) {
-            if (modifiers == 0 && key == GLFW.GLFW_KEY_SPACE && pause.active) { togglePlayback(); return true; }
-            if (modifiers == GLFW.GLFW_MOD_ALT && (key == GLFW.GLFW_KEY_LEFT || key == GLFW.GLFW_KEY_RIGHT) && previous.active) {
-                LocalMenuMusic.skip(key == GLFW.GLFW_KEY_LEFT ? -1 : 1); return true;
-            }
-        }
-        if (!link.isFocused() && !search.isFocused() && modifiers == 0) {
-            if (key == GLFW.GLFW_KEY_PAGE_UP || key == GLFW.GLFW_KEY_PAGE_DOWN) {
-                changePage(key == GLFW.GLFW_KEY_PAGE_UP ? -1 : 1);
-                return true;
-            }
-            if (key == GLFW.GLFW_KEY_HOME || key == GLFW.GLFW_KEY_END) {
-                changePage(key == GLFW.GLFW_KEY_HOME ? -page : lastPage() - page);
-                return true;
-            }
         }
         return super.keyPressed(key, scan, modifiers);
     }

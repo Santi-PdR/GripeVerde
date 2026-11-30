@@ -524,7 +524,7 @@ def check_title_watch_inspection_modal(path, clean):
 
     checks = (
         ('public boolean keyPressed(int keyCode, int scanCode, int modifiers)',
-         'GLFW_KEY_S', 'teclado'),
+         'super.keyPressed(', 'teclado'),
         ('public boolean charTyped(char codePoint, int modifiers)',
          'super.charTyped(', 'texto'),
         ('public boolean mouseClicked(double mouseX, double mouseY, int button)',

@@ -42,10 +42,9 @@ arriba. Ver [alcance y validación](MEJORAS_VISIBLES_BIBLIOTECA.md).
   local actual. En ventanas bajas, consulta la ayuda del botón Play/Pausa.
 - Busca `café música` para encontrar `Música del Café`: palabras en cualquier
   orden, todas obligatorias, sin distinguir acentos ni mayúsculas.
-- Ctrl+F selecciona la búsqueda; Ctrl+L selecciona el enlace. Pegar/escribir no
-  descarga nada hasta pulsar Añadir/Enter.
+- Los campos se seleccionan con clic. Pegar/escribir no descarga nada hasta
+  pulsar Añadir/Enter. Se retiraron los atajos especiales de biblioteca.
 - El botón X limpia búsqueda **y favoritos**, sin borrar canciones ni el enlace.
-  Escape en la búsqueda limpia primero el texto y después el filtro de favoritos.
 - Al cambiar el tamaño, se conservan selección de texto y la pista de referencia
   visible. Pausa/Reanudar y el marcador `||` distinguen una pista pausada.
 - Mezcla puede controlar la cola integrada aun sin canciones importadas.
@@ -76,7 +75,7 @@ arriba. Ver [alcance y validación](MEJORAS_VISIBLES_BIBLIOTECA.md).
 ### Buscar, organizar y herramientas
 
 - **Buscar** filtra por título sin distinguir mayúsculas ni tildes. **X** junto
-  al buscador lo limpia; `Ctrl+F` lo enfoca y Escape primero limpia su texto.
+  al buscador limpia búsqueda y favoritos, sin borrar canciones.
 - **1.. / A-Z / N↓** alterna importación, título y recientes. Ordenar solo afecta
   la vista: no altera la lista de reproducción guardada.
 - La estrella de cada fila guarda un favorito; la de la barra filtra favoritos.

@@ -19,10 +19,10 @@ modos Mod/Local/Mezcla. No añade descargas, dependencias ni requisitos al jugad
    IDs internos y no cambia el orden de reproducción.
 3. **Salir de una vista vacía en un clic.** El botón X limpia tanto la búsqueda
    como «solo favoritos», conservando el enlace pendiente y el orden elegido.
-   Escape en el buscador primero limpia texto; si ya está vacío, quita favoritos.
-4. **Atajos prácticos.** Ctrl+F enfoca y selecciona la búsqueda existente para
-   reemplazarla. Ctrl+L hace lo mismo con el enlace. No importan por sí solos ni
-   interceptan Alt+L. Espacio/Alt+flechas siguen limitados a fuera de los campos.
+4. **Control por botones.** Los atajos de la tanda inicial fueron retirados a
+   petición del usuario. Busca haciendo clic en el campo y usa X o los botones
+   de reproducción/paginación. No hay Ctrl+F, Ctrl+L ni Alt+flechas propios de la
+   biblioteca; se conserva la edición de texto nativa y Escape normal para volver.
 5. **Contexto conservado al redimensionar.** Se mantiene visible la pista que
    encabezaba la página anterior, incluso si cambia el número de filas o aparece
    la franja nueva. Cursor y ambos extremos de selección se restauran en enlace
@@ -35,7 +35,7 @@ modos Mod/Local/Mezcla. No añade descargas, dependencias ni requisitos al jugad
    En modo Mod el transporte local sigue deshabilitado: esa reproducción tiene
    otro propietario y la franja lo explica en vez de atribuirse su estado.
 8. **Controles con contexto.** Ayuda de paginación con página actual/total,
-   anterior/siguiente con su atajo, eliminación identificada y filtro de favoritos
+   anterior/siguiente por botones, eliminación identificada y filtro de favoritos
    con estado y cantidad. La información de reproducción se actualiza sin
    reconstruir widgets cada tick ni recrear el tooltip si su texto no cambia.
 
@@ -44,7 +44,13 @@ promete mostrar un título largo completo dentro de una ventana muy estrecha.
 El borrado mantiene su confirmación de seguridad existente; importar sigue siendo
 directo al pulsar Añadir/Enter, nunca por escribir o enfocar un campo.
 
-## Pruebas
+## Corrección posterior: cambios realmente visibles
+
+Ver [fondo visible y retirada de atajos](FONDO_VISIBLE_Y_SIN_ATAJOS.md).
+Los resultados de CI y el hash de abajo corresponden **a la tanda original**,
+no a la nueva ilustración ni a la retirada de atajos.
+
+## Pruebas de la tanda original
 
 - Se amplió `test_music_library_screen.py`: las **80 geometrías existentes**
   siguen pasando (180–854 px de ancho, 160–480 de alto), con límites, controles

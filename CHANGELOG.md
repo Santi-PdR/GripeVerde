@@ -1,13 +1,29 @@
+## En desarrollo — Fondo ilustrado y controles sin combinaciones
+
+- Portada con calle de cuarentena ilustrada: faroles ámbar, edificios y adoquines,
+  con niebla/lluvia existentes por encima y velos graduados de contraste.
+- Recorte centrado proporcional para pantallas estrechas y ultrapanorámicas;
+  el escenario procedural queda como respaldo si falta la textura.
+- Las hojas fuera de partida comparten el fondo; dentro de partida se conserva
+  únicamente el velo fijo, sin tapar el mundo con la ilustración.
+- Fuera Ctrl+F, Ctrl+L, Alt+flechas y acciones especiales de teclado de biblioteca.
+  Se mantienen botones, rueda y edición de texto normal. Mundos tiene un botón
+  visible en portada en lugar de la antigua combinación Ctrl+S.
+- PNG de 789.162 bytes (1024×572), sin una secuencia de vídeo ni librerías nuevas.
+- 235 tests locales OK, uno omitido por falta de PowerShell; 64 proporciones de
+  render y 80 geometrías de biblioteca verificadas con dobles, no en Minecraft.
+  [Detalle y límites](docs/FONDO_VISIBLE_Y_SIN_ATAJOS.md).
+
 ## En desarrollo — Mejoras visibles de biblioteca
 
 - Franja de reproducción separada y clic para localizar la pista local, con
   fallback de información en ventanas bajas y estado de pausa explícito.
 - Búsqueda por palabras en cualquier orden, sin distinguir acentos/mayúsculas;
   X limpia búsqueda y favoritos sin perder el enlace pendiente.
-- Ctrl+F/Ctrl+L seleccionan el texto para reemplazarlo; resize conserva selección
-  y la pista de referencia de la página, aunque cambie el número de filas.
+- Resize conserva selección y la pista de referencia de la página, aunque cambie
+  el número de filas. Los atajos de esta tanda fueron retirados posteriormente.
 - Transporte de Mezcla habilitado también sin pistas locales si hay cola del mod.
-  Etiquetas Pausa/Reanudar y ayudas de favoritos, paginación y atajos mejoradas.
+  Etiquetas Pausa/Reanudar y ayudas de favoritos y paginación mejoradas.
 - 80 geometrías y seis flujos nuevos de uso comprobados con dobles de GUI/audio.
   Forge, instalador PowerShell y runtime Windows aprobados en CI 46346924967.
   Sin nueva release; prueba visual/escucha dentro del modpack pendiente.
