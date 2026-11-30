@@ -15,6 +15,7 @@ from test_public_candidate import STUBS as PUBLIC, P
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = (ROOT / f'src/main/java/{P}client/screens/DiaryMusicLibraryScreen.java').read_text()
+TOOLS_SOURCE = (ROOT / f'src/main/java/{P}client/screens/DiaryMusicToolsScreen.java').read_text()
 KEYS = [
     'net/minecraft/client/gui/Font.java', 'net/minecraft/client/gui/GuiGraphics.java',
     'net/minecraft/network/chat/Component.java', 'net/minecraft/client/gui/components/Renderable.java',
@@ -28,6 +29,7 @@ STUBS = {name: PUBLIC[name] for name in KEYS}
 STUBS['net/minecraft/client/gui/screens/Screen.java'] = STUBS['net/minecraft/client/gui/screens/Screen.java'].replace(
     'public void tick(){}', 'public void setInitialFocus(com.eternalcraft.gripeverde.client.widgets.DiaryTextField field){field.focused=true;}public void tick(){}')
 STUBS.update({
+    P+'client/util/MotionPolicy.java': 'package com.eternalcraft.gripeverde.client.util;public class MotionPolicy{public static boolean reduced;public static boolean isReduced(){return reduced;}}',
     'org/lwjgl/glfw/GLFW.java': 'package org.lwjgl.glfw;public class GLFW{public static final int GLFW_KEY_ENTER=257,GLFW_KEY_KP_ENTER=335,GLFW_KEY_PAGE_UP=266,GLFW_KEY_PAGE_DOWN=267,GLFW_KEY_HOME=268,GLFW_KEY_END=269,GLFW_KEY_F=70,GLFW_KEY_L=76,GLFW_KEY_ESCAPE=256,GLFW_KEY_SPACE=32,GLFW_KEY_LEFT=263,GLFW_KEY_RIGHT=262,GLFW_MOD_CONTROL=2,GLFW_MOD_ALT=4;}',
     P+'client/widgets/DiaryButton.java': '''package com.eternalcraft.gripeverde.client.widgets;
 import net.minecraft.network.chat.Component;import net.minecraft.client.gui.components.AbstractWidget;
@@ -36,8 +38,8 @@ public DiaryButton(int x,int y,int w,int h,Component c,Icon i,Variant v,Runnable
 ''',
     P+'client/widgets/DiaryTextField.java': '''package com.eternalcraft.gripeverde.client.widgets;
 import net.minecraft.network.chat.Component;import net.minecraft.client.gui.Font;import net.minecraft.client.gui.components.AbstractWidget;
-public class DiaryTextField extends AbstractWidget {public String value="";public boolean focused,editable=true;public int max,cursor,highlight;
-public DiaryTextField(Font f,int x,int y,int w,int h,Component c){super(x,y,w,h);}public String getValue(){return value;}public void setValue(String s){value=s;cursor=s.length();}public boolean isFocused(){return focused;}public void setFocused(boolean f){focused=f;}public int getCursorPosition(){return cursor;}public void setCursorPosition(int p){cursor=Math.max(0,Math.min(value.length(),p));}public record EditingState(String value,int cursor,int highlight){}public EditingState snapshotEditingState(){return new EditingState(value,cursor,highlight);}public void restoreEditingState(EditingState s){if(s!=null){setValue(s.value());setCursorPosition(s.cursor());highlight=s.highlight();}}public void setHighlightPos(int p){highlight=p;}public void setMaxLength(int n){max=n;}public void setHint(Component c){}public void setEditable(boolean e){editable=e;}public void tick(){}}
+public class DiaryTextField extends AbstractWidget {public String value="";public boolean focused,editable=true;public int max=Integer.MAX_VALUE,cursor,highlight;
+public DiaryTextField(Font f,int x,int y,int w,int h,Component c){super(x,y,w,h);}public String getValue(){return value;}public void setValue(String s){value=s.substring(0,Math.min(s.length(),max));cursor=value.length();}public boolean isFocused(){return focused;}public void setFocused(boolean f){focused=f;}public int getCursorPosition(){return cursor;}public void setCursorPosition(int p){cursor=Math.max(0,Math.min(value.length(),p));}public record EditingState(String value,int cursor,int highlight){}public EditingState snapshotEditingState(){return new EditingState(value,cursor,highlight);}public void restoreEditingState(EditingState s){if(s!=null){setValue(s.value());setCursorPosition(s.cursor());highlight=s.highlight();}}public void setHighlightPos(int p){highlight=p;}public void setMaxLength(int n){max=n;}public void setHint(Component c){}public void setEditable(boolean e){editable=e;}public void tick(){}}
 ''',
     P+'client/screens/DiaryConfirmScreen.java': '''package com.eternalcraft.gripeverde.client.screens;
 import net.minecraft.network.chat.Component;import net.minecraft.client.gui.screens.Screen;import java.util.function.Consumer;
@@ -169,7 +171,7 @@ public class MusicScreenHarness {
    invoke(screen,"clearFilters");check(((List<?>)field(screen,"displayed")).size()==40,"clear button did not reset search");
    search=(DiaryTextField)field(screen,"search");search.setValue("no matching title");screen.tick();
    GuiGraphics noMatch=new GuiGraphics();screen.render(noMatch,0,0,0);noMatch.flush();
-   check(noMatch.texts.stream().anyMatch(t->t.value().startsWith("Sin coincidencias")),"filtered empty state pretended library was empty");
+   check(((DiaryButton)field(screen,"emptyAction")).tooltip.text.startsWith("Sin coincidencias")&&((DiaryButton)field(screen,"emptyAction")).message.getString().equals("Limpiar filtros"),"filtered empty state pretended library was empty");
    LocalMenuMusic.playing="id39";screen.focusPlaying();check((int)field(screen,"page")>0&&((List<?>)field(screen,"displayed")).size()==40,"find playing did not reset filters and reveal page");
    ((DiaryTextField)field(screen,"search")).focused=false;((DiaryTextField)field(screen,"link")).focused=false;
    boolean wasPaused=LocalMenuMusic.paused;((DiaryButton)field(screen,"pause")).action.run();check(LocalMenuMusic.paused!=wasPaused,"pause button failed");
@@ -295,6 +297,125 @@ public class MusicExperienceHarness{
  screen.rebuild(320,224);int start=number(screen,"page")*number(screen,"perPage");
  check(start<=anchor&&anchor<start+number(screen,"perPage"),"resize lost visible track anchor");
  check(((List<?>)field(screen,"displayed")).size()==40,"resize mutated library view");break;
+ case "empty_actions":
+ editor(screen,"link").setValue("https://youtu.be/draft");set(screen,"favoritesOnly",true);editor(screen,"search").setValue("missing");screen.tick();
+ check(button(screen,"emptyAction").message.getString().equals("Limpiar filtros"),"no actionable empty search");
+ button(screen,"emptyAction").action.run();
+ check(!(boolean)field(screen,"favoritesOnly")&&editor(screen,"search").getValue().isEmpty()&&((List<?>)field(screen,"displayed")).size()==40,"empty view action failed to restore tracks");
+ check(editor(screen,"link").getValue().endsWith("draft")&&lib.removes==0&&lib.imports==0,"clear action changed data/import draft");
+ lib.state=new LocalMusicLibrary.Snapshot(List.of(),true,false,"ready");screen.tick();
+ check(button(screen,"emptyAction").message.getString().equals("Añadir canción"),"empty library did not offer import focus");
+ editor(screen,"link").setFocused(false);button(screen,"emptyAction").action.run();
+ check(editor(screen,"link").isFocused()&&lib.imports==0,"empty library action downloaded without explicit Add");
+ lib.state=new LocalMusicLibrary.Snapshot(List.of(),true,true,"loading");screen.tick();
+ check(!button(screen,"emptyAction").active,"empty library import hint active during loading");break;
+ case "hints":
+ check(button(screen,"mode").tooltip.text.contains("solo canciones locales")&&button(screen,"mode").tooltip.text.contains("mod + canciones locales"),"mode hint omits current/next source");
+ var oldHint=button(screen,"mode").tooltip;var oldAdd=button(screen,"add").tooltip;screen.tick();
+ check(button(screen,"mode").tooltip==oldHint&&button(screen,"add").tooltip==oldAdd,"stable hints rebuilt on every tick");
+ button(screen,"mode").action.run();screen.tick();check(button(screen,"mode").tooltip.text.contains("solo música del mod"),"mode hint stale after cycle");
+ lib.state=new LocalMusicLibrary.Snapshot(tracks,true,true,"importing");screen.tick();check(button(screen,"add").tooltip.text.contains("Cancelar"),"cancel action has import hint");
+ lib.state=new LocalMusicLibrary.Snapshot(tracks,true,false,"ready");LocalMenuMusic.playing="t0";screen.tick();
+ check(button(screen,"pause").tooltip.text.startsWith("Pausar"),"pause hint omits action");
+ LocalMenuMusic.paused=true;screen.tick();check(button(screen,"pause").tooltip.text.startsWith("Reanudar"),"resume action has stale hint");break;
+ case "page_badge":
+ for(boolean english:new boolean[]{false,true})for(int width:new int[]{180,240,320,480,854})for(int height:new int[]{160,180,240,480}){
+  com.eternalcraft.gripeverde.client.lore.Discoveries.english=english;screen.rebuild(width,height);call(screen,"changePage",Integer.MAX_VALUE);
+  var g=new net.minecraft.client.gui.GuiGraphics();screen.render(g,-100,-100,0);g.flush();
+  int pages=(tracks.size()+number(screen,"perPage")-1)/number(screen,"perPage");String badge=pages+"/"+pages;
+  var label=g.texts.stream().filter(t->t.value().equals(badge)).findFirst().orElseThrow();
+  int right=number(screen,"x")+number(screen,"w")-10;
+  check(label.x()+screen.font.width(badge)==right,"page badge clipped or misplaced");
+  for(var t:g.texts)if(t!=label&&t.y()==label.y())check(t.x()+screen.font.width(t.value())<=label.x()-8,"header overlaps badge");
+ }
+ break;
+ case "empty_layouts":
+ for(boolean english:new boolean[]{false,true})for(int width:new int[]{180,200,240,280,320,360,480,854})for(int height:new int[]{160,170,180,190,200,220,240,280,360,480})for(boolean empty:new boolean[]{false,true}){
+  com.eternalcraft.gripeverde.client.lore.Discoveries.english=english;
+  lib.state=new LocalMusicLibrary.Snapshot(empty?List.of():tracks,true,false,"ready");
+  editor(screen,"search").setValue(empty?"":"missing");screen.rebuild(width,height);
+  check(button(screen,"emptyAction")!=null,"empty layout lacks recovery action");
+  for(var widget:screen.renderables){var box=(net.minecraft.client.gui.components.AbstractWidget)widget;
+   check(box.x>=0&&box.y>=0&&box.x+box.width<=width&&box.y+box.height<=height,"empty state widget escaped viewport");
+   for(var other:screen.renderables)if(other!=widget){var second=(net.minecraft.client.gui.components.AbstractWidget)other;
+    check(!(box.x<second.x+second.width&&box.x+box.width>second.x&&box.y<second.y+second.height&&box.y+box.height>second.y),"empty state widgets overlap");
+   }
+  }
+  var g=new net.minecraft.client.gui.GuiGraphics();screen.render(g,-100,-100,0);g.flush();
+  for(var t:g.texts)for(var widget:screen.renderables){var box=(net.minecraft.client.gui.components.AbstractWidget)widget;
+   check(!(t.x()<box.x+box.width&&t.x()+screen.font.width(t.value())>box.x&&t.y()<box.y+box.height&&t.y()+screen.font.lineHeight>box.y),"empty header overlaps recovery button");
+  }
+ }
+ break;
+ case "reduced_progress":
+ lib.state=new LocalMusicLibrary.Snapshot(tracks,true,true,"importing");lib.download=new LocalMusicLibrary.ImportProgress("connecting",-1);
+ com.eternalcraft.gripeverde.client.util.MotionPolicy.reduced=true;
+ var a=new net.minecraft.client.gui.GuiGraphics();screen.render(a,0,0,0);a.flush();Thread.sleep(35);
+ var b=new net.minecraft.client.gui.GuiGraphics();screen.render(b,0,0,0);b.flush();
+ check(a.rectangles.equals(b.rectangles),"indeterminate progress moves with reduced motion");
+ lib.download=new LocalMusicLibrary.ImportProgress("downloading",42);var progress=new net.minecraft.client.gui.GuiGraphics();screen.render(progress,0,0,0);progress.flush();
+ check(progress.texts.stream().anyMatch(t->t.value().contains("42%")),"reduced motion hid real download progress");break;
+ case "tools_resize": {
+ var actions=new ArrayList<DiaryMusicToolsScreen.Action>();
+ for(int i=0;i<40;i++){final int n=i;actions.add(new DiaryMusicToolsScreen.Action(()->"Tool "+n,()->true,()->{}));}
+ for(int from:new int[]{160,180,224,280,360,480})for(int to:new int[]{160,180,224,280,360,480})for(int requested:new int[]{0,1,2,20}){
+  var tools=new DiaryMusicToolsScreen(screen,Component.literal("Tools"),actions);tools.rebuild(320,from);call(tools,"changePage",requested);
+  int toolAnchor=number(tools,"page")*number(tools,"perPage");tools.rebuild(320,to);
+  int toolStart=number(tools,"page")*number(tools,"perPage");
+  check(toolStart<=toolAnchor&&toolAnchor<toolStart+number(tools,"perPage"),"tools resize lost first visible action");
+  check(((List<?>)field(tools,"actionButtons")).size()<=number(tools,"perPage"),"resize duplicated action buttons");
+ }
+ break; }
+ case "rename_selection": {
+ int[] saves={0};String original="Nombre largo para probar selección";
+ var rename=new DiaryMusicToolsScreen(screen,Component.literal("Rename"),original,v->saves[0]++);rename.rebuild(480,360);
+ editor(rename,"field").setValue(original+" draft");editor(rename,"field").setCursorPosition(12);editor(rename,"field").setHighlightPos(3);
+ for(int[] size:new int[][]{{180,160},{320,224},{854,480},{240,180}}){
+  rename.rebuild(size[0],size[1]);var input=editor(rename,"field");
+  check(input.getValue().equals(original+" draft")&&input.cursor==12&&input.highlight==3,"rename lost draft or selection on resize");
+  check(saves[0]==0,"resize committed rename");
+ }
+ rename.onClose();check(saves[0]==0,"Back committed selected draft");break; }
+ case "tools_stable": {
+ String[] title={"Initial"};boolean[] allowed={true};int[] runs={0};
+ var tools=new DiaryMusicToolsScreen(screen,Component.literal("Live"),List.of(new DiaryMusicToolsScreen.Action(()->title[0],()->allowed[0],()->runs[0]++)));
+ tools.rebuild(320,224);
+ @SuppressWarnings("unchecked") var buttons=(List<DiaryButton>)field(tools,"actionButtons");var action=buttons.get(0);
+ var hint=action.tooltip;var message=action.message;
+ for(int i=0;i<100;i++)tools.tick();check(action.tooltip==hint&&action.message==message,"stable tools recreate labels/tooltips every tick");
+ allowed[0]=false;tools.tick();check(!action.active&&action.tooltip==hint,"enabled change rebuilt hint or ignored state");
+ title[0]="Updated";tools.tick();check(action.message.getString().equals("Updated")&&action.tooltip.text.equals("Updated")&&action.tooltip!=hint,"label cache hid live change");
+ action.action.run();check(runs[0]==0,"cached label bypassed click-time predicate");
+ allowed[0]=true;action.action.run();check(runs[0]==1,"live predicate was cached with label");break; }
+ case "tools_badges": {
+ for(boolean english:new boolean[]{false,true})for(int width:new int[]{180,240,320,480,854})for(int height:new int[]{160,180,224,360,480})for(boolean editing:new boolean[]{false,true}){
+  com.eternalcraft.gripeverde.client.lore.Discoveries.english=english;
+  var tools=editing?new DiaryMusicToolsScreen(screen,Component.literal("Título extremadamente largo / Very long title"),"a".repeat(120),v->{})
+   :new DiaryMusicToolsScreen(screen,Component.literal("Título extremadamente largo / Very long title"),List.of());
+  tools.rebuild(width,height);var g=new net.minecraft.client.gui.GuiGraphics();tools.render(g,-100,-100,0);g.flush();
+  String badge=editing?"120/120":"1/1";var text=g.texts.stream().filter(t->t.value().equals(badge)).findFirst().orElseThrow();
+  check(text.x()+tools.font.width(badge)==number(tools,"x")+number(tools,"w")-10,"tools badge not right aligned");
+  for(var t:g.texts){
+   check(t.x()>=0&&t.x()+tools.font.width(t.value())<=width,"tools text outside viewport");
+   if(t!=text&&t.y()==text.y())check(t.x()+tools.font.width(t.value())<=text.x()-8,"tools heading overlaps badge");
+  }
+  if(!editing)check(g.texts.stream().anyMatch(t->t.value().startsWith(english?"No tools":"Sin herramientas")),"empty tools sheet is unexplained");
+ }
+ break; }
+ case "rename_unicode": {
+ String title="🎵".repeat(120);int[] saves={0};String[] saved={null};
+ var rename=new DiaryMusicToolsScreen(screen,Component.literal("Rename"),title,v->{saves[0]++;saved[0]=v;});rename.rebuild(320,224);
+ check(editor(rename,"field").max>=title.length(),"field cap truncates a valid supplementary-character title");
+ check(editor(rename,"field").getValue().equals(title),"opening rename lost Unicode characters");
+ var g=new net.minecraft.client.gui.GuiGraphics();rename.render(g,-100,-100,0);g.flush();
+ check(g.texts.stream().anyMatch(t->t.value().equals("120/120")),"counter counts UTF-16 units instead of code points");
+ editor(rename,"field").setValue("x".repeat(121));rename.tick();check(!button(rename,"save").active,"oversized name can be saved");
+ call(rename,"saveRename");rename.keyPressed(257,0,0);check(saves[0]==0,"direct/Enter submit bypassed Unicode title limit");
+ check(button(rename,"save").tooltip.text.contains("120"),"oversized title has no explanation");
+ editor(rename,"field").setValue(title);rename.tick();check(button(rename,"save").active,"valid Unicode name stayed disabled");
+ rename.rebuild(180,160);check(editor(rename,"field").getValue().equals(title),"resize cut valid supplementary title");
+ call(rename,"saveRename");check(saves[0]==1&&title.equals(saved[0]),"valid supplementary title not saved intact");
+ break; }
  case "mixed":
  lib.state=new LocalMusicLibrary.Snapshot(List.of(),LocalMusicLibrary.Mode.MIXED,false,"ready");screen.rebuild(480,360);
  check(button(screen,"pause").active&&button(screen,"previous").active&&button(screen,"next").active,"Mixed without locals disabled bundled queue transport");
@@ -328,7 +449,7 @@ class Executable(unittest.TestCase):
             self.skipTest('JDK unavailable; CI requires execution')
         with tempfile.TemporaryDirectory() as temp:
             files = {**STUBS, P+'client/screens/DiaryMusicLibraryScreen.java': SOURCE,
-                     P+'client/screens/DiaryMusicToolsScreen.java': (ROOT / f'src/main/java/{P}client/screens/DiaryMusicToolsScreen.java').read_text(),
+                     P+'client/screens/DiaryMusicToolsScreen.java': TOOLS_SOURCE,
                      P+'client/audio/MusicLibraryView.java': (ROOT / f'src/main/java/{P}client/audio/MusicLibraryView.java').read_text(),
                      'MusicScreenHarness.java': HARNESS, 'MusicExperienceHarness.java': EXPERIENCE_HARNESS}
             paths = []
@@ -339,7 +460,7 @@ class Executable(unittest.TestCase):
                 paths.append(str(path))
             subprocess.run(['javac', '--release', '17', '-encoding', 'UTF-8', '-d', temp, *paths], check=True, timeout=60)
             subprocess.run(['java', '-cp', temp, 'MusicScreenHarness'], check=True, timeout=30)
-            for case in ('search', 'filters', 'mouse_controls', 'player', 'resize', 'mixed'):
+            for case in ('search', 'filters', 'mouse_controls', 'player', 'resize', 'mixed', 'empty_actions', 'hints', 'page_badge', 'empty_layouts', 'reduced_progress', 'tools_resize', 'rename_selection', 'tools_stable', 'tools_badges', 'rename_unicode'):
                 with self.subTest(experience=case):
                     subprocess.run(['java', '-cp', temp, 'MusicExperienceHarness', case], check=True, timeout=30)
 

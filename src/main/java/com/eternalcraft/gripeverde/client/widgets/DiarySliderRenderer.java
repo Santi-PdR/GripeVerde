@@ -12,6 +12,31 @@ import net.minecraft.network.chat.Component;
 public final class DiarySliderRenderer {
     private DiarySliderRenderer() {}
 
+    /** Keep an explicit percentage intact when only the name needs shortening.
+     * Generic labels without a numeric percent suffix keep the usual fitting.
+     * This is paint-only: the full widget message/narration is not modified.
+     */
+    private static String fitLabel(Font font, String text, int maxWidth) {
+        if (text == null || text.isEmpty()) return "";
+        if (DiaryChrome.widthCached(font, text) <= maxWidth) return text;
+        int start = text.lastIndexOf(' ') + 1;
+        int end = text.length() - 1;
+        boolean percent = text.charAt(end) == '%' && start < end;
+        for (int i = start; percent && i < end; i++) {
+            char c = text.charAt(i);
+            if (c < '0' || c > '9') percent = false;
+        }
+        if (!percent) return DiaryTypography.fitString(font, text, maxWidth);
+        String value = text.substring(start);
+        int valueWidth = DiaryChrome.widthCached(font, value);
+        // A partial numeric value would misrepresent the setting.
+        if (valueWidth > maxWidth) return "";
+        int gap = DiaryChrome.widthCached(font, " ");
+        String name = DiaryTypography.fitString(font, text.substring(0, start).stripTrailing(),
+            Math.max(0, maxWidth - valueWidth - gap));
+        return name.isEmpty() ? value : name + " " + value;
+    }
+
     public static void draw(GuiGraphics g, Font font, int x, int y, int w, int h,
                             double value, Component message, boolean hovered, int paper) {
         if (g == null || w <= 0 || h <= 0) return;
@@ -26,7 +51,7 @@ public final class DiarySliderRenderer {
         int labelBottom = y + 1;
         if (font != null && font.lineHeight > 0 && message != null
                 && h >= font.lineHeight + 2) {
-            label = DiaryTypography.fitString(font, message.getString(), Math.max(0, w - 8));
+            label = fitLabel(font, message.getString(), Math.max(0, w - 8));
             if (!label.isEmpty()) labelBottom = labelY + font.lineHeight;
         }
 

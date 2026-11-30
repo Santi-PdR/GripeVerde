@@ -1,3 +1,41 @@
+## En desarrollo — Idiomas compactos y filas legibles
+
+- Selector de idioma compacto: más espacio para filas sin reducir su altura,
+  cabecera abreviada y estado de búsqueda/fallo sin superponer el subtítulo.
+- Nombres largos dentro de su columna y ayuda con nombre completo al pasar el
+  ratón; código regional sin pisar el nombre centrado ni la marca de aplicado.
+- Fuente Unicode con rótulo corto y ayuda completa en ventanas estrechas.
+- Lengua de la niebla respetando Movimiento reducido; aviso de aplicación con
+  ancho limitado a la ventana.
+- 244 tests locales OK, uno omitido; 162 viewports y 420 estados de filas nuevos.
+  [Alcance y pruebas](docs/IDIOMAS_COMPACTOS_Y_FILAS.md).
+
+## En desarrollo — Herramientas y nombres Unicode
+
+- Las herramientas conservan la acción visible al cambiar de tamaño, no solo
+  el número de página; indicador actual/total separado del título.
+- Renombrado con selección y borrador conservados al redimensionar y contador
+  visible. Límite coherente de 120 puntos de código Unicode, sin cortar nombres
+  válidos con emojis por el límite UTF-16 del campo.
+- Guardar y Enter rechazan nombres demasiado largos con aviso visible; el
+  borrador no se recorta al enviarlo. Se mantiene Volver sin guardar.
+- Rótulos/ayudas de herramientas reutilizados si no cambian; disponibilidad
+  comprobada cada tick y al clicar. Estado vacío y ayudas de página más claros.
+- 243 tests locales OK, uno omitido; cinco escenarios ejecutables nuevos.
+  [Alcance y pruebas](docs/HERRAMIENTAS_Y_NOMBRES_UNICODE.md).
+
+## En desarrollo — Biblioteca clara y porcentajes legibles
+
+- Número de página visible con espacio reservado en la cabecera de música.
+- Botón para limpiar filtros en búsquedas vacías; una biblioteca sin pistas
+  ofrece enfocar el enlace sin iniciar descargas por sí sola.
+- Ayudas de fuente, orden y reproducción describen el estado/acción actuales.
+- Barra de descarga indeterminada estática con Movimiento reducido, conservando
+  los porcentajes reales de descarga.
+- Sliders: al abreviar un nombre se conserva el porcentaje completo y la
+  narración original; nunca se presenta un número parcial como otro valor.
+- 243 tests locales OK, uno omitido. [Alcance y pruebas](docs/BIBLIOTECA_ESTADOS_Y_PORCENTAJES.md).
+
 ## En desarrollo — Configuración, reflectores y reproducción
 
 - La casa: una columna con botones visibles Audio/Pantalla en ventanas estrechas;

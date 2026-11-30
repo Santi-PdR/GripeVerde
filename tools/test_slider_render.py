@@ -110,6 +110,19 @@ public static void main(String[] args)throws Exception{
    check(g.texts.size()==1&&g.texts.get(0).value().equals(full),"label split or lost around needle at "+value+" kind "+kind);
    check(s.getMessage().getString().equals(full),"render changed narration");
   }break;
+ case "percentages":
+  Minecraft.instance.font.lineHeight=9;
+  for(int kind=first;kind<last;kind++)for(int w:new int[]{12,20,26,32,44,64,100,220})
+   for(String pct:new String[]{"0%","9%","50%","100%","125%"}){
+    String full="Nombre de volumen muy largo: "+pct;
+    var s=slider(kind,w,24,0.5);s.setMessage(Component.literal(full));var g=new GuiGraphics();s.renderWidget(g,0,0,0);
+    bounds(g,w,24,Minecraft.instance.font);
+    if(Minecraft.instance.font.width(pct)<=w-8){
+     check(g.texts.size()==1&&g.texts.get(0).value().endsWith(pct),"numeric percentage lost in narrow slider");
+    }else check(g.texts.isEmpty(),"partial percentage drawn as a different setting");
+    check(s.getMessage().getString().equals(full),"fitting replaced narration with shortened label");
+   }
+  break;
  case "guards":
   for(int kind=first;kind<last;kind++){
    var s=slider(kind,220,24,0.5);s.hovered=true;int before=UiSounds.hovers;
@@ -158,6 +171,9 @@ class SliderRender(unittest.TestCase):
 
     def test_labels_survive_every_thumb_position(self):
         self.run_case('labels')
+
+    def test_percentages_survive_narrow_controls(self):
+        self.run_case('percentages')
 
     def test_render_guards(self):
         self.run_case('guards')

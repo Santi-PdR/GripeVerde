@@ -143,6 +143,8 @@ jobs:
         run: python3 tools/test_language_reload.py --require-java
       - name: Test language screen state
         run: python3 tools/test_language_screen.py --require-java
+      - name: Test compact language layout and row labels
+        run: python3 tools/test_language_layout.py --require-java
 
       - name: Test Java scroll controller
         run: python3 tools/test_smooth_scroll.py --require-java
