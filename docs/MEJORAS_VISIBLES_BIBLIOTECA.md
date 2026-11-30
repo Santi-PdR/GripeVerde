@@ -61,6 +61,19 @@ directo al pulsar Añadir/Enter, nunca por escribir o enfocar un campo.
 - Java 17 + ECJ 3.32.0 locales mediante el adaptador de compilador ya documentado.
   Herramientas en `.cache/` ignorado, no incorporadas al JAR.
 
-CI Forge/Windows pendiente para esta tanda. Verificación visual y escucha en el
-modpack real pendientes. No se publica automáticamente otra release ni se cambia
-el instalador para descargar un artefacto todavía no validado.
+## CI completa aprobada
+
+Código `3675c7f62b22116c43bb7b21085e145d8584cfe7`:
+[run 46346924967](https://github.com/Santi-PdR/GripeVerde/actions/runs/46346924967).
+
+- Forge/Java 17 y suites obligatorias aprobadas, incluidos los seis nuevos flujos
+  de uso y las 80 geometrías de biblioteca.
+- Instalador en PowerShell/Windows aprobado.
+- Runtime embebido Windows probado desde el JAR real, con conversión offline.
+- JAR `gripeverde-0.401.0.jar`: **157424963 bytes**, SHA-256
+  `793201113130cbbad71e297ec4b043beb1524e0c03ceec4c608a12d78ac52e71`.
+- Artifact `GripeVerde-jar`, ID **15345355616**. No se creó otra release, no se
+  sobrescribió la estable y no se cambió el instalador a un candidato nuevo.
+
+Verificación visual y escucha en el modpack real pendientes. La validación
+simulada de geometría/estado no sustituye usar fuentes y audio reales en el juego.

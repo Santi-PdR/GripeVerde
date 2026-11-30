@@ -9,6 +9,8 @@
 - Transporte de Mezcla habilitado también sin pistas locales si hay cola del mod.
   Etiquetas Pausa/Reanudar y ayudas de favoritos, paginación y atajos mejoradas.
 - 80 geometrías y seis flujos nuevos de uso comprobados con dobles de GUI/audio.
+  Forge, instalador PowerShell y runtime Windows aprobados en CI 46346924967.
+  Sin nueva release; prueba visual/escucha dentro del modpack pendiente.
   [Detalle, pruebas y límites](docs/MEJORAS_VISIBLES_BIBLIOTECA.md).
 
 ## En desarrollo — Botones compactos y ajuste de texto
