@@ -1,3 +1,16 @@
+## En desarrollo — Mejoras visibles de biblioteca
+
+- Franja de reproducción separada y clic para localizar la pista local, con
+  fallback de información en ventanas bajas y estado de pausa explícito.
+- Búsqueda por palabras en cualquier orden, sin distinguir acentos/mayúsculas;
+  X limpia búsqueda y favoritos sin perder el enlace pendiente.
+- Ctrl+F/Ctrl+L seleccionan el texto para reemplazarlo; resize conserva selección
+  y la pista de referencia de la página, aunque cambie el número de filas.
+- Transporte de Mezcla habilitado también sin pistas locales si hay cola del mod.
+  Etiquetas Pausa/Reanudar y ayudas de favoritos, paginación y atajos mejoradas.
+- 80 geometrías y seis flujos nuevos de uso comprobados con dobles de GUI/audio.
+  [Detalle, pruebas y límites](docs/MEJORAS_VISIBLES_BIBLIOTECA.md).
+
 ## En desarrollo — Botones compactos y ajuste de texto
 
 - drawFitted/drawFittedLeft respetan el ancho incluso al alcanzar la escala

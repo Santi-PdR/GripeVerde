@@ -33,6 +33,23 @@ Para instalar/verificar en `test-1`, ver [el instalador de candidata](INSTALAR_C
 (con descarga automática o ZIP manual sin GitHub CLI).
 
 
+## Navegación mejorada (nueva compilación en desarrollo)
+
+La siguiente tanda todavía no está en la prerelease `candidate-87f1d97` enlazada
+arriba. Ver [alcance y validación](MEJORAS_VISIBLES_BIBLIOTECA.md).
+
+- Franja de reproducción en ventanas con espacio: clic para encontrar la pista
+  local actual. En ventanas bajas, consulta la ayuda del botón Play/Pausa.
+- Busca `café música` para encontrar `Música del Café`: palabras en cualquier
+  orden, todas obligatorias, sin distinguir acentos ni mayúsculas.
+- Ctrl+F selecciona la búsqueda; Ctrl+L selecciona el enlace. Pegar/escribir no
+  descarga nada hasta pulsar Añadir/Enter.
+- El botón X limpia búsqueda **y favoritos**, sin borrar canciones ni el enlace.
+  Escape en la búsqueda limpia primero el texto y después el filtro de favoritos.
+- Al cambiar el tamaño, se conservan selección de texto y la pista de referencia
+  visible. Pausa/Reanudar y el marcador `||` distinguen una pista pausada.
+- Mezcla puede controlar la cola integrada aun sin canciones importadas.
+
 ## Uso
 
 1. Abre **La casa → Biblioteca** desde las opciones del mod.

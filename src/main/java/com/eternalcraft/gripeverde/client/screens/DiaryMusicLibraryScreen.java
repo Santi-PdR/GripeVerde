@@ -34,6 +34,10 @@ public final class DiaryMusicLibraryScreen extends Screen {
     private DiaryButton next;
     private DiaryButton pagePrevious;
     private DiaryButton pageNext;
+    private DiaryButton nowPlaying;
+    private String playbackTooltip = "";
+    private int rowsTop = 84;
+    private int viewWidth, viewHeight;
     private final List<DiaryButton> trackButtons = new ArrayList<>();
     private final List<DiaryButton> mutations = new ArrayList<>();
     private List<LocalMusicLibrary.Track> displayed = List.of();
@@ -52,11 +56,15 @@ public final class DiaryMusicLibraryScreen extends Screen {
 
     @Override
     protected void init() {
-        String savedLink = link == null ? "" : link.getValue();
+        String anchor = null;
+        if ((width != viewWidth || height != viewHeight) && perPage > 0
+                && page * perPage < displayed.size()) anchor = displayed.get(page * perPage).id();
+        viewWidth = width;
+        viewHeight = height;
+        var savedLink = link == null ? null : link.snapshotEditingState();
+        var savedSearch = search == null ? null : search.snapshotEditingState();
         boolean focused = link == null || link.isFocused();
         boolean searchFocused = search != null && search.isFocused();
-        int linkCursor = link == null ? 0 : link.getCursorPosition();
-        int searchCursor = search == null ? 0 : search.getCursorPosition();
         if (search != null) query = search.getValue();
         mutations.clear();
         trackButtons.clear();
@@ -67,22 +75,26 @@ public final class DiaryMusicLibraryScreen extends Screen {
         var snapshot = LocalMenuMusic.library().snapshot();
         sourceTracks = snapshot.tracks();
         displayed = MusicLibraryView.select(sourceTracks, query, sort, favoritesOnly);
-        perPage = Math.max(1, (h - 144) / 22);
+        rowsTop = h >= 220 ? 108 : 84;
+        perPage = Math.max(1, (h - rowsTop - 60) / 22);
+        if (anchor != null) {
+            for (int i = 0; i < displayed.size(); i++) if (anchor.equals(displayed.get(i).id())) page = i / perPage;
+        }
         page = Math.max(0, Math.min(page, Math.max(0, (displayed.size() - 1) / perPage)));
         link = new DiaryTextField(font, x + 10, y + 36, w - 98, 20, label("Enlace HTTPS", "HTTPS link"));
         link.setMaxLength(2048);
         link.setHint(label("Pega un enlace HTTPS", "Paste an HTTPS link"));
-        link.setValue(savedLink);
-        link.setCursorPosition(linkCursor);
+        link.restoreEditingState(savedLink);
         addRenderableWidget(link);
         add = button(x + w - 82, y + 36, 72, text("Añadir", "Add"), this::requestImport);
         search = new DiaryTextField(font, x + 10, y + 60, w - 118, 20, label("Buscar canciones", "Search tracks"));
         search.setMaxLength(120);
         search.setHint(label("Buscar…", "Search…"));
         search.setValue(query);
-        search.setCursorPosition(searchCursor);
+        search.restoreEditingState(savedSearch);
         addRenderableWidget(search);
-        button(x + w - 104, y + 60, 24, "X", () -> { search.setValue(""); refreshView(); });
+        var clear = button(x + w - 104, y + 60, 24, "X", this::clearFilters);
+        clear.setTooltip(Tooltip.create(label("Limpiar búsqueda y favoritos", "Clear search and favorites")));
         var sortButton = button(x + w - 76, y + 60, 36, switch (sort) {
             case IMPORTED -> "1..";
             case TITLE -> "A-Z";
@@ -90,22 +102,27 @@ public final class DiaryMusicLibraryScreen extends Screen {
         }, () -> { sort = sort.next(); refreshView(); });
         sortButton.setTooltip(Tooltip.create(label("Orden: importación / título / recientes", "Sort: imported / title / recent")));
         var favorites = button(x + w - 36, y + 60, 26, favoritesOnly ? "★" : "☆", () -> { favoritesOnly = !favoritesOnly; refreshView(); });
-        favorites.setTooltip(Tooltip.create(label("Mostrar solo favoritos", "Show favorites only")));
+        favorites.setTooltip(Tooltip.create(Component.literal(text("Solo favoritos: ", "Favorites only: ")
+            + (favoritesOnly ? "ON" : "OFF") + " · " + sourceTracks.stream().filter(LocalMusicLibrary.Track::favorite).count()
+            + "/" + sourceTracks.size())));
+        nowPlaying = rowsTop > 84 ? button(x + 10, y + 84, w - 20, "", this::focusPlaying) : null;
+        playbackTooltip = "";
         for (int row = 0; row < perPage && page * perPage + row < displayed.size(); row++) {
             var track = displayed.get(page * perPage + row);
             String title = DiaryChrome.fitText(font, track.title(), w - 126);
-            DiaryButton play = button(x + 10, y + 84 + row * 22, w - 112, title, () -> LocalMenuMusic.play(track.id()));
+            DiaryButton play = button(x + 10, y + rowsTop + row * 22, w - 112, title, () -> LocalMenuMusic.play(track.id()));
             play.setTooltip(Tooltip.create(Component.literal(track.title())));
             mutations.add(play);
             trackButtons.add(play);
-            var star = button(x + w - 96, y + 84 + row * 22, 24, track.favorite() ? "★" : "☆", () -> LocalMenuMusic.library().toggleFavorite(track.id()));
+            var star = button(x + w - 96, y + rowsTop + row * 22, 24, track.favorite() ? "★" : "☆", () -> LocalMenuMusic.library().toggleFavorite(track.id()));
             star.setTooltip(Tooltip.create(label("Marcar/desmarcar favorito", "Toggle favorite")));
             mutations.add(star);
-            var rename = button(x + w - 68, y + 84 + row * 22, 28, "…", () -> minecraft.setScreen(new DiaryMusicToolsScreen(this,
+            var rename = button(x + w - 68, y + rowsTop + row * 22, 28, "…", () -> minecraft.setScreen(new DiaryMusicToolsScreen(this,
                 label("Nombre de la canción", "Track title"), track.title(), value -> LocalMenuMusic.library().rename(track.id(), value))));
             rename.setTooltip(Tooltip.create(label("Cambiar nombre local", "Rename local title")));
             mutations.add(rename);
-            DiaryButton remove = button(x + w - 36, y + 84 + row * 22, 26, "X", () -> confirmRemove(track));
+            DiaryButton remove = button(x + w - 36, y + rowsTop + row * 22, 26, "X", () -> confirmRemove(track));
+            remove.setTooltip(Tooltip.create(label("Eliminar audio local", "Remove local audio")));
             mutations.add(remove);
         }
         int gap = 4;
@@ -122,6 +139,11 @@ public final class DiaryMusicLibraryScreen extends Screen {
         button(x + 68, y + h - 26, Math.max(44, w - 138), text("Volver", "Back"), this::onClose);
         pagePrevious = button(x + w - 64, y + h - 26, 24, "<", () -> changePage(-1));
         pageNext = button(x + w - 36, y + h - 26, 26, ">", () -> changePage(1));
+        String pages = text("Página ", "Page ") + (page + 1) + "/" + (lastPage() + 1);
+        pagePrevious.setTooltip(Tooltip.create(Component.literal(text("Anterior · ", "Previous · ") + pages)));
+        pageNext.setTooltip(Tooltip.create(Component.literal(text("Siguiente · ", "Next · ") + pages)));
+        previous.setTooltip(Tooltip.create(label("Pista anterior · Alt+Izquierda", "Previous track · Alt+Left")));
+        next.setTooltip(Tooltip.create(label("Pista siguiente · Alt+Derecha", "Next track · Alt+Right")));
         if (searchFocused) setInitialFocus(search);
         else if (focused) setInitialFocus(link);
         updateControls();
@@ -139,13 +161,40 @@ public final class DiaryMusicLibraryScreen extends Screen {
 
     private void refreshView() { query = search.getValue(); page = 0; rebuildWidgets(); }
 
+    private void clearFilters() {
+        favoritesOnly = false;
+        search.setValue("");
+        refreshView();
+    }
+
+    private void focusEditor(DiaryTextField field) {
+        link.setFocused(false);
+        search.setFocused(false);
+        setInitialFocus(field);
+        field.setCursorPosition(field.getValue().length());
+        field.setHighlightPos(0);
+    }
+
+    private String nowPlayingText() {
+        if (!LocalMenuMusic.library().snapshot().enabled()) {
+            return text("Modo Mod · elige Local o Mezcla para controlar la cola", "Mod mode · choose Local or Mixed to control the queue");
+        }
+        if (!LocalMenuMusic.isPlaying() && !LocalMenuMusic.isPaused()) {
+            return text("Sin reproducción · ", "Not playing · ") + LocalMenuMusic.trackCount() + text(" en cola", " queued");
+        }
+        return text(LocalMenuMusic.isPaused() ? "Pausa" : "Suena", LocalMenuMusic.isPaused() ? "Paused" : "Playing")
+            + " · " + (LocalMenuMusic.currentIsBundled() ? "Mod" : "Local")
+            + (LocalMenuMusic.isPlaying() ? " · " + MusicLibraryView.clock(LocalMenuMusic.elapsedSeconds()) : "")
+            + " · " + LocalMenuMusic.currentTitle();
+    }
+
     public void focusPlaying() {
         query = "";
         favoritesOnly = false;
         if (search != null) search.setValue("");
         var tracks = MusicLibraryView.select(LocalMenuMusic.library().snapshot().tracks(), "", sort, false);
         page = 0;
-        for (int i = 0; i < tracks.size(); i++) if (tracks.get(i).id().equals(LocalMenuMusic.currentId())) page = i / perPage;
+        for (int i = 0; i < tracks.size(); i++) if (tracks.get(i).id().equals(LocalMenuMusic.currentId())) page = i / Math.max(1, perPage);
         rebuildWidgets();
     }
 
@@ -160,7 +209,7 @@ public final class DiaryMusicLibraryScreen extends Screen {
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double delta) {
-        if (mouseX >= x + 10 && mouseX < x + w - 10 && mouseY >= y + 82 && mouseY < y + h - 56
+        if (mouseX >= x + 10 && mouseX < x + w - 10 && mouseY >= y + rowsTop - 2 && mouseY < y + h - 56
                 && Double.isFinite(delta) && delta != 0) {
             changePage(delta > 0 ? -1 : 1);
             return true;
@@ -208,8 +257,8 @@ public final class DiaryMusicLibraryScreen extends Screen {
                 () -> { LocalMenuMusic.retryPlayback(); minecraft.setScreen(this); }),
             new DiaryMusicToolsScreen.Action(() -> text("Uso: ", "Used: ") + String.format(java.util.Locale.ROOT, "%.1f / 512 MiB", library.usedBytes() / 1048576.0), () -> true,
                 () -> minecraft.setScreen(new DiaryConfirmScreen(ignored -> minecraft.setScreen(this), label("Almacenamiento local", "Local storage"),
-                    Component.literal(String.format(java.util.Locale.ROOT, text("Audio: %.1f MiB. Límite: 512 MiB / 40 pistas. Motor incluido aparte. Ctrl+F busca; Espacio y Alt+flechas controlan fuera de campos. Escape limpia la búsqueda. Solo se copian títulos, nunca enlaces ni cuentas.",
-                        "Audio: %.1f MiB. Limit: 512 MiB / 40 tracks. Embedded engine is separate. Ctrl+F searches; Space and Alt+arrows control playback outside editors. Escape clears search. Only titles are copied, never links or accounts."), library.usedBytes() / 1048576.0)),
+                    Component.literal(String.format(java.util.Locale.ROOT, text("Audio: %.1f MiB. Límite: 512 MiB / 40 pistas. Motor incluido aparte. Ctrl+F busca; Ctrl+L selecciona el enlace; el botón X limpia filtros; Espacio y Alt+flechas controlan fuera de campos. Escape limpia la búsqueda. Solo se copian títulos, nunca enlaces ni cuentas.",
+                        "Audio: %.1f MiB. Limit: 512 MiB / 40 tracks. Embedded engine is separate. Ctrl+F searches; Ctrl+L selects the link; the X button clears filters; Space and Alt+arrows control playback outside editors. Escape clears search. Only titles are copied, never links or accounts."), library.usedBytes() / 1048576.0)),
                     label("Entendido", "OK"), label("Volver", "Back"), this))),
             new DiaryMusicToolsScreen.Action(() -> text("Ayuda y fuentes compatibles", "Help and supported sources"), () -> true, this::showHelp),
             new DiaryMusicToolsScreen.Action(() -> text("Recuperar audios: ", "Recover audio: ") + library.recoverableTracks(),
@@ -238,8 +287,23 @@ public final class DiaryMusicLibraryScreen extends Screen {
             case MIXED -> label("Mezcla", "Mixed");
         });
         mode.active = !snapshot.busy();
-        pause.setMessage(label(LocalMenuMusic.isPaused() || !LocalMenuMusic.isPlaying() ? "Play" : "Parar", LocalMenuMusic.isPaused() || !LocalMenuMusic.isPlaying() ? "Play" : "Stop"));
-        pause.active = snapshot.enabled() && !snapshot.tracks().isEmpty();
+        pause.setMessage(LocalMenuMusic.isPaused() ? label("Reanudar", "Resume")
+            : LocalMenuMusic.isPlaying() ? label("Pausa", "Pause") : label("Play", "Play"));
+        pause.active = snapshot.enabled() && LocalMenuMusic.trackCount() > 0;
+        String currentInfo = nowPlayingText();
+        boolean canLocate = snapshot.enabled() && (LocalMenuMusic.isPlaying() || LocalMenuMusic.isPaused())
+            && !LocalMenuMusic.currentIsBundled()
+            && snapshot.tracks().stream().anyMatch(t -> t.id().equals(LocalMenuMusic.currentId()));
+        if (!currentInfo.equals(playbackTooltip)) {
+            playbackTooltip = currentInfo;
+            pause.setTooltip(Tooltip.create(Component.literal(currentInfo + text(" · Espacio fuera de campos", " · Space outside editors"))));
+            if (nowPlaying != null) nowPlaying.setTooltip(Tooltip.create(Component.literal(currentInfo
+                + (canLocate ? text(" · Clic: encontrar pista local", " · Click: find local track") : ""))));
+        }
+        if (nowPlaying != null) {
+            nowPlaying.setMessage(Component.literal(currentInfo));
+            nowPlaying.active = canLocate;
+        }
         previous.active = pause.active;
         next.active = pause.active;
         pagePrevious.active = page > 0;
@@ -247,7 +311,9 @@ public final class DiaryMusicLibraryScreen extends Screen {
         for (DiaryButton mutation : mutations) mutation.active = !snapshot.busy();
         for (int i = 0; i < trackButtons.size(); i++) {
             var track = displayed.get(page * perPage + i);
-            String prefix = track.id().equals(LocalMenuMusic.currentId()) && LocalMenuMusic.isPlaying() ? "> " : "";
+            boolean current = track.id().equals(LocalMenuMusic.currentId());
+            String prefix = current && LocalMenuMusic.isPaused() ? "|| "
+                : current && LocalMenuMusic.isPlaying() ? "> " : "";
             trackButtons.get(i).setMessage(Component.literal(DiaryChrome.fitText(font, prefix + track.title(), w - 126)));
         }
     }
@@ -272,10 +338,16 @@ public final class DiaryMusicLibraryScreen extends Screen {
             return true;
         }
         if (key == GLFW.GLFW_KEY_F && modifiers == GLFW.GLFW_MOD_CONTROL) {
-            link.setFocused(false); setInitialFocus(search); return true;
+            focusEditor(search); return true;
+        }
+        if (key == GLFW.GLFW_KEY_L && modifiers == GLFW.GLFW_MOD_CONTROL) {
+            focusEditor(link); return true;
         }
         if (key == GLFW.GLFW_KEY_ESCAPE && search.isFocused() && !search.getValue().isEmpty()) {
             search.setValue(""); refreshView(); return true;
+        }
+        if (key == GLFW.GLFW_KEY_ESCAPE && search.isFocused() && favoritesOnly) {
+            clearFilters(); return true;
         }
         if (!link.isFocused() && !search.isFocused()) {
             if (modifiers == 0 && key == GLFW.GLFW_KEY_SPACE && pause.active) { togglePlayback(); return true; }
@@ -367,7 +439,7 @@ public final class DiaryMusicLibraryScreen extends Screen {
         var snapshot = LocalMenuMusic.library().snapshot();
         String title = text("Música", "Music") + " " + displayed.size() + "/" + snapshot.tracks().size()
             + " · " + (displayed.isEmpty() ? 0 : page * perPage + 1) + "-" + Math.min(displayed.size(), (page + 1) * perPage)
-            + (LocalMenuMusic.isPlaying() ? " · " + (LocalMenuMusic.currentIsBundled() ? "Mod " : "Local ")
+            + (nowPlaying == null && LocalMenuMusic.isPlaying() ? " · " + (LocalMenuMusic.currentIsBundled() ? "Mod " : "Local ")
                 + MusicLibraryView.clock(LocalMenuMusic.elapsedSeconds()) + " " + LocalMenuMusic.currentTitle() : "");
         graphics.drawString(font, DiaryChrome.fitText(font, title, w - 20), x + 10, y + 8, DiaryChrome.INK_TITLE, false);
         String code = snapshot.status();
@@ -380,7 +452,7 @@ public final class DiaryMusicLibraryScreen extends Screen {
         if (importing) drawImportProgress(graphics, progress);
         if (displayed.isEmpty()) {
             graphics.drawString(font, DiaryChrome.fitText(font, (sourceTracks.isEmpty() ? text("Añade una canción con su enlace. Motor incluido.", "Add a song using its link. Engine included.")
-                    : text("Sin coincidencias. Limpia la búsqueda o el filtro.", "No matches. Clear the search or filter.")), w - 20), x + 10, y + 88, DiaryChrome.INK_SUBTITLE, false);
+                    : text("Sin coincidencias. Limpia la búsqueda o el filtro.", "No matches. Clear the search or filter.")), w - 20), x + 10, y + rowsTop + 4, DiaryChrome.INK_SUBTITLE, false);
         }
     }
 

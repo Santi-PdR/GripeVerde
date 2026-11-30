@@ -20,10 +20,13 @@ public final class MusicLibraryView {
     public static List<LocalMusicLibrary.Track> select(List<LocalMusicLibrary.Track> tracks, String query, Sort sort, boolean favorites) {
         if (tracks == null || tracks.isEmpty()) return List.of();
         String key = fold(query);
+        String[] words = key.isEmpty() ? new String[0] : key.split("[\\s\\p{Z}]+");
         List<LocalMusicLibrary.Track> result = new ArrayList<>();
         for (var track : tracks) {
             if (track == null) continue;
-            if ((!favorites || track.favorite()) && fold(track.title()).contains(key)) result.add(track);
+            if (favorites && !track.favorite()) continue;
+            String title = fold(track.title());
+            if (java.util.Arrays.stream(words).allMatch(title::contains)) result.add(track);
         }
         if (sort == Sort.TITLE) result.sort(Comparator.comparing(t -> fold(t.title())));
         else if (sort == Sort.RECENT) java.util.Collections.reverse(result);

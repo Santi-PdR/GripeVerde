@@ -1,0 +1,66 @@
+# Biblioteca: mejoras visibles de navegación y reproducción
+
+Esta tanda prioriza cambios que se pueden usar, no un recuento de guardas internas.
+No cambia el importador, proveedores, archivos musicales, orden persistido ni los
+modos Mod/Local/Mezcla. No añade descargas, dependencias ni requisitos al jugador.
+
+## Ocho mejoras de uso
+
+1. **Franja de reproducción con acceso directo.** En paneles de al menos 220 px
+   de alto hay una fila separada con estado, origen Mod/Local, tiempo transcurrido
+   y título. Pulsarla encuentra la pista local actual aunque esté en otra página
+   o fuera de los filtros. No cambia ni reinicia su reproducción. Los títulos
+   largos permanecen disponibles completos en la ayuda al pasar el cursor.
+   En ventanas bajas no se fuerza una fila adicional: se conserva el espacio de
+   la lista y la información está en la ayuda del botón de reproducción.
+2. **Búsqueda por varias palabras en cualquier orden.** `café música` encuentra
+   `Música del Café`; se siguen ignorando mayúsculas y acentos. Todas las palabras
+   deben aparecer en el título; se admiten espacios Unicode. No busca enlaces ni
+   IDs internos y no cambia el orden de reproducción.
+3. **Salir de una vista vacía en un clic.** El botón X limpia tanto la búsqueda
+   como «solo favoritos», conservando el enlace pendiente y el orden elegido.
+   Escape en el buscador primero limpia texto; si ya está vacío, quita favoritos.
+4. **Atajos prácticos.** Ctrl+F enfoca y selecciona la búsqueda existente para
+   reemplazarla. Ctrl+L hace lo mismo con el enlace. No importan por sí solos ni
+   interceptan Alt+L. Espacio/Alt+flechas siguen limitados a fuera de los campos.
+5. **Contexto conservado al redimensionar.** Se mantiene visible la pista que
+   encabezaba la página anterior, incluso si cambia el número de filas o aparece
+   la franja nueva. Cursor y ambos extremos de selección se restauran en enlace
+   y búsqueda. No se exige que esa pista siga siendo exactamente la primera fila.
+6. **Pausa/Reanudar sin ambigüedad.** El botón ya no llama «Parar/Stop» a una pausa.
+   La franja y la fila (`||`) mantienen identificable la selección pausada, sin
+   inventar un tiempo `0:00` cuando no hay reproducción activa.
+7. **Mezcla sin canciones importadas.** Los controles se habilitan según la cola
+   real, que puede contener música integrada aunque la lista local esté vacía.
+   En modo Mod el transporte local sigue deshabilitado: esa reproducción tiene
+   otro propietario y la franja lo explica en vez de atribuirse su estado.
+8. **Controles con contexto.** Ayuda de paginación con página actual/total,
+   anterior/siguiente con su atajo, eliminación identificada y filtro de favoritos
+   con estado y cantidad. La información de reproducción se actualiza sin
+   reconstruir widgets cada tick ni recrear el tooltip si su texto no cambia.
+
+La franja usa el componente DiaryButton y el ajuste de texto existente: no se
+promete mostrar un título largo completo dentro de una ventana muy estrecha.
+El borrado mantiene su confirmación de seguridad existente; importar sigue siendo
+directo al pulsar Añadir/Enter, nunca por escribir o enfocar un campo.
+
+## Pruebas
+
+- Se amplió `test_music_library_screen.py`: las **80 geometrías existentes**
+  siguen pasando (180–854 px de ancho, 160–480 de alto), con límites, controles
+  sin solapamiento, paginación, importación, progreso, confirmación y herramientas.
+- Seis flujos nuevos, **31 aserciones**: búsqueda, filtros, atajos/selección,
+  reproductor y pausa, anclaje al redimensionar y cola Mezcla sin locales.
+- La pantalla y `MusicLibraryView` son las clases reales; biblioteca/GUI/audio son
+  dobles de prueba. Las fuentes anteriores fallan los seis flujos (incluida la
+  ausencia de la nueva franja); no es prueba de escucha ni captura visual.
+- Suite local completa: **233 tests, OK, uno omitido** (fixtures PowerShell).
+  Las comprobaciones adicionales del gate/instalador y los 22 Ogg siguen pasando.
+  Después del último ajuste de etiquetas/marcador, la suite específica completa
+  de biblioteca se repitió con éxito.
+- Java 17 + ECJ 3.32.0 locales mediante el adaptador de compilador ya documentado.
+  Herramientas en `.cache/` ignorado, no incorporadas al JAR.
+
+CI Forge/Windows pendiente para esta tanda. Verificación visual y escucha en el
+modpack real pendientes. No se publica automáticamente otra release ni se cambia
+el instalador para descargar un artefacto todavía no validado.
