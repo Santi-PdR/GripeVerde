@@ -73,7 +73,9 @@ public class VictorianSkyline {
     }
 
     private static final int TOTAL_CHIMNEYS = CHIMNEYS_BG.length + CHIMNEYS_FG.length;
-    private static final float[][] smokeParticles = new float[TOTAL_CHIMNEYS * 8][4];
+    private static final int SMOKE_PER_CHIMNEY = 3;
+    private static final float SMOKE_HEIGHT = 0.15f;
+    private static final float[][] smokeParticles = new float[TOTAL_CHIMNEYS * SMOKE_PER_CHIMNEY][4];
     private static boolean smokeInit = false;
 
     // Animated windows: 5 FG windows toggling on/off with distinct timers
@@ -126,6 +128,8 @@ public class VictorianSkyline {
     // v0.206.0: las fachadas -posicion, alto y ancho escalados- solo cambian con
     // el tamano de la pantalla. Se resuelven una vez por resolucion y los tejados
     // dejan de rehacer las multiplicaciones en cada cuadro.
+    private static int[] bgRoofs = new int[0];
+    private static int[] fgRoofs = new int[0];
     private static int facadeLayoutW = -1;
     private static int facadeLayoutH = -1;
     private static int[] bgX1 = new int[0];
@@ -171,9 +175,12 @@ public class VictorianSkyline {
             fgX2[i] = fgX1[i] + (int)fgScaledW[i];
             fgY1[i] = fgY2[i] - (int)fgScaledH[i];
         }
+        bgRoofs = ProceduralRoofline.build(bgX1, bgX2, bgY1, false);
+        fgRoofs = ProceduralRoofline.build(fgX1, fgX2, fgY1, true);
     }
 
     public static void renderBackground(GuiGraphics g, int w, int h) {
+        if (g == null || w <= 0 || h <= 0) return;
         renderFarSkyline(g, w, h);
         ensureFacadeLayout(w, h);
         int colorBg = 0xFF1A1208;
@@ -183,11 +190,8 @@ public class VictorianSkyline {
             int x2 = bgX2[i];
             int y1 = bgY1[i];
             g.fill(x1, y1, x2, y2, colorBg);
-            int roofColor = 0xFF2A1E10;
-            for (int px = x1; px < x2; px += 5) {
-                g.fill(px, y1 - 2, px + 3, y1, roofColor);
-            }
         }
+        ProceduralRoofline.draw(g, bgRoofs, 0xFF2A1E10);
         renderWindowsOnBuildings(g, w, h, BG_BUILDINGS, true);
         renderChimneys(g, w, h, CHIMNEYS_BG, BG_BUILDINGS, false);
     }
@@ -404,6 +408,7 @@ public class VictorianSkyline {
     }
 
     public static void renderForeground(GuiGraphics g, int w, int h) {
+        if (g == null || w <= 0 || h <= 0) return;
         int colorFg = 0xFF0F0805;
         ensureFacadeLayout(w, h);
         for (int i = 0; i < fgX1.length; i++) {
@@ -412,10 +417,6 @@ public class VictorianSkyline {
             int x2 = fgX2[i];
             int y1 = fgY1[i];
             g.fill(x1, y1, x2, y2, colorFg);
-            int roofColor = 0xFF1F1408;
-            for (int px = x1; px < x2; px += 4) {
-                g.fill(px, y1 - 3, px + 3, y1, roofColor);
-            }
             g.fill(x1 - 2, y1, x2 + 2, y1 + 2, 0xFF2A1E10);
             int doorW = Math.max(3, (int)(fgScaledW[i] * 0.15f));
             int doorH = Math.max(6, (int)(fgScaledH[i] * 0.15f));
@@ -425,6 +426,7 @@ public class VictorianSkyline {
             g.fill(doorX - 1, y2 - 2, doorX + doorW + 1, y2,
                 AtmosphereRenderer.withAlpha(0x00D4941E, 60));
         }
+        ProceduralRoofline.draw(g, fgRoofs, 0xFF1F1408);
         renderWindowsOnBuildings(g, w, h, FG_BUILDINGS, false);
         renderSignalWindow(g, w, h);
         renderThirteenthFloor(g, w, h);
@@ -854,25 +856,38 @@ public class VictorianSkyline {
     private static void initSmoke() {
         if (smokeInit) return;
         smokeInit = true;
-        java.util.Random rng = RND;
         for (int i = 0; i < smokeParticles.length; i++) {
-            smokeParticles[i][0] = rng.nextFloat();
-            smokeParticles[i][1] = rng.nextFloat();
-            smokeParticles[i][2] = rng.nextFloat();
-            smokeParticles[i][3] = 3 + rng.nextFloat() * 5;
+            float[] p = smokeParticles[i];
+            // Stagger along the plume from the first frame, also in reduced motion.
+            float height = (i % SMOKE_PER_CHIMNEY + 0.2f + RND.nextFloat() * 0.5f)
+                / SMOKE_PER_CHIMNEY * SMOKE_HEIGHT;
+            resetSmoke(p, height);
         }
     }
 
+    private static void resetSmoke(float[] p, float height) {
+        p[0] = 0.1f + RND.nextFloat() * 0.8f;
+        p[1] = -height;
+        p[3] = 3f + RND.nextFloat() * 5f;
+        updateSmokeOpacity(p);
+    }
+
+    private static void updateSmokeOpacity(float[] p) {
+        float height = -p[1];
+        // Fade in at the mouth and dissolve before recycling at the top.
+        p[2] = 0.65f * Math.min(1f, height / 0.015f)
+            * Math.max(0f, 1f - height / SMOKE_HEIGHT);
+    }
+
     private static void tickSmoke(float deltaTime) {
+        if (!Float.isFinite(deltaTime) || deltaTime <= 0f) return;
         for (int i = 0; i < smokeParticles.length; i++) {
-            smokeParticles[i][1] -= 0.3f * deltaTime * 60f;
-            smokeParticles[i][2] -= 0.008f * deltaTime * 60f;
-            if (smokeParticles[i][2] <= 0f || smokeParticles[i][1] < -0.15f) {
-                smokeParticles[i][0] = (float)(RND.nextFloat() * 0.8f + 0.1f);
-                smokeParticles[i][1] = 0f;
-                smokeParticles[i][2] = 0.3f + (float)(RND.nextFloat() * 0.3f);
-                smokeParticles[i][3] = 3 + (float)(RND.nextFloat() * 5);
-            }
+            float[] p = smokeParticles[i];
+            // Normalized height per SECOND, not 18 screen heights per second.
+            float speed = 0.022f + (i % SMOKE_PER_CHIMNEY) * 0.004f;
+            p[1] -= speed * Math.min(deltaTime, 0.1f);
+            if (-p[1] >= SMOKE_HEIGHT) resetSmoke(p, 0f);
+            else updateSmokeOpacity(p);
         }
     }
 
@@ -944,17 +959,17 @@ public class VictorianSkyline {
             float windDeep = (float)(Math.sin(time * 0.13f + ci * 0.5f) * 3f);
             // v0.191.0: tres puffs por chimenea en vez de cuatro y un 10% mas
             // grandes: la pluma se lee igual y cuesta un cuarto menos.
-            for (int pi = 0; pi < 3; pi++) {
-                int pIdx = (baseIdx + ci) * 8 + pi;
+            for (int pi = 0; pi < SMOKE_PER_CHIMNEY; pi++) {
+                int pIdx = (baseIdx + ci) * SMOKE_PER_CHIMNEY + pi;
                 if (pIdx >= smokeParticles.length) break;
                 float[] p = smokeParticles[pIdx];
                 int sx = cx1 + (int)(cw * p[0]) + (int)(windX * Math.abs(p[1]) * 2f) + (int)(windDeep * p[1] * 4f);
                 int sy = cy1 + (int)(h * p[1]);
-                int sz = (int)(p[3] * 1.35f);  // v0.191.0: 10% mas que antes
+                int sz = Math.max(2, (int)(p[3] * 1.1f + (-p[1] / SMOKE_HEIGHT) * 4f));
                 // v0.198.0: un penacho que salio por arriba de la pantalla (o
                 // quedo por debajo de la calle) no se dibuja: el scissor ya lo
                 // tapaba, pero el pincel cobraba igual.
-                if (sy + sz < 0 || sy - sz > h) continue;
+                if (sx + sz < 0 || sx - sz > w || sy + sz < 0 || sy - sz > h) continue;
                 int sA = Math.max(0, Math.min(255, (int)(p[2] * maxAlpha)));
                 if (sA < 6) continue;
                 // Color mas oscuro: 0x00403020 en vez de 0x00705F45 (evita blanco por saturacion)

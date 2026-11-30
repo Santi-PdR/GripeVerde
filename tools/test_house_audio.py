@@ -213,7 +213,7 @@ class Wiring(unittest.TestCase):
 
     def test_init_uses_live_factories(self):
         body = method(HOUSE, 'protected void init(')
-        self.assertIn('createMusicSlider(col1, row(3), this.toggleW, ', body)
+        self.assertIn('createMusicSlider(col1, row(this.narrowLayout ? 2 : 3), this.toggleW, ', body)
         self.assertIn('createAmbienceSlider(col2, row(3), this.toggleW, ', body)
         self.assertNotIn('ClientConfig.MUSIC_VOLUME.set(', body)
         self.assertNotIn('ClientConfig.AMBIENCE_VOLUME.set(', body)

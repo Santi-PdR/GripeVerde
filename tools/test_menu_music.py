@@ -260,6 +260,17 @@ public class MenuMusicHarness {
                 gap(); ClientConfig.MENU_MUSIC_ENABLED.set(false); set("nextTrackAtMs", 0L); MenuMusic.tick();
                 check(!MenuMusic.isActive() && mc.sounds.active.isEmpty(), "disabled music restarted after gap");
             }
+            case "shuffle_boundary" -> {
+                var rebuild=MenuMusic.class.getDeclaredMethod("rebuildShuffle");rebuild.setAccessible(true);
+                for(int last=0;last<4;last++)for(int cycle=0;cycle<500;cycle++){
+                    set("currentIndex",last);rebuild.invoke(null);
+                    var order=(java.util.List<?>)field("shuffledOrder");
+                    check(order.size()==4&&new java.util.HashSet<>(order).size()==4,"shuffle lost or duplicated a track");
+                    check(!order.get(0).equals(last),"shuffle immediately repeats the previous cycle's last track");
+                    check((Integer)field("currentIndex")==last&&(Integer)field("shuffledPos")==0,"shuffle changed active playback");
+                }
+                check(mc.sounds.plays==0,"shuffle unexpectedly played audio");
+            }
             case "regular_start" -> {
                 MenuMusic.start(); expectOneTrack(); int plays = mc.sounds.plays;
                 MenuMusic.start(); check(mc.sounds.plays == plays, "repeated start duplicated active track");
@@ -293,7 +304,7 @@ class Executable(unittest.TestCase):
             if '--require-java' in sys.argv:
                 self.fail('JDK 17 required')
             self.skipTest('JDK unavailable; CI requires executable checks')
-        cases = ('local_start', 'local_switch', 'local_world_disabled', 'skip_in_gap', 'gap_expires', 'skip_failure_retry', 'registry_failure_retry',
+        cases = ('shuffle_boundary', 'local_start', 'local_switch', 'local_world_disabled', 'skip_in_gap', 'gap_expires', 'skip_failure_retry', 'registry_failure_retry',
                  'ghost_pause_skip', 'crossfade_ignores_skip', 'inactive_skip', 'stop_in_gap',
                  'world_entry', 'disabled_during_gap', 'regular_start', 'start_in_world', 'start_active_world',
                  'stop_without_client', 'stop_failure', 'stop_clears_timers', 'skip_in_world', 'ghost_skip_in_world')

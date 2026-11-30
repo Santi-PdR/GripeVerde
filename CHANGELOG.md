@@ -1,3 +1,58 @@
+## En desarrollo — Configuración, reflectores y reproducción
+
+- La casa: una columna con botones visibles Audio/Pantalla en ventanas estrechas;
+  cabecera abreviada y sliders de al menos 16 px en las geometrías probadas.
+  Se conservan página, preajustes y reset solo de audio al reconstruir/resize.
+- Reflectores sin huecos verticales entre sus 22 tramos; caché exacta de 256
+  buffers reutilizables, sin boxing ni vaciados completos al llenarse.
+- La música integrada evita repetir inmediatamente la última pista al iniciar
+  otro ciclo aleatorio, conservando las cuatro una vez por vuelta.
+- Sin canciones externas, IA ni atajos nuevos. 242 tests locales OK, uno omitido;
+  comprobación visual/escucha/FPS dentro del modpack pendiente.
+- [Alcance, costes y pruebas](docs/CASA_REFLECTORES_Y_MUSICA.md).
+
+## En desarrollo — Lluvia e impactos en la calle
+
+- Tres planos de lluvia con diferente longitud, intensidad y velocidad; estelas
+  conectadas incluso con viento y recortadas a su línea de suelo.
+- Salpicaduras al impactar las gotas en la calle, no regeneradas al azar, con
+  reserva fija de 14 posiciones y desvanecimiento de nacimiento/final.
+- Ondas de charcos en forma de elipse aplanada, con tamaño según profundidad.
+- Tormenta con segunda pasada separada espacialmente; dibujo e interacción
+  comparten posición envuelta y descartan las gotas que ya no son visibles.
+- Mismas 40 gotas simuladas, sin imágenes ni atajos. Las estelas siguen usando
+  como máximo 80/160 rellenos; la superficie gana forma con coste explícito.
+- Suite local: 239 tests OK, uno omitido. Sin compilación Forge nueva ni prueba
+  visual/FPS en Minecraft. [Alcance y pruebas](docs/FONDO_LLUVIA_Y_CHARCOS.md).
+
+## En desarrollo — Humo, nubes y faroles del fondo existente
+
+- Humo con ascenso de varios segundos, expansión y desvanecimiento, en lugar
+  de reciclarse casi cada tick por una velocidad normalizada multiplicada por 60.
+- 45 partículas de humo simuladas en lugar de 120, manteniendo tres penachos
+  por chimenea; descarte lateral antes de dibujar.
+- Nubes con recorrido normalizado y reinicio fuera de pantalla. Perfiles de
+  bandas precalculados, sin raíces cuadradas durante el dibujo.
+- Halo del farol detrás del cabezal y reflejo fragmentado/ensanchado en el suelo.
+  El borde lunar de las nubes respeta la fase de la luna.
+- Suite local: 237 tests OK, uno omitido. Sin imágenes nuevas, compilación Forge
+  nueva ni medición de FPS en Minecraft.
+- [Cambios, costes y evidencia](docs/FONDO_HUMO_NUBES_Y_FAROLES.md).
+
+## En desarrollo — Generación y optimización del fondo procedural
+
+- Tejados deterministas con parapetos, mansardas y hastiales escalonados;
+  geometría reutilizada hasta cambiar de tamaño, sin almenas por cada 4/5 px.
+- Cielo estable al redimensionar, adoquines con profundidad cuadrática, niebla
+  de bordes suaves y deriva visible. Reflejo de luna acorde a su fase.
+- Resplandor industrial/calima detrás de los edificios y gradientes mediante
+  GuiGraphics, sin begin/end propio ni cambios manuales de blending.
+- Detalle de tejados a 854 px GUI: 433 → 88 rellenos por cuadro, no un benchmark
+  de FPS global. La niebla usa dos gradientes por banco en lugar de un quad plano.
+- Sin imágenes nuevas ni dependencias de ejecución. Suite local: 235 tests OK,
+  uno omitido; sin compilación Forge ni verificación visual nueva en Minecraft.
+- [Implementación, mediciones y límites](docs/MEJORA_FONDO_PROCEDURAL.md).
+
 ## En desarrollo — Fondo original conservado y controles sin combinaciones
 
 - Retirada la imagen generada por IA y su renderizador. Portada y hojas vuelven

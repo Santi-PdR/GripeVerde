@@ -590,6 +590,12 @@ public class MenuMusic {
         shuffledOrder.clear();
         for (int i = 0; i < PLAYLIST.size(); i++) shuffledOrder.add(i);
         Collections.shuffle(shuffledOrder);
+        // A shuffled cycle is unique internally, but its first record could
+        // still repeat the one that just ended (or crossfade into itself).
+        if (shuffledOrder.size() > 1 && shuffledOrder.get(0) == currentIndex) {
+            int swap = 1 + (int)(RNG.nextDouble() * (shuffledOrder.size() - 1));
+            Collections.swap(shuffledOrder, 0, swap);
+        }
         shuffledPos = 0;
     }
 }

@@ -1,18 +1,15 @@
 package com.eternalcraft.gripeverde.client.render;
 
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.*;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
-import org.joml.Matrix4f;
 
 @OnlyIn(Dist.CLIENT)
 public class AtmosphereRenderer {
 
     private static float time = 0f;
-    private static final float[] CLOUD_OFFSETS = {0f, 0f, 0f, 0f, 0f, 0f, 0f};
-    private static final float[] CLOUD_SPEEDS = new float[7];
+    private static final float[] CLOUD_OFFSETS = new float[5];
+    private static final float[] CLOUD_SPEEDS = new float[5];
     private static boolean cloudSpeedsInit = false;
 
     // Fixed title-sky layout; reuse it instead of allocating six arrays per frame.
@@ -27,7 +24,7 @@ public class AtmosphereRenderer {
     private static void initCloudSpeeds() {
         if (cloudSpeedsInit) return;
         // Velocidades base con variacion +-30% por sesion
-        float[] base = {0.008f, 0.005f, 0.012f, 0.007f, 0.009f, 0.003f, 0.004f};
+        float[] base = {0.008f, 0.005f, 0.012f, 0.007f, 0.009f};
         java.util.Random rng = new java.util.Random();
         for (int i = 0; i < base.length; i++) {
             float variation = 0.7f + rng.nextFloat() * 0.6f;  // 0.7 .. 1.3
@@ -145,10 +142,7 @@ public class AtmosphereRenderer {
 
         time += deltaTime;
         moonGlowPulse = (float)(Math.sin(time * 0.4f) * 0.5f + 0.5f);
-        for (int i = 0; i < CLOUD_OFFSETS.length; i++) {
-            CLOUD_OFFSETS[i] += CLOUD_SPEEDS[i] * deltaTime * 60f;
-            if (CLOUD_OFFSETS[i] > 400f) CLOUD_OFFSETS[i] = -300f;
-        }
+        tickClouds(deltaTime);
 
         // Moon phase rotation
         long now = System.currentTimeMillis();
@@ -293,67 +287,16 @@ public class AtmosphereRenderer {
         g.fill(rightX - spill, baseY + 1, rightX + spill, baseY + 2, withAlpha(color, 16));
     }
 
-    /**
-     * Un haz: veintidos tramos que se tocan entre si (cada uno une el punto
-     * anterior con el actual, asi que no quedan huecos por mas inclinado que
-     * vaya) y se van ensanchando y apagando hacia la punta.
-     */
-    /**
-     * v0.212.0: la geometria del haz se memoriza por angulo.
-     *
-     * Cada haz son veintidos tramos que se tocan y se van abriendo: la cuenta
-     * -coseno, seno y un tramo por paso- se repetia entera en cada cuadro para
-     * las dos torres, aunque el vaiven solo cambia un pelo de un cuadro al
-     * siguiente. El angulo se agrupa en pasos de 1/1024 de radian (menos de medio
-     * pixel en la punta) y los tramos se guardan relativos al origen; del haz
-     * solo queda pintarlos.
-     */
-    private static final java.util.HashMap<Integer, int[]> BEAM_MEMO = new java.util.HashMap<>();
-
-    private static int[] beamSegments(int angleBucket, int length, int maxHalf, int alpha, int colorNoAlpha) {
-        int key = (((angleBucket * 1000003) ^ (length * 997)) ^ (maxHalf * 31) ^ alpha) * 31
-            + (colorNoAlpha & 0xFF);
-        int[] cached = BEAM_MEMO.get(key);
-        if (cached != null) return cached;
-        float angle = angleBucket / 1024f;
-        int[] out = new int[22 * 5];
-        int n = 0;
-        double dx = Math.cos(angle);
-        double dy = Math.sin(angle);
-        int prevX = 0;
-        int prevHalf = 1;
-        for (int i = 1; i <= 22; i++) {
-            float p = i / 22f;
-            int x = (int) (dx * length * p);
-            int y = (int) (dy * length * p);
-            int half = 1 + (int) (maxHalf * p);
-            int a = (int) (alpha * (1f - p * 0.8f));
-            int x1 = Math.min(prevX, x);
-            int x2 = Math.max(prevX, x) + 1;
-            int h = Math.max(prevHalf, half);
-            prevX = x;
-            prevHalf = half;
-            if (a <= 1 || x2 <= x1) continue;
-            out[n++] = x1;
-            out[n++] = x2;
-            out[n++] = y;
-            out[n++] = h;
-            out[n++] = a;
-        }
-        int[] trimmed = java.util.Arrays.copyOf(out, n);
-        if (BEAM_MEMO.size() >= 256) BEAM_MEMO.clear();
-        BEAM_MEMO.put(key, trimmed);
-        return trimmed;
-    }
+    // Exact geometry keys, four probes per lookup and at most 256 reusable
+    // buffers. No key boxing, full-map clears or temporary arrays per miss.
+    private static final SearchlightGeometry BEAM_GEOMETRY = new SearchlightGeometry();
 
     private static void drawBeam(GuiGraphics g, int ox, int oy, float angle, int length,
                                  int maxHalf, int alpha, int colorNoAlpha) {
-        int[] segs = beamSegments(Math.round(angle * 1024f), length, maxHalf, alpha, colorNoAlpha);
-        for (int i = 0; i < segs.length; i += 5) {
-            int h = segs[i + 3];
-            g.fill(ox + segs[i], oy + segs[i + 2] - h,
-                ox + segs[i + 1], oy + segs[i + 2] + h,
-                withAlpha(colorNoAlpha, segs[i + 4]));
+        int[] segs = BEAM_GEOMETRY.get(Math.round(angle * 1024f), length, maxHalf, alpha);
+        for (int i = 1; i < segs[0]; i += 5) {
+            g.fill(ox + segs[i], oy + segs[i + 1],
+                ox + segs[i + 2], oy + segs[i + 3], withAlpha(colorNoAlpha, segs[i + 4]));
         }
     }
 
@@ -451,11 +394,13 @@ public class AtmosphereRenderer {
         if (starCacheW == w && starCacheH == h) return;
         starCacheW = w;
         starCacheH = h;
+        // Stable normalized samples: resizing scales the same sky rather than
+        // choosing a different constellation and different twinkle phases.
         int halfH = Math.max(1, (int)(h * 0.5f));
-        java.util.Random rng = new java.util.Random(0xA57C5L ^ ((long)w << 16) ^ h);
+        java.util.Random rng = new java.util.Random(0xA57C5L);
         for (int i = 0; i < STAR_COUNT; i++) {
-            STAR_X[i] = rng.nextInt(Math.max(1, w));
-            STAR_Y[i] = rng.nextInt(halfH);
+            STAR_X[i] = Math.min(w - 1, (int)(rng.nextFloat() * w));
+            STAR_Y[i] = Math.min(halfH - 1, (int)(rng.nextFloat() * halfH));
             STAR_FREQ[i] = 0.3f + rng.nextFloat() * 1.2f;
             STAR_PHASE[i] = rng.nextFloat() * 6.28f;
         }
@@ -510,6 +455,11 @@ public class AtmosphereRenderer {
             drawMoonWisp(g, cx - radius * 3 + (int)driftB, cy + 1,           3, wispAlphaB, 7, 5, 0x00241C12);
             drawMoonWisp(g, cx - radius * 3 + (int)driftC, cy + radius / 2, 3, wispAlphaC, 6, 5, 0x001E1610);
         }
+    }
+
+    /** Shared by the wet street: a new moon must not cast a full-moon reflection. */
+    static float moonIllumination() {
+        return getPhaseIlluminationFactor(moonPhaseIndex < 0 ? 4 : moonPhaseIndex);
     }
 
     /** Factor de iluminacion de la luna segun fase (0..1). */
@@ -673,12 +623,19 @@ public class AtmosphereRenderer {
         }
     }
 
+    private static void tickClouds(float deltaTime) {
+        // Travel is a fraction of the complete offscreen-to-offscreen route.
+        for (int i = 0; i < CLOUD_OFFSETS.length; i++) {
+            CLOUD_OFFSETS[i] = (CLOUD_OFFSETS[i] + CLOUD_SPEEDS[i] * deltaTime * 0.04f) % 1f;
+        }
+    }
+
     private static void renderClouds(GuiGraphics g, int w, int h) {
         int cloudColor = 0x001A0F08;
         for (int i = 0; i < CLOUDS.length; i++) {
             int cy    = (int)(h * (CLOUDS[i][0] + CLOUDS[i][1] * 0.5f));
-            int xBase = (int)(w * CLOUDS[i][2]) + (int)(CLOUD_OFFSETS[i]) - 100;
-            int cw    = (int)(w * CLOUDS[i][3]);
+            int cw    = Math.max(12, (int)(w * CLOUDS[i][3]));
+            int xBase = ProceduralClouds.origin(w, cw, CLOUDS[i][2], CLOUD_OFFSETS[i]);
             int ch    = (int)(h * CLOUDS[i][1]);
             float pulse = (float)(Math.sin(time * 0.3f + i * 1.3f) * 0.1f + CLOUDS[i][4]);
             int alpha = Math.max(0, Math.min(255, (int)(pulse * 180)));
@@ -688,14 +645,15 @@ public class AtmosphereRenderer {
             // el contorno queda igual de blando.
             int halfW = Math.max(6, cw / 2);
             int halfH = Math.max(3, ch / 2);
-            drawCloudMass(g, xBase + halfW, cy, (int) (halfW * 0.95f), halfH, alpha, cloudColor);
-            drawCloudMass(g, xBase + (int) (cw * 0.32f), cy - Math.max(1, halfH / 3),
-                (int) (halfW * 0.55f), (int) (halfH * 0.8f), (int) (alpha * 0.8f), cloudColor);
+            ProceduralClouds.drawMass(g, xBase + halfW, cy, (int) (halfW * 0.95f), halfH,
+                alpha, cloudColor, w, h);
+            ProceduralClouds.drawMass(g, xBase + (int) (cw * 0.32f), cy - Math.max(1, halfH / 3),
+                (int) (halfW * 0.55f), (int) (halfH * 0.8f), (int) (alpha * 0.8f), cloudColor, w, h);
 
             // v0.192.0: la luna platea el borde de las nubes que le pasan cerca.
             int dist = Math.abs(xBase + halfW - moonCenterX(w));
             if (dist < cw) {
-                int rimA = (int) (42f * (1f - dist / (float) cw));
+                int rimA = (int) (42f * (1f - dist / (float) cw) * moonIllumination());
                 if (rimA > 5) {
                     int rimX = Math.max(0, xBase + halfW - (int) (halfW * 0.95f));
                     int rimR = Math.min(w, xBase + halfW + (int) (halfW * 0.95f));
@@ -708,50 +666,12 @@ public class AtmosphereRenderer {
         }
     }
 
-    /**
-     * Una masa de nube: bandas horizontales que siguen la elipse, con el alpha
-     * subiendo hacia el centro. Sin bucles por pixel ni blobs anidados.
-     */
-    private static void drawCloudMass(GuiGraphics g, int cx, int cy, int halfW, int halfH,
-                                      int alpha, int colorNoAlpha) {
-        if (halfW < 2 || halfH < 1 || alpha < 3) return;
-        int bands = Math.max(3, Math.min(8, halfH));
-        for (int b = 0; b < bands; b++) {
-            float u = (b + 0.5f) / bands;
-            float edge = Math.abs(u * 2f - 1f);
-            float shape = (float) Math.sqrt(Math.max(0f, 1f - edge * edge));
-            int hw = (int) (halfW * shape);
-            if (hw < 2) continue;
-            int y0 = cy - halfH + (int) (2 * halfH * (float) b / bands);
-            int y1 = cy - halfH + (int) (2 * halfH * (float) (b + 1) / bands);
-            int a = (int) (alpha * (0.45f + 0.55f * (1f - edge)));
-            if (a < 3) continue;
-            g.fill(cx - hw, y0, cx + hw, Math.max(y0 + 1, y1), withAlpha(colorNoAlpha, a));
-        }
-    }
-
     public static void fillGradientV(GuiGraphics g, int x1, int y1, int x2, int y2,
                                       int colorTop, int colorBottom) {
-        Matrix4f matrix = g.pose().last().pose();
-        RenderSystem.enableBlend();
-        RenderSystem.defaultBlendFunc();
-        RenderSystem.setShader(net.minecraft.client.renderer.GameRenderer::getPositionColorShader);
-        BufferBuilder buf = Tesselator.getInstance().getBuilder();
-        buf.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
-        float aT = ((colorTop    >> 24) & 0xFF) / 255f;
-        float rT = ((colorTop    >> 16) & 0xFF) / 255f;
-        float gT = ((colorTop    >>  8) & 0xFF) / 255f;
-        float bT = ( colorTop          & 0xFF)  / 255f;
-        float aB = ((colorBottom >> 24) & 0xFF) / 255f;
-        float rB = ((colorBottom >> 16) & 0xFF) / 255f;
-        float gB = ((colorBottom >>  8) & 0xFF) / 255f;
-        float bB = ( colorBottom       & 0xFF)  / 255f;
-        buf.vertex(matrix, x1, y2, 0).color(rB, gB, bB, aB).endVertex();
-        buf.vertex(matrix, x2, y2, 0).color(rB, gB, bB, aB).endVertex();
-        buf.vertex(matrix, x2, y1, 0).color(rT, gT, bT, aT).endVertex();
-        buf.vertex(matrix, x1, y1, 0).color(rT, gT, bT, aT).endVertex();
-        Tesselator.getInstance().end();
-        RenderSystem.disableBlend();
+        if (g == null || x2 <= x1 || y2 <= y1) return;
+        // Use the GUI buffer/state owner instead of beginning/ending a separate
+        // Tesselator batch and disabling blending underneath queued GUI quads.
+        g.fillGradient(x1, y1, x2, y2, colorTop, colorBottom);
     }
 
     private static void drawMoonWisp(GuiGraphics g, int startX, int cy, int radius,

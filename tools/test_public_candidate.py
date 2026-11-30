@@ -101,14 +101,14 @@ STUBS.update({
  'net/minecraft/client/gui/components/Tooltip.java': 'package net.minecraft.client.gui.components;public class Tooltip{public static Tooltip create(net.minecraft.network.chat.Component c){return new Tooltip();}}',
  'net/minecraft/client/gui/components/AbstractWidget.java': '''package net.minecraft.client.gui.components;
 import net.minecraft.client.gui.*;import net.minecraft.network.chat.Component;
-public class AbstractWidget implements Renderable {public int x,y,width,height;public boolean visible=true,focused;public net.minecraft.client.gui.components.Tooltip tooltip;
+public class AbstractWidget implements Renderable {public int x,y,width,height;public boolean visible=true,active=true,focused;public net.minecraft.client.gui.components.Tooltip tooltip;
  public AbstractWidget(int x,int y,int w,int h){this.x=x;this.y=y;width=w;height=h;}public int getX(){return x;}public int getY(){return y;}public int getHeight(){return height;}
  public boolean isFocused(){return focused;}public void setTooltip(net.minecraft.client.gui.components.Tooltip t){tooltip=t;}public boolean isMouseOver(double mx,double my){return mx>=x&&mx<x+width&&my>=y&&my<y+height;}public void render(GuiGraphics g,int x,int y,float t){}}
 ''',
  P+'client/widgets/DiaryButton.java': '''package com.eternalcraft.gripeverde.client.widgets;
 import net.minecraft.network.chat.Component;import net.minecraft.client.gui.components.AbstractWidget;
 public class DiaryButton extends AbstractWidget {
- public int w,h;public Runnable action;public enum Icon{GEAR,DOOR,SCROLL}public enum Variant{PRIMARY,SECONDARY}public enum SoundProfile{OPTION_OPEN,BACK}
+ public int w,h;public Runnable action;public enum Icon{NONE,GEAR,DOOR,SCROLL}public enum Variant{PRIMARY,SECONDARY}public enum SoundProfile{OPTION_OPEN,BACK}
  public DiaryButton(int x,int y,int w,int h,Component c,Icon i,Variant v,SoundProfile s,Runnable action){super(x,y,w,h);this.w=w;this.h=h;this.action=action;}}
 ''',
  P+'client/widgets/DiaryToggle.java': '''package com.eternalcraft.gripeverde.client.widgets;
@@ -215,7 +215,8 @@ public class PublicCandidateHarness {
     check(mouseHelp.texts.stream().anyMatch(t->t.value().startsWith("Menos vaiven")),"focused widget stole help from hovered widget");
    }
    check(s.renderables.stream().filter(r->r instanceof com.eternalcraft.gripeverde.client.widgets.DiarySlider).count()==3,"compact window lost volume controls");
-   s.rebuild(width,height);check(s.renderables.size()==12,"house resize duplicated/lost controls");cases++;
+   int expectedControls=width<316?10:12;
+   s.rebuild(width,height);check(s.renderables.size()==expectedControls,"house resize duplicated/lost controls");cases++;
   }
   System.out.println("House: "+cases+" compact/roomy sizes with help and resize passed");
  }

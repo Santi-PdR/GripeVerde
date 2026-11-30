@@ -114,6 +114,16 @@ jobs:
         run: python3 tools/test_slider_input.py --require-java
       - name: Test title opening counter boundaries
         run: python3 tools/test_title_open_count.py --require-java
+      - name: Test procedural background generation, cached roofs, fog and perspective
+        run: python3 tools/test_procedural_background.py --require-java
+      - name: Test cloud travel, smoke lifetimes and procedural lantern lighting
+        run: python3 tools/test_background_motion.py --require-java
+      - name: Test rain depth, street impacts, storm picking and puddle geometry
+        run: python3 tools/test_background_rain.py --require-java
+      - name: Test connected searchlights and bounded geometry cache
+        run: python3 tools/test_searchlight_geometry.py --require-java
+      - name: Test complete House screen layout, narrow pages and preview persistence
+        run: python3 tools/test_house_layout.py --require-java
       - name: Test UI sound cooldowns and failure isolation
         run: python3 tools/test_ui_sounds.py --require-java
       - name: Decode and validate actual UI sound samples

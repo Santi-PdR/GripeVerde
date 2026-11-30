@@ -32,7 +32,9 @@ public final class QuarantineSceneRenderer {
 
     // ── Tick ──
     public static void tick(float delta) {
-        if (hasActiveWorld()) return;
+        if (hasActiveWorld() || !Float.isFinite(delta) || delta <= 0f) return;
+        // A resumed/minimized client must not fast-forward every particle/event.
+        delta = Math.min(delta, 0.1f);
         AtmosphereRenderer.tick(delta);
         VictorianSkyline.tick(delta);
         LivingAtmosphere.tick(delta);
@@ -45,10 +47,13 @@ public final class QuarantineSceneRenderer {
 
     // ── Full scene for Title ──
     public static void renderTitleScene(GuiGraphics g, int w, int h) {
-        if (w <= 0 || h <= 0) return;
+        if (g == null || w <= 0 || h <= 0) return;
         com.eternalcraft.gripeverde.client.audio.MenuAmbience.setPocketWatchVisible(h >= 290);
 
         AtmosphereRenderer.renderSky(g, w, h);
+        // Horizon illumination belongs behind the city, not over foreground/UI.
+        renderDistantFactoryGlow(g, w, h);
+        renderInfectedHorizon(g, w, h);
         VictorianSkyline.renderBackground(g, w, h);
         AtmosphereRenderer.renderSearchlights(g, w, h);
         VictorianSkyline.renderGhoulWatcher(g, w, h);
@@ -65,13 +70,11 @@ public final class QuarantineSceneRenderer {
         LivingAtmosphere.renderVignette(g, w, h);
         renderFilmGrain(g, w, h);
         renderAtmosphericDust(g, w, h);
-        renderDistantFactoryGlow(g, w, h);
-        renderInfectedHorizon(g, w, h);
     }
 
     // ── Light scene for Diary screens (parchment overlay, street only, no fog/air heavy) ──
     public static void renderDiaryBackground(GuiGraphics g, int w, int h) {
-        if (w <= 0 || h <= 0) return;
+        if (g == null || w <= 0 || h <= 0) return;
         if (hasActiveWorld()) {
             // Mientras la partida sigue viva, el diario solo aplica un velo fijo.
             // No dibuja cielo, tormenta, grano ni partículas sobre el mundo.

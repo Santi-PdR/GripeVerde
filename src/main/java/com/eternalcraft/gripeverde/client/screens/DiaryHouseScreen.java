@@ -53,6 +53,8 @@ public class DiaryHouseScreen extends Screen {
     private boolean compactHeader;
     private boolean showHelpStrip;
     private boolean uiVolumeDirty;
+    private boolean narrowLayout;
+    private int housePage;
 
     private final List<AbstractWidget> widgetsWithHelp = new ArrayList<>();
     private final List<String> helps = new ArrayList<>();
@@ -78,86 +80,113 @@ public class DiaryHouseScreen extends Screen {
     protected void init() {
         this.widgetsWithHelp.clear();
         this.helps.clear();
-        this.panelW = Math.min(PANEL_MAX_W, this.width - 40);
-        this.panelH = Math.min(PANEL_MAX_H, this.height - 24);
+        this.panelW = Math.max(1, Math.min(PANEL_MAX_W, this.width - 16));
+        this.panelH = Math.max(1, Math.min(PANEL_MAX_H, this.height - 8));
         this.panelX = (this.width - this.panelW) / 2;
         this.panelY = (this.height - this.panelH) / 2;
-        this.compactHeader = this.panelH < 200;
-        this.showHelpStrip = this.panelH >= 200;
-        this.titleY = this.panelY + (this.compactHeader ? 8 : 14);
-        this.gridTop = this.titleY + (this.compactHeader ? 30 : 46);
-        // Five rows: three switch rows and two volume rows, even on short windows.
-        int backTop = this.panelY + this.panelH - 32;
-        int contentBottom = this.showHelpStrip ? this.panelY + this.panelH - 52 : backTop - 6;
-        this.rowStep = Math.max(14, Math.min(ROW_H, (contentBottom - this.gridTop) / 5));
-        this.toggleW = (this.panelW - 32 - COL_GAP) / 2;
+        this.narrowLayout = this.panelW < 300;
+        this.compactHeader = this.panelH < 200 || this.narrowLayout;
+        this.showHelpStrip = this.panelH >= 230 && !this.narrowLayout;
+        this.titleY = this.panelY + (this.compactHeader ? 4 : 14);
+        this.gridTop = this.titleY + (this.narrowLayout ? 36 : this.compactHeader ? 22 : 46);
+        int backTop = this.panelY + this.panelH - 28;
+        int contentBottom = this.showHelpStrip ? this.panelY + this.panelH - 52 : backTop - 4;
+        this.rowStep = Math.max(16, Math.min(ROW_H, (contentBottom - this.gridTop) / 5));
+        int inset = this.narrowLayout ? 10 : 16;
+        this.toggleW = this.narrowLayout ? this.panelW - inset * 2
+            : (this.panelW - inset * 2 - COL_GAP) / 2;
+        int col1 = this.panelX + inset;
+        int col2 = this.narrowLayout ? col1 : col1 + this.toggleW + COL_GAP;
 
-        int col1 = this.panelX + 16;
-        int col2 = col1 + this.toggleW + COL_GAP;
+        if (this.narrowLayout) {
+            int tabW = (this.panelW - 24) / 2;
+            addPageButton(col1, this.titleY + 12, tabW, 0, "Audio", "Audio");
+            addPageButton(col1 + tabW + 4, this.titleY + 12, tabW, 1, "Pantalla", "Display");
+        }
 
-        addToggle(col1, row(0), ClientConfig.MENU_MUSIC_ENABLED,
-            "Musica", "Music",
-            help("Enciende o apaga el gramofono de la portada.",
-                "Turns the title screen gramophone on or off."));
-        addToggle(col2, row(0), ClientConfig.AMBIENCE_ENABLED,
-            "Ambiente", "Ambience",
-            help("Los ruidos de la casa: maderas, lluvia y pasos lejanos.",
-                "The house's noises: timber, rain and faraway steps."));
-        addToggle(col1, row(1), ClientConfig.REDUCED_MOTION,
-            "Menos movimiento", "Less motion",
-            help("Menos vaiven en el ambiente y en los avisos.",
-                "Less sway in the ambience and in the notices."));
-        addToggle(col2, row(1), ClientConfig.REDUCE_FLASHES,
-            "Sin destellos", "No flashes",
-            help("Apaga los relampagos de la tormenta. Para ojos sensibles.",
-                "Turns off storm lightning. For sensitive eyes."));
-        addToggle(col1, row(2), ClientConfig.REPLACE_TITLE,
-            "Portada propia", "Own title",
-            help("Usa la portada del diario. No cambia la pantalla actual ni afecta al servidor.",
-                "Uses the diary title screen. Does not change the current screen or the server."));
-        addToggle(col2, row(2), ClientConfig.REPLACE_PAUSE,
-            "Pausa propia", "Own pause",
-            help("Usa la hoja de pausa de la casa en vez de la del juego.",
-                "Uses the house's pause sheet instead of the game's."));
+        if (!this.narrowLayout || this.housePage == 0) {
+            addToggle(col1, row(0), ClientConfig.MENU_MUSIC_ENABLED,
+                "Musica", "Music",
+                help("Enciende o apaga el gramofono de la portada.",
+                    "Turns the title screen gramophone on or off."));
+            addToggle(col2, row(this.narrowLayout ? 1 : 0), ClientConfig.AMBIENCE_ENABLED,
+                "Ambiente", "Ambience",
+                help("Los ruidos de la casa: maderas, lluvia y pasos lejanos.",
+                    "The house's noises: timber, rain and faraway steps."));
+        }
+        if (!this.narrowLayout || this.housePage == 1) {
+            addToggle(col1, row(this.narrowLayout ? 0 : 1), ClientConfig.REDUCED_MOTION,
+                "Menos movimiento", "Less motion",
+                help("Menos vaiven en el ambiente y en los avisos.",
+                    "Less sway in the ambience and in the notices."));
+            addToggle(col2, row(1), ClientConfig.REDUCE_FLASHES,
+                "Sin destellos", "No flashes",
+                help("Apaga los relampagos de la tormenta. Para ojos sensibles.",
+                    "Turns off storm lightning. For sensitive eyes."));
+            addToggle(col1, row(2), ClientConfig.REPLACE_TITLE,
+                "Portada propia", "Own title",
+                help("Usa la portada del diario. No cambia la pantalla actual ni afecta al servidor.",
+                    "Uses the diary title screen. Does not change the current screen or the server."));
+            addToggle(col2, row(this.narrowLayout ? 3 : 2), ClientConfig.REPLACE_PAUSE,
+                "Pausa propia", "Own pause",
+                help("Usa la hoja de pausa de la casa en vez de la del juego.",
+                    "Uses the house's pause sheet instead of the game's."));
 
-        DiarySlider music = createMusicSlider(col1, row(3), this.toggleW, Math.min(20, this.rowStep - 2));
-        addWithHelp(music, help("Volumen de la musica, solo en menus; no suena durante la partida.",
-            "Music volume, menus only; never plays during gameplay."));
-        DiarySlider ambience = createAmbienceSlider(col2, row(3), this.toggleW, Math.min(20, this.rowStep - 2));
-        addWithHelp(ambience, help("Volumen ambiental, solo en menus.", "Ambience volume, menus only."));
-        DiarySlider ui = new DiarySlider(
-            col1, row(4), this.panelW - 32, Math.min(20, this.rowStep - 2), ClientConfig.UI_VOLUME.get(),
-            v -> (en() ? "interface " : "interfaz ") + pct(v),
-            v -> { ClientConfig.UI_VOLUME.set(v); this.uiVolumeDirty = true; },
-            true, this::persistVolumePreviews);
-        addWithHelp(ui, help("Volumen de botones y avisos. Flechas ajustan; Inicio/Fin llevan al minimo/maximo.",
-            "Buttons and notices volume. Arrows adjust; Home/End set minimum/maximum."));
+        }
+        if (!this.narrowLayout || this.housePage == 0) {
+            int sliderH = Math.max(16, Math.min(20, this.rowStep - 2));
+            DiarySlider music = createMusicSlider(col1, row(this.narrowLayout ? 2 : 3), this.toggleW, sliderH);
+            addWithHelp(music, help("Volumen de la musica, solo en menus; no suena durante la partida.",
+                "Music volume, menus only; never plays during gameplay."));
+            DiarySlider ambience = createAmbienceSlider(col2, row(3), this.toggleW, sliderH);
+            addWithHelp(ambience, help("Volumen ambiental, solo en menus.", "Ambience volume, menus only."));
+            DiarySlider ui = new DiarySlider(
+                col1, row(4), this.panelW - inset * 2, sliderH, ClientConfig.UI_VOLUME.get(),
+                v -> (en() ? "interface " : "interfaz ") + pct(v),
+                v -> { ClientConfig.UI_VOLUME.set(v); this.uiVolumeDirty = true; },
+                true, this::persistVolumePreviews);
+            addWithHelp(ui, help("Volumen de botones y avisos. Flechas ajustan; Inicio/Fin llevan al minimo/maximo.",
+                "Buttons and notices volume. Arrows adjust; Home/End set minimum/maximum."));
 
-        int backW = (this.panelW - 32 - 12) / 3;
-        int backY = this.panelY + this.panelH - 32;
-        int rowX = this.panelX + 16;
+        }
+        int backW = (this.panelW - inset * 2 - 12) / 3;
+        int backY = backTop;
+        int rowX = col1;
+        DiaryButton.Icon footerIcon = this.narrowLayout ? DiaryButton.Icon.NONE : DiaryButton.Icon.SCROLL;
         addWithHelp(new DiaryButton(
-            rowX, backY, backW, 22,
-            label("Biblioteca", "Library"),
-            DiaryButton.Icon.SCROLL, DiaryButton.Variant.SECONDARY, DiaryButton.SoundProfile.OPTION_OPEN,
+            rowX, backY, backW, 20,
+            this.narrowLayout ? label("Musica", "Music") : label("Biblioteca", "Library"),
+            footerIcon, DiaryButton.Variant.SECONDARY, DiaryButton.SoundProfile.OPTION_OPEN,
             () -> this.minecraft.setScreen(new DiaryMusicLibraryScreen(this))),
             help("Canciones locales y del mod: importar, mezclar y organizar.",
                 "Local and bundled tracks: import, mix and organize."));
         DiaryButton reset = new DiaryButton(
-            rowX + backW + 6, backY, backW, 22,
-            label("Restaurar audio", "Reset audio"),
-            DiaryButton.Icon.SCROLL, DiaryButton.Variant.SECONDARY, DiaryButton.SoundProfile.BACK,
+            rowX + backW + 6, backY, backW, 20,
+            this.narrowLayout ? label("Reset", "Reset") : label("Restaurar audio", "Reset audio"),
+            footerIcon, DiaryButton.Variant.SECONDARY, DiaryButton.SoundProfile.BACK,
             this::resetHouse);
         addWithHelp(reset, help("Restaura solo audio. Conserva accesibilidad, pantallas y biblioteca; sin borrar canciones.",
             "Resets audio only. Keeps accessibility, screen preferences and library; no tracks deleted."));
 
         addWithHelp(new DiaryButton(
-            rowX + (backW + 6) * 2, backY, backW, 22,
+            rowX + (backW + 6) * 2, backY, backW, 20,
             Component.translatable("gripeverde.options.button.done"),
-            DiaryButton.Icon.DOOR, DiaryButton.Variant.PRIMARY, DiaryButton.SoundProfile.BACK,
+            this.narrowLayout ? DiaryButton.Icon.NONE : DiaryButton.Icon.DOOR, DiaryButton.Variant.PRIMARY, DiaryButton.SoundProfile.BACK,
             this::onClose
         ), help("Guardar los volumenes pendientes y volver. Esc tambien vuelve.",
                 "Save pending volumes and return. Esc also returns."));
+    }
+
+    private void addPageButton(int x, int y, int w, int page, String es, String english) {
+        DiaryButton tab = new DiaryButton(x, y, w, 16, label(es, english),
+            DiaryButton.Icon.NONE, DiaryButton.Variant.SECONDARY, DiaryButton.SoundProfile.OPTION_OPEN,
+            () -> {
+                persistVolumePreviews();
+                this.housePage = page;
+                this.rebuildWidgets();
+            });
+        tab.active = this.housePage != page;
+        addWithHelp(tab, help("Ajustes de " + es.toLowerCase(java.util.Locale.ROOT), english + " settings"));
     }
 
     @Override
@@ -219,10 +248,12 @@ public class DiaryHouseScreen extends Screen {
         int titleW = DiaryChrome.widthCached(this.font, title);
         g.drawString(this.font, title, this.width / 2 - titleW / 2, this.titleY,
             DiaryChrome.INK_TITLE, false);
-        String sub = DiaryChrome.fitCached(this.font, en() ? "- what the house keeps on -" : "- lo que la casa tiene puesto -", this.panelW - 32);
-        int subW = DiaryChrome.widthCached(this.font, sub);
-        g.drawString(this.font, sub, this.width / 2 - subW / 2, this.titleY + (this.compactHeader ? 12 : 14),
-            DiaryChrome.INK_SUBTITLE, false);
+        if (!this.narrowLayout && !this.compactHeader) {
+            String sub = DiaryChrome.fitCached(this.font, en() ? "- what the house keeps on -" : "- lo que la casa tiene puesto -", this.panelW - 32);
+            int subW = DiaryChrome.widthCached(this.font, sub);
+            g.drawString(this.font, sub, this.width / 2 - subW / 2, this.titleY + (this.compactHeader ? 12 : 14),
+                DiaryChrome.INK_SUBTITLE, false);
+        }
         DiaryChrome.drawInkDividerBetween(g, this.panelX + 18, this.panelX + this.panelW - 18,
             this.gridTop - 6);
 
