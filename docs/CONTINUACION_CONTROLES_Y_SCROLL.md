@@ -61,8 +61,8 @@ están en `.cache/` ignorado, fuera del JAR y sin requisitos para el jugador.
 
 Se añadieron asimismo regresiones de estas guardas a
 `src/test/java/com/eternalcraft/gripeverde/client/SliderPointerRegression.java`
-para la jerarquía real de Minecraft. **Esa ampliación todavía no se ha ejecutado
-con Forge**; las pruebas locales de entrada usan el padre vanilla simulado.
+para la jerarquía real de Minecraft. **Esa ampliación estaba pendiente de Forge en el registro
+local inicial; después fue aprobada en la CI detallada abajo**; las pruebas locales de entrada usan el padre vanilla simulado.
 
 No se ejecutó Minecraft, escucha/OpenAL, prueba visual, despliegue de servidor ni
 publicación de JAR. La CI aprobada de la tanda anterior no valida estos cambios
@@ -75,3 +75,24 @@ bash ./gradlew --no-daemon build
 
 La decodificación opcional local usa `soundfile==0.13.1` y `numpy==2.2.6`;
 `python3 tools/test_ui_assets.py --require-decode` exige ambas en vez de omitirla.
+
+## Actualización: validación completa en CI
+
+Las tres continuaciones (gestos/scroll, render de sliders y botones/tipografía)
+quedaron compiladas y aprobadas sobre
+`6b17a021571dbefd7ebea872758775de88733df3` en
+[CI 46343895102](https://github.com/Santi-PdR/GripeVerde/actions/runs/46343895102).
+
+- Java 17/OpenJDK javac y compilación Forge, incluidas las regresiones contra la
+  jerarquía real de sliders de Minecraft.
+- Suites nuevas de botones/tipografía, render completo de sliders, scroll y
+  entrada; decodificación real de los 22 Ogg.
+- Fixtures del instalador en PowerShell/Windows y conversión Vorbis offline con
+  los ejecutables embebidos reales en Windows.
+- JAR `gripeverde-0.401.0.jar`: **157422960 bytes**, SHA-256
+  `451941c635615507b545f8ef1a5d6265b35fa99564a6c64576ebca0fee6d15fe`.
+  Artifact `GripeVerde-jar`, ID `15342884370` (no se creó otra release).
+
+Esto resuelve la compilación Forge/Windows pendiente de los registros locales
+anteriores. **No sustituye la prueba visual/escucha dentro del modpack del usuario**.
+No hubo despliegue de servidor ni sobrescritura de la release estable/prerelease.

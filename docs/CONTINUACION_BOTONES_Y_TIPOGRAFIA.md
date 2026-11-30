@@ -66,5 +66,26 @@ local para objetivo 17, no OpenJDK javac. Herramientas en `.cache/` ignorado, nu
 incluidas en el mod. El recorte se prueba con una fuente de métricas simuladas:
 **no es una prueba visual de fuentes reales, escalado de GUI ni Minecraft**.
 
-CI Forge/Windows para esta tanda y las dos continuaciones anteriores pendiente.
-Escucha/OpenAL y servidor no ejecutados. No se publicó un nuevo JAR.
+La compilación Forge/Windows se completó después del resultado local, como se
+registra abajo. Escucha/OpenAL y servidor no ejecutados. Sin nueva release.
+
+## Actualización: validación completa en CI
+
+Las tres continuaciones (gestos/scroll, render de sliders y botones/tipografía)
+quedaron compiladas y aprobadas sobre
+`6b17a021571dbefd7ebea872758775de88733df3` en
+[CI 46343895102](https://github.com/Santi-PdR/GripeVerde/actions/runs/46343895102).
+
+- Java 17/OpenJDK javac y compilación Forge, incluidas las regresiones contra la
+  jerarquía real de sliders de Minecraft.
+- Suites nuevas de botones/tipografía, render completo de sliders, scroll y
+  entrada; decodificación real de los 22 Ogg.
+- Fixtures del instalador en PowerShell/Windows y conversión Vorbis offline con
+  los ejecutables embebidos reales en Windows.
+- JAR `gripeverde-0.401.0.jar`: **157422960 bytes**, SHA-256
+  `451941c635615507b545f8ef1a5d6265b35fa99564a6c64576ebca0fee6d15fe`.
+  Artifact `GripeVerde-jar`, ID `15342884370` (no se creó otra release).
+
+Esto resuelve la compilación Forge/Windows pendiente de los registros locales
+anteriores. **No sustituye la prueba visual/escucha dentro del modpack del usuario**.
+No hubo despliegue de servidor ni sobrescritura de la release estable/prerelease.

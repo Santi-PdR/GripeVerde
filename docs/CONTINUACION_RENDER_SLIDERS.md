@@ -64,7 +64,28 @@ Compilación local con **ECJ 3.32.0 y runtime Java 17**, mediante el mismo adapt
 local documentado en `CONTINUACION_CONTROLES_Y_SCROLL.md`. No OpenJDK javac ni
 compilación Forge. Herramientas en `.cache/` ignorado: no se incorporan al mod.
 
-Falta ejecutar esta ampliación con Forge y verificar visualmente fuentes reales,
-escalado y glyphs dentro de Minecraft. No se realizó escucha/OpenAL, prueba de
+La ampliación se validó después con Forge (registro abajo). Falta verificar
+visualmente fuentes reales, escalado y glyphs dentro de Minecraft. No se realizó escucha/OpenAL, prueba de
 servidor ni publicación de otro JAR; la CI de la tanda de audio anterior no valida
 estos cambios posteriores. Sin cambios a música/importador ni a volúmenes.
+
+## Actualización: validación completa en CI
+
+Las tres continuaciones (gestos/scroll, render de sliders y botones/tipografía)
+quedaron compiladas y aprobadas sobre
+`6b17a021571dbefd7ebea872758775de88733df3` en
+[CI 46343895102](https://github.com/Santi-PdR/GripeVerde/actions/runs/46343895102).
+
+- Java 17/OpenJDK javac y compilación Forge, incluidas las regresiones contra la
+  jerarquía real de sliders de Minecraft.
+- Suites nuevas de botones/tipografía, render completo de sliders, scroll y
+  entrada; decodificación real de los 22 Ogg.
+- Fixtures del instalador en PowerShell/Windows y conversión Vorbis offline con
+  los ejecutables embebidos reales en Windows.
+- JAR `gripeverde-0.401.0.jar`: **157422960 bytes**, SHA-256
+  `451941c635615507b545f8ef1a5d6265b35fa99564a6c64576ebca0fee6d15fe`.
+  Artifact `GripeVerde-jar`, ID `15342884370` (no se creó otra release).
+
+Esto resuelve la compilación Forge/Windows pendiente de los registros locales
+anteriores. **No sustituye la prueba visual/escucha dentro del modpack del usuario**.
+No hubo despliegue de servidor ni sobrescritura de la release estable/prerelease.

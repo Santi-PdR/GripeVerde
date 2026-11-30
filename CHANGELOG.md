@@ -8,6 +8,9 @@
   fuente/cliente/etiquetas; al desactivarse cancela pulsación y sello pendientes.
 - Suite nueva con clases completas: 6.552 combinaciones de botón y 112 de ajuste
   de texto. Suite local: 233 tests, uno omitido, Java 17/ECJ.
+- Forge/Java 17, regresiones reales de sliders, instalador PowerShell y runtime
+  embebido Windows aprobados en CI 46343895102, incluyendo las dos tandas
+  anteriores de controles/scroll y render. Sin nueva release ni prueba visual.
 - [Alcance, evidencia y límites](docs/CONTINUACION_BOTONES_Y_TIPOGRAFIA.md).
 
 ## En desarrollo — Etiquetas y render común de sliders
