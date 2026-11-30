@@ -51,13 +51,18 @@ public abstract class DiaryPointerSlider extends AbstractSliderButton {
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        if (!Double.isFinite(mouseX) || !Double.isFinite(mouseY)) return false;
+        if (this.getWidth() <= 0 || this.getHeight() <= 0
+                || !Double.isFinite(mouseX) || !Double.isFinite(mouseY)) return false;
         return super.mouseClicked(mouseX, mouseY, button);
     }
 
     @Override
     public void onClick(double mouseX, double mouseY) {
-        if (!Double.isFinite(mouseX) || !Double.isFinite(mouseY)) return;
+        if (!this.active || !this.visible || this.getWidth() <= 0 || this.getHeight() <= 0
+                || !Double.isFinite(mouseX) || !Double.isFinite(mouseY)) {
+            this.cancelPointerGesture();
+            return;
+        }
         // Set before vanilla applies the initial click, not just the first drag.
         this.pointerPressed = true;
         this.awaitingPointerFocus = true;
@@ -78,7 +83,9 @@ public abstract class DiaryPointerSlider extends AbstractSliderButton {
 
     @Override
     protected void onDrag(double mouseX, double mouseY, double dragX, double dragY) {
-        if (!Double.isFinite(mouseX) || !Double.isFinite(mouseY)
+        if (!this.pointerPressed) return;
+        if (!this.active || !this.visible || this.getWidth() <= 0 || this.getHeight() <= 0
+                || !Double.isFinite(mouseX) || !Double.isFinite(mouseY)
                 || !Double.isFinite(dragX) || !Double.isFinite(dragY)) {
             this.cancelPointerGesture();
             return;
@@ -90,7 +97,9 @@ public abstract class DiaryPointerSlider extends AbstractSliderButton {
     @Override
     public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
         if (!this.pointerPressed || !this.isValidClickButton(button)) return false;
-        if (!this.active || !this.visible) {
+        if (!this.active || !this.visible || this.getWidth() <= 0 || this.getHeight() <= 0
+                || !Double.isFinite(mouseX) || !Double.isFinite(mouseY)
+                || !Double.isFinite(dragX) || !Double.isFinite(dragY)) {
             this.cancelPointerGesture();
             return false;
         }
@@ -102,7 +111,8 @@ public abstract class DiaryPointerSlider extends AbstractSliderButton {
         if (!this.pointerPressed || !this.isValidClickButton(button)) return false;
         // Clear first: repeated/reentrant release events cannot commit twice.
         this.cancelPointerGesture();
-        if (!this.active || !this.visible) return false;
+        if (!this.active || !this.visible || this.getWidth() <= 0 || this.getHeight() <= 0
+                || !Double.isFinite(mouseX) || !Double.isFinite(mouseY)) return false;
         boolean released = super.mouseReleased(mouseX, mouseY, button);
         if (released) this.commitPointerValue();
         return released;

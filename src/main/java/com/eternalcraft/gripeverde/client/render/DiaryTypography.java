@@ -115,42 +115,44 @@ public final class DiaryTypography {
 
     public static int drawFitted(GuiGraphics graphics, Font font, String text,
                                  int centerX, int topY, int maxWidth, int color, float minScale) {
-        if (text == null || text.isEmpty()) return 0;
-        int tw = widthMemo(font, text);
-        if (tw <= 0) return 0;
-        float scale = tw <= maxWidth ? 1f : Math.max(minScale, maxWidth / (float) tw);
-        if (scale >= 1f) {
-            graphics.drawString(font, text, centerX - tw / 2, topY, color, false);
-            return tw;
-        }
-        int drawnW = Math.max(1, Math.round(tw * scale));
-        float dy = (font.lineHeight - font.lineHeight * scale) / 2f;
-        graphics.pose().pushPose();
-        graphics.pose().translate(centerX - drawnW / 2f, topY + dy, 0f);
-        graphics.pose().scale(scale, scale, 1f);
-        graphics.drawString(font, text, 0, 0, color, false);
-        graphics.pose().popPose();
-        return drawnW;
+        return drawBounded(graphics, font, text, centerX, topY, maxWidth, color, minScale, true);
     }
 
-    /** Igual que {@link #drawFitted}, pero alineado a la izquierda. */
+    /** Igual que drawFitted, pero alineado a la izquierda. */
     public static int drawFittedLeft(GuiGraphics graphics, Font font, String text,
                                      int leftX, int topY, int maxWidth, int color, float minScale) {
-        if (text == null || text.isEmpty()) return 0;
+        return drawBounded(graphics, font, text, leftX, topY, maxWidth, color, minScale, false);
+    }
+
+    private static int drawBounded(GuiGraphics graphics, Font font, String text,
+                                   int anchorX, int topY, int maxWidth, int color,
+                                   float minScale, boolean centered) {
+        if (graphics == null || font == null || text == null || text.isEmpty() || maxWidth <= 0) return 0;
+        float minimum = Float.isFinite(minScale) ? Math.max(0.1f, Math.min(1f, minScale)) : 1f;
         int tw = widthMemo(font, text);
+        // A minimum readable scale is not permission to exceed the allotted
+        // width. Shorten first if even that scale cannot fit the whole label.
+        int unscaledRoom = (int) Math.min(Integer.MAX_VALUE, Math.floor(maxWidth / (double) minimum));
+        if (tw > unscaledRoom) {
+            text = fitString(font, text, unscaledRoom);
+            tw = widthMemo(font, text);
+        }
         if (tw <= 0) return 0;
-        float scale = tw <= maxWidth ? 1f : Math.max(minScale, maxWidth / (float) tw);
+        float scale = Math.min(1f, maxWidth / (float) tw);
+        int drawnW = Math.min(maxWidth, Math.max(1, Math.round(tw * scale)));
         if (scale >= 1f) {
-            graphics.drawString(font, text, leftX, topY, color, false);
+            graphics.drawString(font, text, centered ? anchorX - tw / 2 : anchorX, topY, color, false);
             return tw;
         }
-        int drawnW = Math.max(1, Math.round(tw * scale));
         float dy = (font.lineHeight - font.lineHeight * scale) / 2f;
         graphics.pose().pushPose();
-        graphics.pose().translate(leftX, topY + dy, 0f);
-        graphics.pose().scale(scale, scale, 1f);
-        graphics.drawString(font, text, 0, 0, color, false);
-        graphics.pose().popPose();
+        try {
+            graphics.pose().translate(centered ? anchorX - tw * scale / 2f : anchorX, topY + dy, 0f);
+            graphics.pose().scale(scale, scale, 1f);
+            graphics.drawString(font, text, 0, 0, color, false);
+        } finally {
+            graphics.pose().popPose();
+        }
         return drawnW;
     }
 

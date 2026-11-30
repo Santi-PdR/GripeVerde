@@ -49,7 +49,7 @@ import com.eternalcraft.gripeverde.config.ClientConfig;
 
 public class ScrollHarness {
     static void at(AbstractSelectionList<?> list, double expected) {
-        if (Math.abs(list.getScrollAmount() - expected) > 0.000001) {
+        if (!Double.isFinite(list.getScrollAmount()) || Math.abs(list.getScrollAmount() - expected) > 0.000001) {
             throw new AssertionError("Expected " + expected + ", got " + list.getScrollAmount());
         }
     }
@@ -57,6 +57,28 @@ public class ScrollHarness {
         SmoothScroll scroll = new SmoothScroll(0.5, 0.1);
         AbstractSelectionList<?> list = new AbstractSelectionList<>(1000);
         switch (args[0]) {
+            case "overflow_wheel":
+                scroll.wheel(list, -Double.MAX_VALUE, Double.MAX_VALUE);
+                scroll.tick(list);at(list,500);
+                for(int i=0;i<40;i++)scroll.tick(list);at(list,1000);
+                scroll.wheel(list, Double.MAX_VALUE, Double.MAX_VALUE);scroll.tick(list);at(list,500);
+                break;
+            case "nan_external_scroll":
+                list.setScrollAmount(Double.NaN);scroll.tick(list);at(list,0);
+                scroll.wheel(list,-1,100);scroll.tick(list);at(list,50);
+                list.setScrollAmount(Double.NaN);scroll.tick(list);at(list,0);
+                scroll.tick(list);at(list,0);
+                break;
+            case "nan_attach_reduced":
+                ClientConfig.REDUCED_MOTION.value=true;
+                list.setScrollAmount(Double.NaN);scroll.attach(list);at(list,0);
+                scroll.wheel(list,-1,100);scroll.tick(list);at(list,100);
+                break;
+            case "shrink_pending_target":
+                scroll.setTarget(list,1000);list.setMax(100);
+                scroll.tick(list);at(list,50);scroll.tick(list);at(list,75);
+                for(int i=0;i<40;i++)scroll.tick(list);at(list,100);
+                break;
             case "finite_inputs":
                 scroll = new SmoothScroll(Double.NaN, Double.POSITIVE_INFINITY);
                 for(double invalid:new double[]{Double.NaN,Double.POSITIVE_INFINITY,Double.NEGATIVE_INFINITY}){
@@ -224,6 +246,7 @@ class SmoothScrollJavaTests(unittest.TestCase):
 
 # One process per scenario isolates the fake Minecraft singleton.
 for _case in (
+    'overflow_wheel', 'nan_external_scroll', 'nan_attach_reduced', 'shrink_pending_target',
     'finite_inputs', 'wheel_easing', 'idle_drag', 'drag_during_easing', 'wheel_after_drag_before_tick',
     'keyboard_scroll', 'replacement_list_same_position', 'set_target_fresh',
     'set_target_after_drag', 'world_no_easing', 'bounds_and_shrinking_list',

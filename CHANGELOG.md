@@ -1,3 +1,38 @@
+## En desarrollo — Botones compactos y ajuste de texto
+
+- drawFitted/drawFittedLeft respetan el ancho incluso al alcanzar la escala
+  mínima; recortan primero y restauran la pose aunque falle el dibujo.
+- SlimButton limita iconos/adornos al espacio real, normaliza etiquetas nulas,
+  atenúa el estado desactivado y mantiene el foco dentro del botón.
+- GreenFluButton tiene modo compacto, filas adaptadas a lineHeight y guardas de
+  fuente/cliente/etiquetas; al desactivarse cancela pulsación y sello pendientes.
+- Suite nueva con clases completas: 6.552 combinaciones de botón y 112 de ajuste
+  de texto. Suite local: 233 tests, uno omitido, Java 17/ECJ.
+- [Alcance, evidencia y límites](docs/CONTINUACION_BOTONES_Y_TIPOGRAFIA.md).
+
+## En desarrollo — Etiquetas y render común de sliders
+
+- Los tres sliders comparten geometría acotada: etiqueta arriba y carril/mando
+  debajo, reservando la altura real de fuente. La etiqueta genérica ya no se
+  parte ni pierde una mitad por cruzarse con la aguja.
+- Render seguro con dimensiones diminutas, contexto/fuente/cliente ausentes y
+  llamadas directas a controles ocultos; narración y persistencia intactas.
+- Suite nueva de clases completas y borde real: 10.584 combinaciones de render
+  con dobles de GUI. Suite local completa: 226 tests, uno omitido, Java 17/ECJ.
+  Compilación Forge y comprobación visual en Minecraft pendientes.
+- [Alcance, evidencia y límites](docs/CONTINUACION_RENDER_SLIDERS.md).
+
+## En desarrollo — Continuación de gestos y scroll
+
+- Sliders: llamadas directas respetan estado/gesto propio, controles colapsados
+  cancelan la edición y sueltas no finitas no confirman ni suenan.
+- Scroll: recuperación de posición NaN, saturación correcta de deltas enormes
+  y destino reajustado antes de interpolar cuando se reduce el contenido.
+- 27 escenarios nuevos de sliders y cuatro de scroll; contraprueba sobre las
+  fuentes anteriores detecta los fallos. Suite local: 222 tests, uno omitido,
+  con Java 17/ECJ; nueva compilación Forge y escucha pendientes.
+- [Detalle de cambios, herramientas y límites](docs/CONTINUACION_CONTROLES_Y_SCROLL.md).
+
 ## En desarrollo — Reparación de feedback de interfaz y tanda de 50 intervenciones
 
 - [Cuenta explícita y evidencia](docs/TANDA_AUDIO_50.md): 28 cambios de

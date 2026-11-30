@@ -389,7 +389,7 @@ public class DiaryOptionsScreen extends Screen {
         }
 
         // Widgets
-        
+
         // v0.16.0: el cajon de la mesa de trabajo
         try {
 

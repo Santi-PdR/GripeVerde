@@ -2,10 +2,7 @@ package com.eternalcraft.gripeverde.client.widgets;
 
 import com.eternalcraft.gripeverde.client.audio.MenuMusic;
 import com.eternalcraft.gripeverde.client.render.DiaryChrome;
-import com.eternalcraft.gripeverde.client.render.DiaryTheme;
-import com.eternalcraft.gripeverde.client.render.PaperTexture;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.network.chat.Component;
@@ -15,8 +12,8 @@ import net.minecraft.network.chat.Component;
  * Reemplaza al viejo MusicVolumeSlider (que quedo huerfano en v0.11.0).
  * Persiste automaticamente via MenuMusic.setUserVolume() -> ClientConfig.MUSIC_VOLUME.
  *
- * Look: track sepia oscuro sobre pergamino, thumb con relieves de tinta victoriana
- * y rombo central identico al del scroll estilizado (DiaryChrome).
+ * Dibujo compartido con los otros sliders: etiqueta arriba y carril debajo,
+ * respetando la altura de fuente y sin solapar el texto con el mando.
  */
 public class DiaryMusicSlider extends DiaryPointerSlider {
 
@@ -115,48 +112,19 @@ public class DiaryMusicSlider extends DiaryPointerSlider {
 
     @Override
     public void renderWidget(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        int x = this.getX();
-        int y = this.getY();
-        int w = this.getWidth();
-        int h = this.getHeight();
+        if (g == null || !this.visible || this.getWidth() <= 0 || this.getHeight() <= 0) {
+            this.wasHovered = false;
+            return;
+        }
         boolean hovered = this.isHoveredOrFocused() && this.active;
         if (hovered && !this.wasHovered) {
             com.eternalcraft.gripeverde.client.audio.UiSounds.playHover();
         }
         this.wasHovered = hovered;
-
-        // v0.364.0: la ficha lleva la etiqueta ARRIBA y el carril ABAJO, con un
-        // mando chico que corre por el carril. Antes el mando era una barra de
-        // todo el alto que cruzaba la letra y la partia en dos mitades.
-        g.fill(x, y, x + w, y + h, 0xFFC9B78A);
-        PaperTexture.drawWornBorder(g, x, y, w, h, 0x60422810, x * 31 + y * 17 + w);
-
-        int labelY = y + 2;
-        int trackY = y + h - 6;
-        int trackX1 = x + 6;
-        int trackX2 = x + w - 6;
-        g.fill(trackX1, trackY, trackX2, trackY + 3, 0x70422810);
-        g.fill(trackX1, trackY, trackX2, trackY + 1, 0x39422810);
-        for (int i = 0; i <= 4; i++) {
-            int tx = trackX1 + (trackX2 - trackX1) * i / 4;
-            int tick = (i % 2 == 0) ? 3 : 2;
-            g.fill(tx, trackY - tick, tx + 1, trackY, 0x50422810);
-        }
-
-        int thumbW = 6;
-        int thumbX = x + (int) (this.value * Math.max(1, w - thumbW));
-        int thumbTop = trackY - 3;
-        int thumbBot = trackY + 6;
-        g.fill(thumbX, thumbTop, thumbX + thumbW, thumbBot, hovered ? 0xFF6B3A18 : 0xFF4A2810);
-        g.fill(thumbX, thumbTop, thumbX + 1, thumbBot, 0xA0804A22);
-        g.fill(thumbX + thumbW - 1, thumbTop, thumbX + thumbW, thumbBot, 0x80200E05);
-
-        int textColor = hovered ? DiaryTheme.INK_BLACK : DiaryTheme.INK;
-        Font font = Minecraft.getInstance().font;
-        String msg = DiaryChrome.fitCached(font, this.getMessage().getString(), Math.max(8, w - 16));
-        int textW = DiaryChrome.widthCached(font, msg);
-        int textX = x + (w - textW) / 2;
-        g.drawString(font, msg, Math.max(x + 4, textX), labelY, textColor, false);
+        Minecraft mc = Minecraft.getInstance();
+        DiarySliderRenderer.draw(g, mc == null ? null : mc.font,
+            this.getX(), this.getY(), this.getWidth(), this.getHeight(),
+            this.value, this.getMessage(), hovered, 0xFFC9B78A);
     }
 
     @Override

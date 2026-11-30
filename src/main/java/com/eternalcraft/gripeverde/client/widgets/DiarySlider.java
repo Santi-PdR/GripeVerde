@@ -1,11 +1,6 @@
 package com.eternalcraft.gripeverde.client.widgets;
 
-import com.eternalcraft.gripeverde.client.render.DiaryChrome;
-import com.eternalcraft.gripeverde.client.render.DiaryTheme;
-import com.eternalcraft.gripeverde.client.render.PaperTexture;
-import com.eternalcraft.gripeverde.client.render.DiaryTypography;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.gui.narration.NarratedElementType;
@@ -15,7 +10,7 @@ import java.util.function.DoubleConsumer;
 import java.util.function.DoubleFunction;
 
 /**
- * DiarySlider generico: slider estilizado pergamino con thumb rombo tinta.
+ * DiarySlider generico: etiqueta y carril separados sobre pergamino.
  * Callback y label formateable via constructor.
  *
  * Ejemplo:
@@ -168,13 +163,8 @@ public class DiarySlider extends DiaryPointerSlider {
 
     @Override
     public void renderWidget(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        int x = this.getX();
-        int y = this.getY();
-        int w = this.getWidth();
-        int h = this.getHeight();
-        if (g == null || w <= 0 || h <= 0) return;
-        if (w < 12 || h < 10) {
-            g.fill(x, y, x + w, y + h, DiaryTheme.PAPER_STAINED);
+        if (g == null || !this.visible || this.getWidth() <= 0 || this.getHeight() <= 0) {
+            this.wasHovered = false;
             return;
         }
         boolean hovered = this.isHoveredOrFocused() && this.active;
@@ -182,102 +172,10 @@ public class DiarySlider extends DiaryPointerSlider {
             com.eternalcraft.gripeverde.client.audio.UiSounds.playHover();
         }
         this.wasHovered = hovered;
-
-        g.fill(x + 1, y + 1, x + w + 1, y + h + 1, 0x18000000);
-        g.fill(x, y, x + w, y + h, 0xFFCDBA90);
-        // v0.236.0: el deslizador tambien lleva el filete a mano.
-        PaperTexture.drawWornBorder(g, x, y, w, h, 0x88422810, x * 31 + y * 17 + w);
-
-        // v0.359.0: en ventanas bajas el mando de Sonido mide 12 o 14 px y la
-        // etiqueta caia encima del carril y de sus muescas. Con poco alto el
-        // carril se pega al borde, las muescas bajan y la letra sube.
-        boolean squat = h < 18;
-        int trackX1 = x + 10;
-        int trackX2 = x + w - 10;
-        int trackY = squat ? y + h - 2 : y + h - 6;
-        if (trackX2 - trackX1 < 12) {
-            trackX1 = x + 4;
-            trackX2 = Math.max(trackX1 + 1, x + w - 4);
-        }
-        g.fill(trackX1, trackY, trackX2, trackY + 2, 0x88422810);
-        g.fill(trackX1 - 1, trackY - 1, trackX1 + 1, trackY + 3, 0xA06B4A2E);
-        g.fill(trackX2 - 1, trackY - 1, trackX2 + 1, trackY + 3, 0xA06B4A2E);
-
-        // Con poco alto no quedan muescas: se comian la etiqueta.
-        if (!squat) {
-            int graduations = Math.max(4, Math.min(10, w / 34));
-            for (int i = 0; i <= graduations; i++) {
-                int tx = trackX1 + (trackX2 - trackX1) * i / graduations;
-                int hTick = (i % 2 == 0) ? 5 : 3;
-                g.fill(tx, trackY - hTick, tx + 1, trackY, 0x70422810);
-            }
-        }
-
-        int progressX = trackX1 + (int) (this.value * Math.max(1, trackX2 - trackX1));
-        g.fill(trackX1, trackY, progressX, trackY + 2, hovered ? 0xC08A6A2D : 0xA06B4A2E);
-
-        int thumbX = progressX - 4;
-        int needleTop = squat ? y + 1 : y + 4;
-        int needleBot = Math.min(y + h - 1, trackY + (squat ? 2 : 4));
-        g.fill(thumbX + 3, needleTop, thumbX + 5, needleBot, hovered ? 0xFF8A6A2D : 0xFF6B4A2E);
-        g.fill(thumbX + 2, needleTop + 1, thumbX + 6, needleTop + 4, hovered ? 0xFFD4B070 : 0xFFC9B78A);
-        DiaryChrome.drawDivisorLozenge(g, thumbX + 4, needleTop + 2);
-
-        int textColor = hovered ? DiaryTheme.INK_BLACK : DiaryTheme.INK;
         Minecraft mc = Minecraft.getInstance();
-        if (mc == null || mc.font == null) return;
-        Font font = mc.font;
-        String msg = ellipsize(font, cachedMessage(), Math.max(8, w - 14));
-        int textX = x + w / 2 - DiaryChrome.widthCached(font, msg) / 2;
-        int labelY = squat ? y + 1 : y + 4;
-        // v0.336.0: la aguja del mando cruzaba la etiqueta y se comia una letra
-        // ("Granofono del cronista: 4 %"). Ahora, si la aguja cae sobre el
-        // texto, la etiqueta se escribe en dos mitades y queda un hueco limpio.
-        int needleLeft = thumbX + 1;
-        int needleRight = thumbX + 8;
-        int textW = DiaryChrome.widthCached(font, msg);
-        boolean crosses = needleRight > textX - 2 && needleLeft < textX + textW + 2;
-        if (crosses) {
-            int pad = 5;
-            String left = font.plainSubstrByWidth(msg, Math.max(0, needleLeft - pad - textX));
-            if (left.length() > 0) {
-                int lw = font.width(left);
-                DiaryTypography.draw(g, font, left, textX, labelY, textColor);
-                String right = msg.substring(left.length());
-                if (!right.isEmpty()) {
-                    int rx = Math.max(needleRight + pad, textX + lw + 2);
-                    if (rx + font.width(right) <= x + w - 3) {
-                        DiaryTypography.draw(g, font, right, rx, labelY, textColor);
-                    }
-                }
-            } else {
-                String right = msg;
-                int rx = needleRight + pad;
-                if (rx + font.width(right) <= x + w - 3) {
-                    DiaryTypography.draw(g, font, right, rx, labelY, textColor);
-                }
-            }
-        } else {
-            DiaryTypography.draw(g, font, msg, textX, labelY, textColor);
-        }
-    }
-
-    // v0.194.0: el texto del slider se resuelve solo cuando cambia.
-    private Component cachedMsgComponent;
-    private String cachedMsgString = "";
-
-    private String cachedMessage() {
-        Component message = this.getMessage();
-        if (this.cachedMsgComponent == null || !this.cachedMsgComponent.equals(message)) {
-            this.cachedMsgComponent = message;
-            this.cachedMsgString = message == null ? "" : message.getString();
-        }
-        return this.cachedMsgString;
-    }
-
-    private static String ellipsize(net.minecraft.client.gui.Font font, String text, int maxWidth) {
-        if (DiaryChrome.widthCached(font, text) <= maxWidth) return text;
-        return DiaryTypography.fitString(font, text, maxWidth);
+        DiarySliderRenderer.draw(g, mc == null ? null : mc.font,
+            this.getX(), this.getY(), this.getWidth(), this.getHeight(),
+            this.value, this.getMessage(), hovered, 0xFFCDBA90);
     }
 
     @Override

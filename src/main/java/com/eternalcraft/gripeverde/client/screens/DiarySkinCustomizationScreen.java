@@ -293,7 +293,7 @@ public class DiarySkinCustomizationScreen extends Screen {
         }
 
         // Widgets (DiaryButtons propios)
-        
+
         // Divisor inferior + esquineros
         int divY2 = this.footerDivY > 0 ? this.footerDivY : this.panelY + panelH - 38;
         DiaryChrome.drawInkDivider(gfx, this.panelX, divY2, panelW);

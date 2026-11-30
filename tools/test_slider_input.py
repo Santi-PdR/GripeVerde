@@ -72,6 +72,9 @@ public abstract class AbstractSliderButton implements net.minecraft.client.gui.c
     }
     public int getX() { return x; }
     public int getWidth() { return width; }
+    public int getHeight() { return height; }
+    public void setWidth(int w) { width=w; }
+    public void setHeight(int h) { height=h; }
     public void setMessage(Component c) {}
     public void setFocused(boolean f) { focused=f; canChangeValue=f; }
     public boolean isFocused() { return focused; }
@@ -229,6 +232,49 @@ public class SliderInputHarness {
         DiaryPointerSlider s=create(kind,!test.contains("deferred"),width); target=s;
         if (test.startsWith("capture_")) { capture(s,kind,test,args[2]); return; }
         switch(test) {
+            case "direct_inactive_press", "direct_hidden_press" -> {
+                if(test.equals("direct_inactive_press"))s.active=false;else s.visible=false;
+                s.onClick(50,10);s.active=s.visible=true;
+                check(applications(kind)==0&&!s.mouseReleased(50,10,0),"direct rejected press armed gesture");
+            }
+            case "direct_bare_drag" -> {
+                s.onDrag(80,10,30,0);
+                check(applications(kind)==0&&!s.mouseReleased(80,10,0),"direct unowned drag mutated value");
+            }
+            case "direct_inactive_drag" -> {
+                press(s,30);int calls=applications(kind);s.active=false;s.onDrag(80,10,50,0);s.active=true;
+                check(applications(kind)==calls&&!s.mouseReleased(80,10,0),"direct inactive drag retained gesture");
+            }
+            case "nonfinite_release" -> {
+                for(double bad:new double[]{Double.NaN,Double.POSITIVE_INFINITY,Double.NEGATIVE_INFINITY}){
+                    press(s,30);check(!s.mouseReleased(bad,10,0),"invalid release accepted");
+                    check(!s.mouseReleased(50,10,0)&&commits(kind)==0,"invalid release retained gesture");
+                    press(s,30);check(!s.mouseReleased(30,bad,0),"invalid release Y accepted");
+                }
+                check(commits(kind)==0&&UiSounds.clicks==0,"invalid release persisted/played");
+                press(s,50);finish(s,kind);
+            }
+            case "collapsed_press" -> {
+                for(int extent:new int[]{0,-1}){
+                    s.setWidth(extent);s.onClick(0,10);
+                    check(applications(kind)==0&&!s.mouseReleased(0,10,0),"collapsed width armed gesture");
+                    s.setWidth(108);s.setHeight(extent);s.onClick(50,0);
+                    check(applications(kind)==0&&!s.mouseReleased(50,0,0),"collapsed height armed gesture");
+                    s.setHeight(20);
+                }
+            }
+            case "collapsed_drag", "collapsed_release" -> {
+                press(s,30);int calls=applications(kind);s.setWidth(0);
+                if(test.equals("collapsed_drag"))check(!s.mouseDragged(80,10,0,50,0),"collapsed drag accepted");
+                else check(!s.mouseReleased(80,10,0),"collapsed release accepted");
+                s.setWidth(108);
+                check(applications(kind)==calls&&commits(kind)==0&&!s.mouseReleased(80,10,0),"collapsed gesture retained");
+            }
+            case "nonfinite_drag_result" -> {
+                press(s,30);int calls=applications(kind);
+                check(!s.mouseDragged(80,10,0,Double.NaN,0),"invalid drag reported handled");
+                check(applications(kind)==calls&&!s.mouseReleased(80,10,0),"invalid drag committed");
+            }
             case "nonfinite_press" -> {
                 for(double v:new double[]{Double.NaN,Double.POSITIVE_INFINITY,Double.NEGATIVE_INFINITY})check(!s.mouseClicked(v,10,0),"nonfinite press accepted");
                 check(applications(kind)==0&&!s.mouseReleased(50,10,0),"invalid press armed gesture");
@@ -439,7 +485,9 @@ class Executable(unittest.TestCase):
                   'inactive_key', 'hidden_key', 'unfocused_key',
                   'width_one', 'width_four', 'width_eight', 'width_nine', 'width_twelve',
                   'keyboard_endpoints', 'keyboard_repeated_step', 'keyboard_finishes_same_value',
-                  'nonfinite_press', 'nonfinite_drag', 'nonfinite_keyboard', 'null_capture')
+                  'nonfinite_press', 'nonfinite_drag', 'nonfinite_keyboard', 'null_capture',
+                  'direct_inactive_press', 'direct_hidden_press', 'direct_bare_drag', 'direct_inactive_drag',
+                  'nonfinite_release', 'collapsed_press', 'collapsed_drag', 'collapsed_release', 'nonfinite_drag_result')
         cases = [(case, kind) for case in common for kind in ('generic', 'music', 'ambience')]
         cases += [(case, 'generic') for case in ('deferred_click', 'deferred_drag', 'deferred_keyboard', 'reentrant_release', 'deferred_keyboard_same_value')]
         capture_cases = [(case, kind, screen) for case in ('capture_outside', 'capture_over_other',
@@ -484,7 +532,7 @@ class Executable(unittest.TestCase):
             for case, kind, screen in capture_cases:
                 with self.subTest(case=case, kind=kind, screen=screen):
                     subprocess.run(['java', '-cp', tmp, 'com.eternalcraft.gripeverde.client.widgets.SliderInputHarness', case, kind, screen], check=True, timeout=15)
-            print(f'Slider input: {len(cases) + len(capture_cases)} executable scenarios passed')
+            print(f'Slider input: {len(cases) + len(capture_cases)} executable scenarios executed (see test status)')
 
 
 if __name__ == '__main__':

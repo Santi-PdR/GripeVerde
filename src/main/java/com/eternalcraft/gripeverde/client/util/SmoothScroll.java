@@ -44,8 +44,12 @@ public final class SmoothScroll {
     public void snapToCurrent(AbstractSelectionList<?> list) {
         if (list == null) return;
         this.attachedList = list;
+        double current = list.getScrollAmount();
+        this.target = clamp(current, list);
+        // A malformed external scroll value must be repaired in the list too,
+        // otherwise every interpolation reads NaN again and can never recover.
+        if (Double.compare(current, this.target) != 0) list.setScrollAmount(this.target);
         this.lastApplied = list.getScrollAmount();
-        this.target = clamp(this.lastApplied, list);
         this.initialized = true;
     }
 
@@ -58,7 +62,12 @@ public final class SmoothScroll {
     public boolean wheel(AbstractSelectionList<?> list, double delta, double pixelsPerNotch) {
         if (list == null || !Double.isFinite(delta) || !Double.isFinite(pixelsPerNotch) || pixelsPerNotch <= 0) return false;
         attach(list);
-        this.target = clamp(this.target - delta * pixelsPerNotch, list);
+        double distance = delta * pixelsPerNotch;
+        // Both inputs can be finite while their product overflows. Saturate in
+        // the requested direction instead of treating +infinity as scroll zero.
+        this.target = Double.isFinite(distance)
+            ? clamp(this.target - distance, list)
+            : (delta < 0 ? Math.max(0, list.getMaxScroll()) : 0);
         return true;
     }
 
@@ -77,6 +86,9 @@ public final class SmoothScroll {
             return;
         }
 
+        // Content can shrink without moving the current position. Clamp the
+        // destination before easing, rather than jumping past the new boundary.
+        this.target = clamp(this.target, list);
         double current = list.getScrollAmount();
         double diff = this.target - current;
         double next;

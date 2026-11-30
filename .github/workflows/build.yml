@@ -108,6 +108,8 @@ jobs:
         run: python3 tools/test_house_audio.py --require-java
       - name: Test button click animation acceptance
         run: python3 tools/test_button_input.py --require-java
+      - name: Test compact button layouts and bounded typography
+        run: python3 tools/test_compact_buttons.py --require-java
       - name: Test slider pointer and keyboard gestures
         run: python3 tools/test_slider_input.py --require-java
       - name: Test title opening counter boundaries
@@ -118,6 +120,8 @@ jobs:
         run: |
           python3 -m pip install 'soundfile==0.13.1' 'numpy==2.2.6'
           python3 tools/test_ui_assets.py --require-decode
+      - name: Test complete slider rendering and compact label geometry
+        run: python3 tools/test_slider_render.py --require-java
       - name: Shared toggle and progress regressions
         run: python3 tools/test_shared_widgets.py --require-java
       - name: Test menu ambience lifecycle and silent guards

@@ -35,7 +35,7 @@ public class SlimButton extends AbstractButton {
     private final EasedValue hoverAnim = new EasedValue(6f);
 
     public SlimButton(int x, int y, int w, int h, Component label, Runnable onClick) {
-        super(x, y, w, h, label);
+        super(x, y, w, h, label == null ? Component.empty() : label);
         this.onClick = onClick;
     }
 
@@ -72,6 +72,12 @@ public class SlimButton extends AbstractButton {
 
     @Override
     protected void renderWidget(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        if (g == null || !this.visible || this.width <= 0 || this.height <= 0) {
+            this.wasHovered = false;
+            this.sealTicks = 0;
+            this.hoverAnim.snapTo(false);
+            return;
+        }
         boolean hovered = this.isHoveredOrFocused() && this.active && this.visible;
         if (hovered && !wasHovered) UiSounds.playHover();
         wasHovered = hovered;
@@ -88,7 +94,7 @@ public class SlimButton extends AbstractButton {
         int h = this.height;
 
         // v0.244.0: el sello se abre y se apaga; en movimiento reducido no existe.
-        if (MotionPolicy.isReduced()) {
+        if (MotionPolicy.isReduced() || !this.active || w < 12 || h < 12) {
             this.sealTicks = 0;
         } else if (this.sealTicks > 0) {
             PaperTexture.drawSealRing(g, x, y, w, h, 1f - (this.sealTicks / (float) SEAL_TICKS));
@@ -101,43 +107,45 @@ public class SlimButton extends AbstractButton {
         g.fill(x, y, x + w, y + h, bg);
         // v0.235.0: la pestaña oscura tambien lleva el filete a mano.
         PaperTexture.drawWornBorder(g, x, y, w, h, border, x * 31 + y * 17 + w);
-        g.fill(x + 3, y + 3, x + w - 3, y + 4, DiaryTheme.withAlpha(DiaryTheme.BRONZE, 48));
-        g.fill(x + 3, y + h - 4, x + w - 3, y + h - 3, DiaryTheme.withAlpha(DiaryTheme.INK_BLACK, 80));
-        g.fill(x + 4, y + 4, x + 5, y + 5, DiaryTheme.withAlpha(DiaryTheme.GOLD_TARNISHED, 120));
-        g.fill(x + w - 5, y + 4, x + w - 4, y + 5, DiaryTheme.withAlpha(DiaryTheme.GOLD_TARNISHED, 120));
+        if (w >= 12 && h >= 10) {
+            g.fill(x + 3, y + 3, x + w - 3, y + 4, DiaryTheme.withAlpha(DiaryTheme.BRONZE, 48));
+            g.fill(x + 3, y + h - 4, x + w - 3, y + h - 3, DiaryTheme.withAlpha(DiaryTheme.INK_BLACK, 80));
+            g.fill(x + 4, y + 4, x + 5, y + 5, DiaryTheme.withAlpha(DiaryTheme.GOLD_TARNISHED, 120));
+            g.fill(x + w - 5, y + 4, x + w - 4, y + 5, DiaryTheme.withAlpha(DiaryTheme.GOLD_TARNISHED, 120));
+        }
 
         int textColor = hoverAnim.lerpColor(DiaryTheme.BONE_WHITE, DiaryTheme.PAPER);
-        if (icon == Icon.OPEN_LEDGER) {
+        if (!this.active) textColor = DiaryTheme.withAlpha(DiaryTheme.BONE_WHITE, 100);
+        if (icon == Icon.OPEN_LEDGER && w >= 14 && h >= 12) {
             drawOpenLedger(g, x + (w - 12) / 2, y + (h - 10) / 2, textColor);
-        } else if (icon == Icon.DISPATCH_NOTE) {
-            drawDispatchNote(g, x + (w - 12) / 2, y + (h - 12) / 2, textColor);
-        } else if (icon == Icon.FILING) {
-            drawFileDrawer(g, x + (w - 12) / 2, y + (h - 12) / 2, textColor);
-        } else {
-            Font font = Minecraft.getInstance().font;
-            // v0.186.0: encoje la letra antes que recortarla; asi la etiqueta
-            // entra entera y centrada en cualquier idioma.
-            String label = this.getMessage().getString();
-            int ty = y + (h - font.lineHeight) / 2;
-            int tw = DiaryChrome.widthCached(font, label);
-            int room = Math.max(8, w - 10);
-            if (tw > room) {
-                DiaryTypography.drawFitted(g, font, label, x + w / 2, ty, room, textColor, 0.62f);
-            } else {
-                DiaryTypography.draw(g, font, label, x + (w - tw) / 2, ty, textColor);
+        } else if (icon == Icon.DISPATCH_NOTE && w >= 12 && h >= 12) {
+            drawDispatchNote(g, x + (w - 10) / 2, y + (h - 10) / 2, textColor);
+        } else if (icon == Icon.FILING && w >= 14 && h >= 13) {
+            drawFileDrawer(g, x + (w - 12) / 2, y + (h - 11) / 2, textColor);
+        } else if (icon == Icon.NONE) {
+            Minecraft mc = Minecraft.getInstance();
+            Font font = mc == null ? null : mc.font;
+            if (font != null && font.lineHeight > 0 && h >= font.lineHeight) {
+                String label = this.getMessage() == null ? "" : this.getMessage().getString();
+                int ty = y + (h - font.lineHeight) / 2;
+                int tw = DiaryChrome.widthCached(font, label);
+                int room = Math.max(0, w - 10);
+                if (room > 0 && tw > room) {
+                    DiaryTypography.drawFitted(g, font, label, x + w / 2, ty, room, textColor, 0.62f);
+                } else if (room > 0) {
+                    DiaryTypography.draw(g, font, label, x + (w - tw) / 2, ty, textColor);
+                }
             }
         }
 
         // Static keyboard focus ring for compact icon buttons; no motion in or out of a world.
         if (this.isFocused() && !this.isMouseOver(mouseX, mouseY) && this.active) {
             int focusGold = 0xFFD0A04A;
-            int focusSoft = DiaryTheme.withAlpha(focusGold, 70);
-            g.fill(x - 1, y - 1, x + w + 1, y, focusGold);
-            g.fill(x - 1, y + h, x + w + 1, y + h + 1, focusGold);
-            g.fill(x - 1, y - 1, x, y + h + 1, focusGold);
-            g.fill(x + w, y - 1, x + w + 1, y + h + 1, focusGold);
-            g.fill(x - 2, y - 2, x + w + 2, y - 1, focusSoft);
-            g.fill(x - 2, y + h + 1, x + w + 2, y + h + 2, focusSoft);
+            // Keep focus inside the hitbox, even between tightly packed buttons.
+            g.fill(x, y, x + w, y + 1, focusGold);
+            g.fill(x, y + h - 1, x + w, y + h, focusGold);
+            g.fill(x, y, x + 1, y + h, focusGold);
+            g.fill(x + w - 1, y, x + w, y + h, focusGold);
         }
     }
 
@@ -178,11 +186,6 @@ public class SlimButton extends AbstractButton {
         g.fill(x + 7, y + 3, x + 9, y + 4, color);
         g.fill(x + 7, y + 5, x + 9, y + 6, color);
         g.fill(x + 5, y, x + 7, y + 10, color);
-    }
-
-    private static String ellipsize(Font font, String text, int maxWidth) {
-        if (DiaryChrome.widthCached(font, text) <= maxWidth) return text;
-        return DiaryTypography.fitString(font, text, maxWidth);
     }
 
     @Override

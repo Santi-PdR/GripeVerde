@@ -241,7 +241,40 @@ public final class SliderPointerRegression {
         }
     }
 
+    private static void malformedAndCollapsedGestures() {
+        for (boolean hidden : new boolean[] {false, true}) {
+            int[] events = new int[2];
+            Probe slider = new Probe(true, events, null);
+            slider.active = hidden;
+            slider.visible = !hidden;
+            slider.onClick(50, 10);
+            slider.active = slider.visible = true;
+            check(events[0] == 0 && !slider.mouseReleased(50, 10, 0),
+                "direct hidden/disabled press armed real slider");
+        }
+        for (double bad : new double[] {Double.NaN, Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY}) {
+            int[] events = new int[2];
+            Probe slider = new Probe(true, events, null);
+            slider.onClick(30, 10);
+            check(!slider.mouseReleased(bad, 10, 0), "malformed real release accepted");
+            check(events[1] == 0 && !slider.mouseReleased(30, 10, 0), "malformed release left pending commit");
+            slider.onClick(30, 10);
+            check(!slider.mouseReleased(30, bad, 0) && events[1] == 0, "malformed real release Y committed");
+        }
+        int[] events = new int[2];
+        Probe collapsed = new Probe(0, true, events, null);
+        collapsed.onClick(0, 10);
+        check(events[0] == 0 && !collapsed.mouseReleased(0, 10, 0), "zero-width real slider armed");
+        collapsed.setWidth(108);
+        collapsed.onClick(30, 10);
+        collapsed.setWidth(0);
+        check(!collapsed.mouseReleased(30, 10, 0) && events[1] == 0, "collapsed real slider committed");
+        collapsed.setWidth(108);
+        check(!collapsed.mouseReleased(30, 10, 0), "resize revived canceled real gesture");
+    }
+
     public static void main(String[] args) throws Exception {
+        malformedAndCollapsedGestures();
         for (double invalid : new double[] {Double.NaN, Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY}) {
             DiarySlider safe = new DiarySlider(0, 0, 100, 20, invalid, null, null);
             check(safe.getMessage().getString().equals("0%"), "invalid initial value/formatter not normalized");
