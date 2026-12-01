@@ -60,3 +60,10 @@ Resultado local: **253 tests correctos, uno omitido** por falta de PowerShell.
 suites del instalador y gate de release correctas (7 + 7). Entre los escenarios
 ampliados: 180 estados de haz recortado, 40 de farol completo, 80 layouts de la
 biblioteca, 688 aserciones del disco/pausa y 37 casos del gestor de sonidos.
+
+La [CI del commit `3c2ce72`](https://github.com/Santi-PdR/GripeVerde/actions/runs/46770716000)
+terminó correctamente: compilación completa, suites Java, instalador Windows y
+herramientas musicales incluidas con conversión Vorbis real. El paso de publicar
+release quedó omitido por el marcador desactivado. La validación visual y auditiva
+dentro de Minecraft sigue pendiente; no se presenta el test de audio nativo como
+una escucha de los efectos de interfaz.

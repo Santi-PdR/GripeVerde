@@ -7,8 +7,9 @@
   distingue pausa/detención; respeta Movimiento reducido.
 - Biblioteca con bandas de resultado, marcas de éxito/error y avisos sonoros
   de finalización sin repetirse al redimensionar. Éxito ya no suena como clic.
-- 253 tests locales correctos, uno omitido por falta de PowerShell. Sin cambios
-  de empaquetado, canciones, confirmaciones de importación ni nuevos atajos.
+- 253 tests locales correctos, uno omitido por falta de PowerShell; compilación
+  y CI/Windows aprobadas, sin publicar release. Sin cambios de empaquetado,
+  canciones, confirmaciones de importación ni nuevos atajos.
   [Alcance y pruebas](docs/PULIDO_VISUAL_Y_SONORO.md).
 
 ## En desarrollo — Historial compacto y preparación musical visible
