@@ -71,6 +71,34 @@ tasks.named('processResources', ProcessResources).configure {
     }
 }
 
+// Source locales stay complete for translation/resource-pack work. Only byte-identical
+// regional histories are omitted from the shipped JAR; runtime tries exact overrides
+// before es_es/en_us. Divergent translations remain packaged automatically.
+def duplicateChangelogNames = {
+    def root = file('src/main/resources/assets/gripeverde/changelog')
+    fileTree(root).matching { include '*.md' }.files.findAll { regional ->
+        def baseName = regional.name.startsWith('es_') ? 'es_es.md' :
+            regional.name.startsWith('en_') ? 'en_us.md' : null
+        def canonical = baseName == null ? null : new File(root, baseName)
+        canonical != null && canonical.isFile() && regional.name != baseName &&
+            java.util.Arrays.equals(regional.bytes, canonical.bytes)
+    }.collect { it.name } as Set
+}
+def compactChangelogNames = [] as Set
+tasks.named('processResources').configure {
+    inputs.property('compactChangelogFormat', 1)
+    doFirst { compactChangelogNames = duplicateChangelogNames() }
+    filesMatching('assets/gripeverde/changelog/*.md') { details ->
+        if (compactChangelogNames.contains(details.name)) details.exclude()
+    }
+    doLast {
+        // Copy tasks may retain formerly copied files in incremental output.
+        compactChangelogNames.each { name ->
+            project.delete(new File(destinationDir, "assets/gripeverde/changelog/${name}"))
+        }
+    }
+}
+
 tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
 
 jar {

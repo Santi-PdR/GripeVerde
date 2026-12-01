@@ -42,7 +42,7 @@ public final class LocalMusicLibrary implements AutoCloseable {
         }
         public boolean enabled() { return mode != Mode.MOD; }
     }
-    /** Percent is real downloader output, or -1 when the current phase has no total. */
+    /** Percent is measured runtime-file bytes/downloader output, or -1 without a total. */
     public record ImportProgress(String stage, int percent) {
         public ImportProgress { percent = Math.max(-1, Math.min(100, percent)); }
     }
@@ -63,6 +63,7 @@ public final class LocalMusicLibrary implements AutoCloseable {
     private boolean indexDamaged;
     private String downloadFailure = "import_failed";
     private volatile Process process;
+    private Thread preparationThread; // guarded by this; never points at later library tasks
     private volatile boolean closed;
 
     public LocalMusicLibrary(Path root) {
@@ -178,6 +179,7 @@ public final class LocalMusicLibrary implements AutoCloseable {
         if (!closed && (!snapshot.busy() || !snapshot.status().equals("importing"))) return;
         cancelled.set(true);
         if (snapshot.busy() && snapshot.status().equals("importing")) progress = new ImportProgress("cancelling", -1);
+        if (preparationThread != null) preparationThread.interrupt();
         terminate(process);
     }
 
@@ -303,7 +305,9 @@ public final class LocalMusicLibrary implements AutoCloseable {
             Path titleFile = staging.resolve("title.txt");
             Path log = staging.resolve("download.log");
             BundledMusicTools.Tools tools;
-            try { tools = BundledMusicTools.prepare(root); }
+            try {
+                tools = prepareTools();
+            }
             catch (IOException failure) {
                 checkCancelled(); // Shutdown/interruption during extraction is not a broken runtime.
                 String reason = failure.getMessage();
@@ -382,6 +386,26 @@ public final class LocalMusicLibrary implements AutoCloseable {
             cleanup(staging);
         }
         publish(before.tracks(), before.mode(), false, result);
+    }
+
+    private BundledMusicTools.Tools prepareTools() throws IOException, ImportFailure {
+        synchronized (this) {
+            checkCancelled();
+            preparationThread = Thread.currentThread();
+        }
+        try {
+            return BundledMusicTools.prepare(root, value -> {
+                synchronized (this) {
+                    if (!cancelled.get() && !closed) progress = new ImportProgress(value.stage(), value.percent());
+                }
+            });
+        } finally {
+            synchronized (this) {
+                preparationThread = null;
+                // Consume only our cancellation interrupt, before cleanup and future tasks.
+                if (cancelled.get() || closed) Thread.interrupted();
+            }
+        }
     }
 
     private void readProgressLine(String line) {

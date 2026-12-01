@@ -418,6 +418,9 @@ public final class DiaryMusicLibraryScreen extends Screen {
 
     private static String importStatus(LocalMusicLibrary.ImportProgress progress) {
         return switch (progress.stage()) {
+            case "checking_runtime" -> text("Comprobando motor: ", "Checking engine: ") + progress.percent() + "%";
+            case "extracting_runtime" -> text("Extrayendo motor incluido: ", "Extracting included engine: ") + progress.percent() + "%";
+            case "verifying_runtime" -> text("Verificando motor: ", "Verifying engine: ") + progress.percent() + "%";
             case "downloading" -> text("Descargando", "Downloading")
                 + (progress.percent() >= 0 ? ": " + progress.percent() + "%" : "…");
             case "connecting" -> text("Conectando con la fuente…", "Connecting to source…");

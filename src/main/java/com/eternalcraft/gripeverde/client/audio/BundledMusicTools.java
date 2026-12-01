@@ -22,11 +22,17 @@ public final class BundledMusicTools {
     private static final String RESOURCE = "/gripeverde/music-runtime/";
     private static final long MAX_FILE = 256L * 1024 * 1024;
     public record Tools(Path extractor, Path ffmpegDirectory, Path deno) {}
+    /** Percent counts native-file bytes, never a timer or a guessed download percentage. */
+    public record PreparationProgress(String stage, int percent) {}
     private record NativeFile(int archive, String name, String entry, long size, String sha256) {}
 
     private BundledMusicTools() {}
 
     public static Tools prepare(Path musicRoot) throws IOException {
+        return prepare(musicRoot, null);
+    }
+
+    public static Tools prepare(Path musicRoot, java.util.function.Consumer<PreparationProgress> observer) throws IOException {
         String os = System.getProperty("os.name", "").toLowerCase(java.util.Locale.ROOT);
         String arch = System.getProperty("os.arch", "").toLowerCase(java.util.Locale.ROOT);
         if (!os.startsWith("windows") || !(arch.equals("amd64") || arch.equals("x86_64"))) {
@@ -64,11 +70,15 @@ public final class BundledMusicTools {
         Path destination = parent.resolve(id);
         Files.createDirectories(parent);
         if (!Files.isDirectory(parent, LinkOption.NOFOLLOW_LINKS)) throw new IOException("runtime_error");
-        if (!valid(destination, files)) install(manifest, files, parent, destination);
+        if (!valid(destination, files, new Progress("checking_runtime", files, observer))) {
+            install(manifest, files, parent, destination, observer);
+        }
         return new Tools(destination.resolve("yt-dlp.exe"), destination, destination.resolve("deno.exe"));
     }
 
-    private static void install(Properties manifest, List<NativeFile> files, Path parent, Path destination) throws IOException {
+    private static void install(Properties manifest, List<NativeFile> files, Path parent, Path destination,
+                                java.util.function.Consumer<PreparationProgress> observer) throws IOException {
+        Progress extraction = new Progress("extracting_runtime", files, observer);
         Path stage = Files.createTempDirectory(parent, "extract-");
         try {
             int archives = integer(manifest, "archive.count", 10);
@@ -90,7 +100,7 @@ public final class BundledMusicTools {
                         var matching = files.stream().filter(file -> file.archive() == source).toList();
                         if (matching.size() != 1) throw new IOException("runtime_error");
                         NativeFile file = matching.get(0);
-                        try (InputStream input = Files.newInputStream(archive)) { copyVerified(input, stage.resolve(file.name()), file.size(), file.sha256()); }
+                        try (InputStream input = Files.newInputStream(archive)) { copyVerified(input, stage.resolve(file.name()), file.size(), file.sha256(), extraction); }
                     } else {
                         try (InputStream input = Files.newInputStream(archive);
                              ZipInputStream zip = new ZipInputStream("zip.xz".equals(manifest.getProperty(prefix + "kind"))
@@ -100,7 +110,7 @@ public final class BundledMusicTools {
                                 for (NativeFile file : files) {
                                     if (file.archive() == i && file.entry().equals(entry.getName())) {
                                         // Destination comes from a validated flat name, never the ZIP path.
-                                        copyVerified(zip, stage.resolve(file.name()), file.size(), file.sha256());
+                                        copyVerified(zip, stage.resolve(file.name()), file.size(), file.sha256(), extraction);
                                     }
                                 }
                                 zip.closeEntry();
@@ -111,7 +121,8 @@ public final class BundledMusicTools {
                 }
             }
             Files.deleteIfExists(stage.resolve("xz-decoder.jar"));
-            if (!valid(stage, files)) throw new IOException("runtime_error");
+            extraction.complete();
+            if (!valid(stage, files, new Progress("verifying_runtime", files, observer))) throw new IOException("runtime_error");
             try (InputStream input = resource("THIRD_PARTY_MUSIC.md")) {
                 Files.copy(input, stage.resolve("THIRD_PARTY_MUSIC.md"));
             }
@@ -198,7 +209,7 @@ public final class BundledMusicTools {
         catch (NoSuchAlgorithmException impossible) { throw new AssertionError(impossible); }
     }
 
-    private static boolean valid(Path directory, List<NativeFile> files) throws IOException {
+    private static boolean valid(Path directory, List<NativeFile> files, Progress progress) throws IOException {
         if (files.size() < 4 || !Files.isDirectory(directory, LinkOption.NOFOLLOW_LINKS)) return false;
         // Windows loads adjacent DLLs: an unlisted file is not a verified cache.
         java.util.Set<String> expected = new java.util.HashSet<>();
@@ -221,14 +232,20 @@ public final class BundledMusicTools {
                 while ((read = input.read(bytes)) != -1) {
                     if (Thread.currentThread().isInterrupted()) throw new IOException("runtime_error");
                     hash.update(bytes, 0, read);
+                    progress.advance(read);
                 }
             }
             if (!HexFormat.of().formatHex(hash.digest()).equals(file.sha256())) return false;
         }
+        progress.complete();
         return true;
     }
 
     private static void copyVerified(InputStream input, Path target, long expectedSize, String expectedHash) throws IOException {
+        copyVerified(input, target, expectedSize, expectedHash, null);
+    }
+
+    private static void copyVerified(InputStream input, Path target, long expectedSize, String expectedHash, Progress progress) throws IOException {
         if (expectedSize < 1 || expectedSize > MAX_FILE) throw new IOException("runtime_error");
         MessageDigest hash = digest();
         long total = 0;
@@ -240,9 +257,40 @@ public final class BundledMusicTools {
                 if (Thread.currentThread().isInterrupted() || total > expectedSize) throw new IOException("runtime_error");
                 hash.update(bytes, 0, read);
                 output.write(bytes, 0, read);
+                if (progress != null) progress.advance(read);
             }
         }
         if (total != expectedSize || !HexFormat.of().formatHex(hash.digest()).equals(expectedHash)) throw new IOException("runtime_error");
+    }
+
+    /** At most 101 notifications per stage, regardless of native binary sizes. */
+    private static final class Progress {
+        private final String stage;
+        private final long total;
+        private final java.util.function.Consumer<PreparationProgress> observer;
+        private long bytes;
+        private int last = -1;
+
+        Progress(String stage, List<NativeFile> files, java.util.function.Consumer<PreparationProgress> observer) {
+            this.stage = stage;
+            this.total = files.stream().mapToLong(NativeFile::size).sum();
+            this.observer = observer;
+            publish(0);
+        }
+        void advance(int count) {
+            if (count > 0) bytes += count;
+            if (total > 0) publish((int) Math.min(99, bytes * 100 / total));
+        }
+        void complete() {
+            if (total > 0 && bytes >= total) publish(100);
+        }
+        private void publish(int percent) {
+            if (percent == last) return;
+            last = percent;
+            if (observer == null) return;
+            try { observer.accept(new PreparationProgress(stage, percent)); }
+            catch (RuntimeException ignored) { /* UI observers cannot corrupt the extracted cache. */ }
+        }
     }
 
     private static void cleanup(Path directory) {

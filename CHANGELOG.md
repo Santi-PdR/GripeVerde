@@ -1,3 +1,14 @@
+## En desarrollo — Historial compacto y preparación musical visible
+
+- El JAR omite historiales regionales solo cuando son byte-idénticos al común;
+  mantiene traducciones distintas, los 25 idiomas y overrides de resource packs.
+- Preparación musical con progreso real por fase: comprobar, extraer y verificar.
+- Cancelar también detiene la preparación; limpia staging y permite importar de
+  nuevo sin heredar la interrupción anterior.
+- 253 tests locales OK, uno omitido; el ahorro adicional se medirá en el JAR de
+  CI. No cambia el fondo procedural ni la calidad de audio.
+  [Alcance y pruebas](docs/HISTORIAL_COMPACTO_Y_PREPARACION.md).
+
 ## En desarrollo — Compresión del mod sin quitar funciones
 
 - FFmpeg y Deno reempaquetados con compresión sólida XZ/BCJ, conservando todos

@@ -52,7 +52,18 @@ public class BundleHarness {static void check(boolean b,String why){if(!b)throw 
  System.setProperty("os.name","Linux");System.setProperty("os.arch","amd64");
  try{BundledMusicTools.prepare(Path.of(args[0]));throw new AssertionError("unsupported platform accepted");}catch(java.io.IOException e){check(e.getMessage().equals("unsupported_platform"),"wrong platform message");}
  System.setProperty("os.name","Windows 11");
- Path root=Path.of(args[0]);var tools=BundledMusicTools.prepare(root);
+ Path root=Path.of(args[0]);var events=new ArrayList<BundledMusicTools.PreparationProgress>();
+ var tools=BundledMusicTools.prepare(root,events::add);
+ for(String stage:List.of("extracting_runtime","verifying_runtime")){
+  var values=events.stream().filter(e->e.stage().equals(stage)).map(e->e.percent()).toList();
+  check(!values.isEmpty()&&values.get(0)==0&&values.get(values.size()-1)==100,"incomplete progress: "+stage);
+  check(values.size()<=101&&values.size()>2,"progress not bounded/measured: "+stage);
+  for(int i=1;i<values.size();i++)check(values.get(i)>values.get(i-1),"progress regressed");
+ }
+ events.clear();BundledMusicTools.prepare(root,events::add);
+ check(events.stream().allMatch(e->e.stage().equals("checking_runtime")),"cache extracted again");
+ check(events.get(events.size()-1).percent()==100,"cache check did not finish");
+ BundledMusicTools.prepare(root,e->{throw new IllegalStateException("broken UI observer");});
  check(Files.readString(tools.extractor()).equals("MZ fixture yt-dlp"),"wrong embedded extractor");
  check(Files.exists(tools.ffmpegDirectory().resolve("ffmpeg.exe"))&&Files.exists(tools.ffmpegDirectory().resolve("ffprobe.exe"))&&Files.exists(tools.deno()),"not self-contained");
  check(Files.exists(tools.ffmpegDirectory().resolve("avcodec.dll")),"shared runtime DLL omitted");
@@ -79,6 +90,13 @@ public class BundleHarness {static void check(boolean b,String why){if(!b)throw 
  try{BundledMusicTools.prepare(unsafe);throw new AssertionError("linked runtime directory accepted");}catch(java.io.IOException expected){}
  Files.writeString(tools.extractor(),"MZ fixture CORRUPT");var repaired=BundledMusicTools.prepare(root);
  check(Files.readString(repaired.extractor()).equals("MZ fixture yt-dlp"),"tampered executable reused");
+ Path interrupted=root.resolve("cancel-extract");
+ try{
+  BundledMusicTools.prepare(interrupted,e->{if(e.stage().equals("extracting_runtime")&&e.percent()>0)Thread.currentThread().interrupt();});
+  throw new AssertionError("interrupted extraction continued");
+ }catch(java.io.IOException expected){}finally{Thread.interrupted();}
+ try(var children=Files.list(interrupted.resolve("runtime"))){check(children.noneMatch(p->p.getFileName().toString().startsWith("extract-")),"cancelled extraction leaked staging");}
+ BundledMusicTools.prepare(interrupted);
  Path resource=Path.of(args[1]).resolve("gripeverde/music-runtime/yt-dlp.exe");Files.writeString(resource,"corrupt payload");
  try{BundledMusicTools.prepare(root.resolve("fresh"));throw new AssertionError("bad embedded checksum accepted");}catch(java.io.IOException expected){}
  try(var children=Files.list(root.resolve("fresh/runtime"))){check(children.noneMatch(p->p.getFileName().toString().startsWith("extract-")),"failed extraction leaked staging");}

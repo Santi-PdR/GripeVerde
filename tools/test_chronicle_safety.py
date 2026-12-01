@@ -20,11 +20,15 @@ public class ChronicleSafetyHarness {
  record Component(String text){static Component literal(String s){return new Component(s);}static Component translatable(String s){return literal(s);}String getString(){return text;}}
  static class SlimButton{int x,y,w,h;Runnable action;SlimButton(int x,int y,int w,int h,Component c,Runnable r){this.x=x;this.y=y;this.w=w;this.h=h;action=r;}}
  record ResourceLocation(String namespace,String path){}
- static class Resources{boolean fail;int closed;
-  InputStream open(ResourceLocation location){return new InputStream(){byte[] data="first line\nsecond line\n".getBytes(StandardCharsets.UTF_8);int pos;
-   public int read()throws IOException{if(fail&&pos>=11)throw new IOException("broken resource read");return pos<data.length?data[pos++]:-1;}
+ static class Resources{boolean fail;int closed;Map<String,String> documents;Set<String> broken=new HashSet<>();List<String> opened=new ArrayList<>();
+  InputStream open(ResourceLocation location)throws IOException{opened.add(location.path());
+   if(documents!=null&&!documents.containsKey(location.path()))throw new FileNotFoundException(location.path());
+   String text=documents==null?"first line\nsecond line\n":documents.get(location.path());
+   return new InputStream(){byte[] data=text.getBytes(StandardCharsets.UTF_8);int pos;
+   public int read()throws IOException{if((fail||broken.contains(location.path()))&&pos>=11)throw new IOException("broken resource read");return pos<data.length?data[pos++]:-1;}
    public void close(){closed++;}};}}
- static class Minecraft{Object screen;Resources resources=new Resources();Resources getResourceManager(){return resources;}void setScreen(Object s){screen=s;}}
+ static class LanguageManager{String selected="en_us";String getSelected(){return selected;}}
+ static class Minecraft{static Minecraft instance;static Minecraft getInstance(){return instance;}LanguageManager language=new LanguageManager();LanguageManager getLanguageManager(){return language;}Object screen;Resources resources=new Resources();Resources getResourceManager(){return resources;}void setScreen(Object s){screen=s;}}
  static class Screen{
   int width=480,height=360;Font font=new Font(1);Minecraft minecraft=new Minecraft();List<SlimButton> buttons=new ArrayList<>();
   void clearWidgets(){buttons.clear();}void addRenderableWidget(SlimButton b){buttons.add(b);}
@@ -106,7 +110,26 @@ public class ChronicleSafetyHarness {
   check(!s.tryLoad("es_uy"),"broken document read succeeded");check(s.rows.isEmpty(),"partial localized rows polluted fallback");check(s.minecraft.resources.closed>0,"failed input leaked reader");
   s.minecraft.resources.fail=false;check(s.tryLoad("en_us")&&s.rows.size()==2,"fallback did not commit exactly the complete document");
  }
- public static void main(String[] args){geometry();scroll();searchAndModal();fonts();resources();}
+ static void localeFallback(){
+  var s=screen(480,360,false);s.rows.clear();Minecraft.instance=s.minecraft;
+  var r=s.minecraft.resources;r.documents=new HashMap<>();
+  r.documents.put("changelog/es_es.md","shared spanish");r.documents.put("changelog/en_us.md","english");
+  for(String locale:List.of("es_uy","es_mx","es_ar","es_419","es_es")){
+   s.rows.clear();r.opened.clear();s.minecraft.language.selected=locale;s.loadResources();
+   check(!s.loadError&&s.rows.get(0).text.equals("shared spanish"),"lost Spanish fallback for "+locale);
+   check(r.opened.get(0).equals("changelog/"+locale+".md"),"regional override not tried first");
+  }
+  s.minecraft.language.selected="es_uy";r.documents.put("changelog/es_uy.md","regional pack");
+  s.rows.clear();s.loadResources();check(s.rows.get(0).text.equals("regional pack"),"resource pack overridden by canonical");
+  r.broken.add("changelog/es_uy.md");r.documents.put("changelog/es_uy.md","first line\nsecond line\n");
+  s.rows.clear();s.loadResources();check(s.rows.size()==1&&s.rows.get(0).text.equals("shared spanish"),"broken regional document polluted fallback");
+  r.documents.clear();s.rows.clear();s.loadResources();check(s.loadError&&s.rows.isEmpty(),"missing documents not reported");
+  r.documents.put("changelog/en_us.md","recovered");s.loadResources();check(!s.loadError&&s.rows.get(0).text.equals("recovered"),"successful reload retained error");
+  check(ChangelogLocales.candidates(null).equals(List.of("en_us")),"null language");
+  check(ChangelogLocales.candidates("en_us").equals(List.of("en_us")),"duplicate fallback");
+  check(ChangelogLocales.candidates("fr_fr").equals(List.of("fr_fr","en_us")),"unknown locale fallback");
+ }
+ public static void main(String[] args){geometry();scroll();searchAndModal();fonts();resources();localeFallback();}
 }'''
 # Field used by the real recalc method.
 HARNESS = HARNESS.replace('int scrollY,maxScroll,', 'int contentTotalH,scrollY,maxScroll,')
@@ -143,6 +166,12 @@ class Executable(unittest.TestCase):
             self.skipTest('JDK unavailable; CI requires these scenarios')
         harness = HARNESS.replace('__METHODS__', '\n'.join(method(SOURCE, sig) for sig in METHODS))
         harness = harness.replace('__WRAP__', method(SOURCE, 'private static final class WrapCache'))
+        loader = method(SOURCE, 'private void loadAndParse(').replace('loadAndParse()', 'loadResources()')
+        harness = harness.replace('  void jumpToFreshVersion()', loader + '\n  void jumpToFreshVersion()')
+        locales = (ROOT / 'src/main/java/com/eternalcraft/gripeverde/client/screens/ChangelogLocales.java').read_text()
+        # Compile the actual helper, sharing imports with this default-package harness.
+        helper = locales[locales.index('/**'):].replace('Locale.ROOT', 'java.util.Locale.ROOT')
+        harness += '\n' + helper
         files = {
             'ChronicleSafetyHarness.java': harness,
             'com/eternalcraft/gripeverde/client/audio/UiSounds.java': 'package com.eternalcraft.gripeverde.client.audio;public class UiSounds {public static void open(){}public static void back(){}public static void scroll(){}}',

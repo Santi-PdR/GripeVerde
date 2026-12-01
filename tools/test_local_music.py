@@ -247,15 +247,23 @@ public class LocalLibraryHarness {
     try(var files=Files.list(root)){check(files.noneMatch(p->p.getFileName().toString().startsWith("import-")),"cancel created staging");}
     return;
    }
-   if(mode.equals("preparecancel")){
+   if(mode.equals("preparecancel")||mode.equals("preparebuttoncancel")){
     Files.createFile(root.resolve("slow-runtime"));library.importLink("https://youtu.be/good");
     long until=System.nanoTime()+5_000_000_000L;
     while(!Files.exists(root.resolve("preparing"))&&System.nanoTime()<until)Thread.sleep(10);
     check(Files.exists(root.resolve("preparing")),"runtime preparation not started");
-    library.close();await(library);
+    check(library.progress().stage().equals("checking_runtime"),"runtime progress not forwarded");
+    long cancelledAt=System.nanoTime();
+    if(mode.equals("preparebuttoncancel"))library.cancelImport();else library.close();
+    await(library);
+    check(System.nanoTime()-cancelledAt<3_000_000_000L,"preparation cancellation was not prompt");
     check(library.snapshot().status().equals("cancelled"),"shutdown during preparation reported a runtime error");
     check(library.snapshot().tracks().isEmpty()&&!Files.exists(root.resolve("started")),"shutdown started a download");
     try(var files=Files.list(root)){check(files.noneMatch(p->p.getFileName().toString().startsWith("import-")),"shutdown leaked staging");}
+    if(mode.equals("preparebuttoncancel")){
+     Files.delete(root.resolve("slow-runtime"));library.importLink("https://youtu.be/good");await(library);
+     check(library.snapshot().status().equals("imported"),"preparation interrupt leaked into next import");
+    }
     return;
    }
    if(mode.equals("missing")){
@@ -293,7 +301,7 @@ public class LocalLibraryHarness {
 }'''
 
 OWNER_STUBS = {
- P+'BundledMusicTools.java': '''package com.eternalcraft.gripeverde.client.audio;public class BundledMusicTools{public record Tools(java.nio.file.Path extractor,java.nio.file.Path ffmpegDirectory,java.nio.file.Path deno){}public static Tools prepare(java.nio.file.Path root)throws java.io.IOException{if(java.nio.file.Files.exists(root.resolve("forbid-runtime")))throw new AssertionError("cancelled import prepared runtime");if(java.nio.file.Files.exists(root.resolve("slow-runtime"))){java.nio.file.Files.createFile(root.resolve("preparing"));try{Thread.sleep(60000);}catch(InterruptedException e){Thread.currentThread().interrupt();throw new java.io.IOException("runtime_error",e);}}return new Tools(root.resolve("tools/yt-dlp"),root.resolve("tools"),root.resolve("tools/deno"));}}''',
+ P+'BundledMusicTools.java': '''package com.eternalcraft.gripeverde.client.audio;public class BundledMusicTools{public record Tools(java.nio.file.Path extractor,java.nio.file.Path ffmpegDirectory,java.nio.file.Path deno){}public record PreparationProgress(String stage,int percent){}public static Tools prepare(java.nio.file.Path root,java.util.function.Consumer<PreparationProgress> observer)throws java.io.IOException{observer.accept(new PreparationProgress("checking_runtime",0));if(java.nio.file.Files.exists(root.resolve("forbid-runtime")))throw new AssertionError("cancelled import prepared runtime");if(java.nio.file.Files.exists(root.resolve("slow-runtime"))){java.nio.file.Files.createFile(root.resolve("preparing"));try{Thread.sleep(60000);}catch(InterruptedException e){Thread.currentThread().interrupt();throw new java.io.IOException("runtime_error",e);}}return new Tools(root.resolve("tools/yt-dlp"),root.resolve("tools"),root.resolve("tools/deno"));}}''',
  'net/minecraft/sounds/SoundSource.java': 'package net.minecraft.sounds;public enum SoundSource{MASTER}',
  'net/minecraftforge/fml/loading/FMLPaths.java': '''package net.minecraftforge.fml.loading;public class FMLPaths {public static final Entry GAMEDIR=new Entry();public static class Entry {public java.nio.file.Path get(){return java.nio.file.Path.of(".");}}}''',
  'net/minecraft/client/Minecraft.java': 'package net.minecraft.client;\nimport com.eternalcraft.gripeverde.client.audio.FadingMusicInstance;\npublic class Minecraft {\n    public static Minecraft instance = new Minecraft();\n    public Object level;\n    public Options options=new Options();public static class Options{public float master=1;public float getSoundSourceVolume(net.minecraft.sounds.SoundSource s){return master;}}\n\n    public SoundManager sounds = new SoundManager();public SoundManager engine=sounds;\n    public MusicManager music = new MusicManager();\n    public static Minecraft getInstance() { return instance; }\n    public SoundManager getSoundManager() { return sounds; }\n    public MusicManager getMusicManager() { return music; }\n    public Object getSituationalMusic() { return new Object(); }\n    public static class MusicManager {\n        public boolean isPlayingMusic(Object music) { return false; }\n        public void stopPlaying() {}\n    }\n    public static class SoundManager {\n        public java.util.Set<FadingMusicInstance> active = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());\n        public int plays, stops;\n        public boolean failNext, failNextStop;\n        public void play(FadingMusicInstance sound) {\n            if (failNext) { failNext = false; throw new IllegalStateException("play failed"); }\n            active.add(sound); plays++;\n        }\n        public void stop(FadingMusicInstance sound) {\n            stops++;\n            if (failNextStop) { failNextStop=false; throw new IllegalStateException("stop failed"); }\n            active.remove(sound);\n        }\n        public boolean isActive(FadingMusicInstance sound) { return active.contains(sound); }\n    }\n}',
@@ -464,7 +472,7 @@ class Executable(unittest.TestCase):
                 path.write_text(content)
                 paths.append(str(path))
             subprocess.run(['javac', '--release', '17', '-encoding', 'UTF-8', '-d', temp, *paths], check=True, timeout=60)
-            for case in ('normal', 'cancel', 'earlycancel', 'preparecancel', 'missing', 'corrupt', 'limits', 'cache', 'modes', 'legacy', 'progress', 'invalidmode', 'cleanup', 'filesafety', 'symlinkindex', 'symlinkroot', 'tailend', 'closequeued', 'titlelink', 'metadata', 'recoverymissing', 'recoverycorrupt', 'recoverypartial', 'recoveryfull', 'recoveryempty', 'recoverycount', 'backupblocked', 'backupoversized'):
+            for case in ('normal', 'cancel', 'earlycancel', 'preparecancel', 'preparebuttoncancel', 'missing', 'corrupt', 'limits', 'cache', 'modes', 'legacy', 'progress', 'invalidmode', 'cleanup', 'filesafety', 'symlinkindex', 'symlinkroot', 'tailend', 'closequeued', 'titlelink', 'metadata', 'recoverymissing', 'recoverycorrupt', 'recoverypartial', 'recoveryfull', 'recoveryempty', 'recoverycount', 'backupblocked', 'backupoversized'):
                 with self.subTest(case=case):
                     root = work / ('music with spaces 100% ' + case)
                     (root / 'tools').mkdir(parents=True)

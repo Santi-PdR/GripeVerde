@@ -274,13 +274,14 @@ public class ChangelogScreen extends Screen {
             if (lang == null || lang.isBlank()) lang = "en_us";
         } catch (Exception ignored) {}
 
-        boolean ok = tryLoad(lang);
-        if (!ok && !lang.equals("en_us")) {
-            ok = tryLoad("en_us");
+        boolean ok = false;
+        for (String candidate : ChangelogLocales.candidates(lang)) {
+            if (tryLoad(candidate)) {
+                ok = true;
+                break;
+            }
         }
-        if (!ok) {
-            this.loadError = true;
-        }
+        this.loadError = !ok;
     }
 
     private boolean tryLoad(String lang) {
