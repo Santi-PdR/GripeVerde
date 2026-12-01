@@ -966,12 +966,6 @@ public class LivingAtmosphere {
     private static void renderGasLantern(GuiGraphics g, int lx, int ly, int index, int w, int h) {
         int postH = (int)(h * 0.13f);
 
-        // Base ornamental
-        g.fill(lx - 3, ly - 2,     lx + 4, ly,        0xFF1A1108);
-        g.fill(lx - 4, ly,         lx + 5, ly + 2,    0xFF0A0503);
-        g.fill(lx - 1, ly - postH, lx + 2, ly - 2,    0xFF2A1810);
-        g.fill(lx - 2, ly - postH/2, lx + 3, ly - postH/2 + 3, 0xFF3D2E1A);
-
         float flicker = (float)(
             Math.sin(time * 3.7f + index * 1.3f) * 0.25f +
             Math.sin(time * 7.1f + index * 2.7f) * 0.15f +
@@ -986,6 +980,14 @@ public class LivingAtmosphere {
         // v0.26.0: la mano del lector acerca la llama (suavizado en tick).
         float hover = (lanternHover != null && index < lanternHover.length) ? lanternHover[index] : 0f;
         if (hover < 0f) hover = 0f;
+
+        GaslightBeam.draw(g, lx, lanternY, ly, w, h, flicker, hover, time);
+
+        // Base ornamental
+        g.fill(lx - 3, ly - 2,     lx + 4, ly,        0xFF1A1108);
+        g.fill(lx - 4, ly,         lx + 5, ly + 2,    0xFF0A0503);
+        g.fill(lx - 1, ly - postH, lx + 2, ly - 2,    0xFF2A1810);
+        g.fill(lx - 2, ly - postH/2, lx + 3, ly - postH/2 + 3, 0xFF3D2E1A);
 
         // The head illuminates the air behind it, not an opaque rectangle on
         // top of the fixture. Keep native GUI gradients and a bounded 2-quad halo.
@@ -1010,6 +1012,11 @@ public class LivingAtmosphere {
         int coreAlpha = Math.min(255, (int)(flicker * 235));
         g.fill(lx - 2, lanternY, lx + 3, lanternY + 3,
             AtmosphereRenderer.withAlpha(0x00FFEE88, coreAlpha));
+        // Narrow glass catches the flame without painting over the iron mullions.
+        g.fill(lx - 4, lanternY - 2, lx - 3, lanternY + 1,
+            AtmosphereRenderer.withAlpha(0x00FFF0C0, 75));
+        g.fill(lx + 3, lanternY + 2, lx + 4, lanternY + 4,
+            AtmosphereRenderer.withAlpha(0x00FFE2A0, 50));
         g.fill(lx, lanternY - 3, lx + 1, lanternY + boxSize, 0xFF2A1810);
         g.fill(lx - boxSize, lanternY + 1, lx + boxSize, lanternY + 2, 0xFF2A1810);
         g.fill(lx - boxSize - 1, lanternY + boxSize + 1, lx + boxSize + 1, lanternY + boxSize + 3, 0xFF1A1108);

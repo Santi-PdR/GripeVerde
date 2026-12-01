@@ -100,8 +100,7 @@ public class DiaryButton extends AbstractButton {
             hoverAnim.snapTo(hovered);
         } else {
             if(pressAnimTicks>0) pressAnimTicks--;
-            hoverAnim.setTarget(hovered);
-            hoverAnim.tick(partialTick/20f);
+            hoverAnim.animate(hovered, false);
         }
 
         if(hovered && !wasHovered) UiSounds.playHover();
@@ -251,9 +250,10 @@ public class DiaryButton extends AbstractButton {
             int uy = contentY+font.lineHeight;
             int uAlpha = (int)(t*190);
             int uCol = DiaryTheme.withAlpha(accent, uAlpha);
-            for(int i=0;i<textDrawnW;i+=3){
+            int strokeW = Math.max(1, Math.min(textDrawnW, Math.round(textDrawnW * t)));
+            for(int i=0;i<strokeW;i+=3){
                 int yOff = (i%6==0)?0:1;
-                g.fill(textStartX+i, uy+yOff, textStartX+Math.min(textDrawnW, i+3), uy+yOff+1, uCol);
+                g.fill(textStartX+i, uy+yOff, textStartX+Math.min(strokeW, i+3), uy+yOff+1, uCol);
             }
         }
 

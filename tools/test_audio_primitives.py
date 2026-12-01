@@ -31,6 +31,17 @@ public class PrimitiveHarness{
    music.setDynamicVolume(0.7f);loop.setDynamicVolume(0.7f);music.setDynamicVolume(value);loop.setDynamicVolume(value);
    check(music.getVolume()==expected&&loop.getVolume()==expected,"unsafe dynamic gain");
   }
+  for(int fps:new int[]{30,60,120,240}){
+   var hover=new EasedValue(4.5f);long origin=-1_000_000_000L;
+   hover.animate(true,false,origin);
+   for(int frame=1;frame<=fps/10;frame++)hover.animate(true,false,origin+Math.round(frame*1_000_000_000.0/fps));
+   check(Math.abs(hover.get()-0.45f)<0.00001f,"hover duration depends on frame rate: "+fps);
+   float old=hover.get();hover.animate(true,false,origin+100_000_000L);
+   check(hover.get()==old,"duplicate render advanced hover");
+   hover.animate(false,true,origin+110_000_000L);check(hover.get()==0,"reduced motion did not settle immediately");
+   hover.animate(true,false,origin+10_000_000_000L);check(hover.get()==0,"reduced motion reset retained old clock");
+   hover.animate(true,false,origin+20_000_000_000L);check(hover.get()<=0.451f,"resumed hover jumped to endpoint");
+  }
   for(float speed:new float[]{Float.NaN,Float.POSITIVE_INFINITY,-2,0,1}){
    var value=new EasedValue(speed);value.setTarget(true);value.tick(0.5f);
    check(Float.isFinite(value.get())&&value.get()>0&&value.get()<=1,"invalid speed broke animation");

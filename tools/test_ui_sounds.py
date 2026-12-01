@@ -101,6 +101,14 @@ public class UiSoundsHarness {
         Minecraft mc=Minecraft.instance;
         Map<String,Long> map=timestamps();
         switch (args[0]) {
+            case "success_identity" -> {
+                UiSounds.buttonSection();UiSounds.success();
+                check(mc.sounds.played.size()==2,"completion shares button cooldown");
+                var sound=mc.sounds.played.get(1);
+                check(sound.event==ModSounds.UI_SUCCESS.get(),"completion still sounds like button");
+                near(sound.volume,0.15f);near(sound.pitch,1f);
+                UiSounds.success();check(mc.sounds.played.size()==2,"completion burst not deduplicated");
+            }
             case "first_negative_origin" -> {
                 check(!cooldown("new",-1_000_000L,140L),"first sound suppressed at negative nanoTime origin");
                 check(!cooldown("new",0L,140L),"first sound suppressed at zero origin");
@@ -267,7 +275,7 @@ public class UiSoundsHarness {
     }
 }
 '''
-CASES = ('first_negative_origin', 'cooldown_boundary', 'click_deduplicated', 'family_independence',
+CASES = ('success_identity', 'first_negative_origin', 'cooldown_boundary', 'click_deduplicated', 'family_independence',
          'expired_click', 'back_deduplicated', 'expired_back', 'hover_deduplicated', 'hover_dispatch_gate',
          'hover_dispatch_expires', 'no_client_retry', 'no_manager_retry', 'engine_failure_action_retry',
          'registry_failure_retry', 'empty_registry', 'volume_scaled', 'config_fallback',

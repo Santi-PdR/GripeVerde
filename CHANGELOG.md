@@ -1,3 +1,16 @@
+## En desarrollo — Pulido visual y sonoro del gabinete
+
+- Faroles con haces cálidos sobre la bruma y pequeños reflejos en el cristal,
+  conservando la ciudad procedural, lluvia y composición existentes.
+- Hover suave en los tres estilos de botón y subrayado que se escribe con tinta.
+- Disco grabado junto al reproductor: gira al sonar, se detiene en pausa y
+  distingue pausa/detención; respeta Movimiento reducido.
+- Biblioteca con bandas de resultado, marcas de éxito/error y avisos sonoros
+  de finalización sin repetirse al redimensionar. Éxito ya no suena como clic.
+- 253 tests locales correctos, uno omitido por falta de PowerShell. Sin cambios
+  de empaquetado, canciones, confirmaciones de importación ni nuevos atajos.
+  [Alcance y pruebas](docs/PULIDO_VISUAL_Y_SONORO.md).
+
 ## En desarrollo — Historial compacto y preparación musical visible
 
 - El JAR omite historiales regionales solo cuando son byte-idénticos al común;

@@ -111,7 +111,7 @@ public class MotionHarness {
    time=t;lanternHover=new float[]{hover};int ly=(int)(h*0.84f);
    GuiGraphics g=new GuiGraphics();renderGasLantern(g,200,ly,0,854,h);
    check(g.gradients==5,"lantern gradient budget changed");
-   check(g.firstGradientFillCount==4,"head halo not behind fixture");
+   check(g.firstGradientFillCount==(h<200?4:52),"beam/base/halo painter order changed");
    var head=g.grads.get(0);check(head.bottom()<=ly-(int)(h*0.13f),"head halo at street instead of flame");
    check((head.color()>>>24)==0,"head edge not transparent");
    int prior=0;
@@ -125,11 +125,23 @@ public class MotionHarness {
   }
   System.out.println("Lanterns: "+cases+" size/time/hover states, head halo, reflection and flame passed");
  }
- public static void main(String[] args){smoke();clouds();lights();}
+ static void beams(){
+  int states=0;
+  for(int width:new int[]{32,180,854})for(int height:new int[]{160,200,260,480})for(int cx:new int[]{-8,0,20,179,854})for(float t:new float[]{0,1,10}){
+   GuiGraphics g=new GuiGraphics();GaslightBeam.draw(g,cx,height/2,height-2,width,height,1.2f,1f,t);
+   check(g.rects.size()<49,"unexpected beam geometry");
+   for(var r:g.rects){check(r.x()>=0&&r.right()<=width&&r.y()>=0&&r.bottom()<=height,"beam escaped viewport");check((r.color()>>>24)<=12,"beam too opaque");}
+   if(height<200)check(g.fills==0,"beam crowded small viewport");states++;
+  }
+  GuiGraphics g=new GuiGraphics();GaslightBeam.draw(g,20,10,100,200,260,Float.NaN,0,0);check(g.fills==0,"invalid flame painted");
+  System.out.println("Gaslight beams: "+states+" clipped light states passed");
+ }
+ public static void main(String[] args){smoke();clouds();lights();beams();}
 }
 '''
         stubs = {
             PKG + 'MotionHarness.java': harness,
+            PKG + 'GaslightBeam.java': (RENDER / 'GaslightBeam.java').read_text(),
             PKG + 'ProceduralClouds.java': (RENDER / 'ProceduralClouds.java').read_text(),
             PKG + 'AtmosphereRenderer.java': 'package com.eternalcraft.gripeverde.client.render;import net.minecraft.client.gui.GuiGraphics;public class AtmosphereRenderer {static int blobs;public static void drawSoftBlob(GuiGraphics g,int x,int y,int r,int a,int c){blobs++;}' + method(ATM, 'public static int withAlpha(') + '}',
             'net/minecraft/client/gui/GuiGraphics.java': '''package net.minecraft.client.gui;

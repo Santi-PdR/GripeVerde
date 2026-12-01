@@ -84,8 +84,7 @@ public class SlimButton extends AbstractButton {
 
         if (MotionPolicy.isReduced()) hoverAnim.snapTo(hovered);
         else {
-            hoverAnim.setTarget(hovered);
-            hoverAnim.tick(partialTick / 20f);
+            hoverAnim.animate(hovered, false);
         }
 
         int x = this.getX();

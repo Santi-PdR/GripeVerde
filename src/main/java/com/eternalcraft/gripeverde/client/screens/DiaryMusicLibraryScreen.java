@@ -6,6 +6,8 @@ import com.eternalcraft.gripeverde.client.audio.MusicLibraryView;
 import com.eternalcraft.gripeverde.client.lore.Discoveries;
 import com.eternalcraft.gripeverde.client.render.DiaryChrome;
 import com.eternalcraft.gripeverde.client.render.PaperTexture;
+import com.eternalcraft.gripeverde.client.render.PlaybackSeal;
+import com.eternalcraft.gripeverde.client.audio.UiSounds;
 import com.eternalcraft.gripeverde.client.render.QuarantineSceneRenderer;
 import com.eternalcraft.gripeverde.client.util.MotionPolicy;
 import com.eternalcraft.gripeverde.client.widgets.DiaryButton;
@@ -38,6 +40,8 @@ public final class DiaryMusicLibraryScreen extends Screen {
     private DiaryButton nowPlaying;
     private String playbackTooltip = "";
     private String modeTooltip = "";
+    private String feedbackStatus;
+    private float recordTurns;
     private DiaryButton emptyAction;
     private Boolean cancelImportHint;
     private int rowsTop = 84;
@@ -78,6 +82,7 @@ public final class DiaryMusicLibraryScreen extends Screen {
         y = (height - h) / 2;
         var snapshot = LocalMenuMusic.library().snapshot();
         sourceTracks = snapshot.tracks();
+        if (feedbackStatus == null) feedbackStatus = snapshot.status();
         displayed = MusicLibraryView.select(sourceTracks, query, sort, favoritesOnly);
         rowsTop = h >= 220 ? 108 : 84;
         perPage = Math.max(1, (h - rowsTop - 60) / 22);
@@ -115,7 +120,7 @@ public final class DiaryMusicLibraryScreen extends Screen {
         favorites.setTooltip(Tooltip.create(Component.literal(text("Solo favoritos: ", "Favorites only: ")
             + (favoritesOnly ? "ON" : "OFF") + " · " + sourceTracks.stream().filter(LocalMusicLibrary.Track::favorite).count()
             + "/" + sourceTracks.size())));
-        nowPlaying = rowsTop > 84 ? button(x + 10, y + 84, w - 20, "", this::focusPlaying) : null;
+        nowPlaying = rowsTop > 84 ? button(x + 36, y + 84, w - 46, "", this::focusPlaying) : null;
         playbackTooltip = "";
         modeTooltip = "";
         cancelImportHint = null;
@@ -362,9 +367,51 @@ public final class DiaryMusicLibraryScreen extends Screen {
         QuarantineSceneRenderer.tick(1f / 20f);
         link.tick();
         search.tick();
+        updateFeedback(LocalMenuMusic.library().snapshot());
+        if (LocalMenuMusic.isPlaying() && !MotionPolicy.isReduced()) recordTurns = (recordTurns + 0.018f) % 1f;
         if (!search.getValue().equals(query)) refreshView();
         if (!LocalMenuMusic.library().snapshot().tracks().equals(sourceTracks)) rebuildWidgets();
         updateControls();
+    }
+
+    private static int statusKind(String code) {
+        return switch (code) {
+            case "imported", "recovered", "renamed", "favorite_changed", "removed" -> 1;
+            case "invalid_link", "unsupported", "spotify", "unsupported_platform", "runtime_missing",
+                 "runtime_error", "missing_tools", "too_large", "timeout", "storage_error", "playback_error",
+                 "import_failed", "full", "cache_full", "cleanup_error" -> -1;
+            default -> 0;
+        };
+    }
+
+    private void updateFeedback(LocalMusicLibrary.Snapshot snapshot) {
+        if (snapshot.status().equals(feedbackStatus)) return;
+        feedbackStatus = snapshot.status();
+        if (snapshot.busy()) return;
+        // Tick-only, not render/init: resizing and a persistent result never replay a cue.
+        if (List.of("imported", "recovered").contains(feedbackStatus)) UiSounds.success();
+        else if (statusKind(feedbackStatus) < 0) UiSounds.error();
+    }
+
+    private void drawStatus(GuiGraphics graphics, String code, String message) {
+        int kind = statusKind(code);
+        int textX = x + 10;
+        int color = DiaryChrome.INK_SUBTITLE;
+        if (kind != 0) {
+            color = kind > 0 ? 0xFF35502B : 0xFF7A3026;
+            graphics.fill(x + 8, y + 20, x + w - 8, y + 33, kind > 0 ? 0x18576F3B : 0x187D3525);
+            graphics.fill(x + 8, y + 20, x + 10, y + 33, color);
+            if (kind > 0) {
+                graphics.fill(x + 13, y + 26, x + 15, y + 28, color);
+                graphics.fill(x + 15, y + 24, x + 17, y + 26, color);
+                graphics.fill(x + 17, y + 22, x + 19, y + 24, color);
+            } else {
+                graphics.fill(x + 15, y + 22, x + 17, y + 27, color);
+                graphics.fill(x + 15, y + 29, x + 17, y + 30, color);
+            }
+            textX += 12;
+        }
+        graphics.drawString(font, DiaryChrome.fitText(font, message, x + w - 10 - textX), textX, y + 22, color, false);
     }
 
     @Override
@@ -450,6 +497,8 @@ public final class DiaryMusicLibraryScreen extends Screen {
         DiaryChrome.drawPanelShadow(graphics, x, y, w, h);
         PaperTexture.drawTornSheet(graphics, x, y, w, h, PaperTexture.PaperKind.OFFICIAL);
         super.render(graphics, mouseX, mouseY, partialTick);
+        if (nowPlaying != null) PlaybackSeal.draw(graphics, x + 10, y + 84,
+            LocalMenuMusic.isPlaying(), LocalMenuMusic.isPaused(), recordTurns);
         var snapshot = LocalMenuMusic.library().snapshot();
         String title = text("Música", "Music") + " " + displayed.size() + "/" + snapshot.tracks().size()
             + " · " + (displayed.isEmpty() ? 0 : page * perPage + 1) + "-" + Math.min(displayed.size(), (page + 1) * perPage)
@@ -468,7 +517,7 @@ public final class DiaryMusicLibraryScreen extends Screen {
         boolean importing = snapshot.busy() && snapshot.status().equals("importing");
         var progress = LocalMenuMusic.library().progress();
         String statusText = importing ? importStatus(progress) : status(code);
-        graphics.drawString(font, DiaryChrome.fitText(font, statusText, w - 20), x + 10, y + 22, DiaryChrome.INK_SUBTITLE, false);
+        drawStatus(graphics, importing ? "importing" : code, statusText);
         if (importing) drawImportProgress(graphics, progress);
     }
 

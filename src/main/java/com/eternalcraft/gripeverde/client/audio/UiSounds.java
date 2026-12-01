@@ -167,7 +167,10 @@ public class UiSounds {
     public static void tab() {
         safePlay("tab", ModSounds.UI_TAB, VOL_CLICK_MAIN, 0.99f + rand(0.04f));
     }
-    public static void success() { buttonSection(); }
+    /** Completion is a soft resolved tone, distinct from the action's button click. */
+    public static void success() {
+        safePlay("success", ModSounds.UI_SUCCESS, 0.30f, 1.0f);
+    }
     public static void clickCreate() {
         safePlay("click_create", ModSounds.UI_CLICK_CREATE, VOL_CLICK_MAIN, 1.00f + rand(0.04f));
     }

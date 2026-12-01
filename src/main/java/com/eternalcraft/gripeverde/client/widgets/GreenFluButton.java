@@ -65,8 +65,7 @@ public class GreenFluButton extends AbstractButton {
         boolean motionDisabled = MotionPolicy.isReduced();
         if (motionDisabled) hoverAnim.snapTo(hovered);
         else {
-            hoverAnim.setTarget(hovered);
-            hoverAnim.tick(partialTick/20f);
+            hoverAnim.animate(hovered, false);
         }
         float t=hoverAnim.getEased();
         boolean pressed=!motionDisabled&&pressTicks>0&&active;

@@ -29,6 +29,8 @@ STUBS = {name: PUBLIC[name] for name in KEYS}
 STUBS['net/minecraft/client/gui/screens/Screen.java'] = STUBS['net/minecraft/client/gui/screens/Screen.java'].replace(
     'public void tick(){}', 'public void setInitialFocus(com.eternalcraft.gripeverde.client.widgets.DiaryTextField field){field.focused=true;}public void tick(){}')
 STUBS.update({
+    P+'client/audio/UiSounds.java': 'package com.eternalcraft.gripeverde.client.audio;public class UiSounds{public static int successes,errors;public static void success(){successes++;}public static void error(){errors++;}}',
+    P+'client/render/PlaybackSeal.java': (ROOT / ('src/main/java/'+P+'client/render/PlaybackSeal.java')).read_text(),
     P+'client/util/MotionPolicy.java': 'package com.eternalcraft.gripeverde.client.util;public class MotionPolicy{public static boolean reduced;public static boolean isReduced(){return reduced;}}',
     'org/lwjgl/glfw/GLFW.java': 'package org.lwjgl.glfw;public class GLFW{public static final int GLFW_KEY_ENTER=257,GLFW_KEY_KP_ENTER=335,GLFW_KEY_PAGE_UP=266,GLFW_KEY_PAGE_DOWN=267,GLFW_KEY_HOME=268,GLFW_KEY_END=269,GLFW_KEY_F=70,GLFW_KEY_L=76,GLFW_KEY_ESCAPE=256,GLFW_KEY_SPACE=32,GLFW_KEY_LEFT=263,GLFW_KEY_RIGHT=262,GLFW_MOD_CONTROL=2,GLFW_MOD_ALT=4;}',
     P+'client/widgets/DiaryButton.java': '''package com.eternalcraft.gripeverde.client.widgets;
@@ -254,6 +256,32 @@ public class MusicExperienceHarness{
  lib.state=new LocalMusicLibrary.Snapshot(tracks,true,false,"ready");
  var screen=new DiaryMusicLibraryScreen(new Screen(Component.literal("parent")));screen.rebuild(480,360);
  switch(args[0]){
+ case "feedback":
+ lib.state=new LocalMusicLibrary.Snapshot(tracks,true,true,"importing");screen.tick();
+ lib.state=new LocalMusicLibrary.Snapshot(tracks,true,false,"imported");screen.tick();
+ check(UiSounds.successes==1&&UiSounds.errors==0,"completion cue missing");
+ screen.rebuild(320,280);for(int i=0;i<20;i++)screen.tick();
+ check(UiSounds.successes==1,"resize/repeated tick replayed completion");
+ lib.state=new LocalMusicLibrary.Snapshot(tracks,true,true,"importing");screen.tick();
+ lib.state=new LocalMusicLibrary.Snapshot(tracks,true,false,"runtime_error");screen.tick();screen.tick();
+ check(UiSounds.errors==1,"failure cue missing or repeated");
+ var reopened=new DiaryMusicLibraryScreen(null);reopened.rebuild(320,280);reopened.tick();
+ check(UiSounds.errors==1,"opening old error sounded like a new failure");
+ lib.state=new LocalMusicLibrary.Snapshot(tracks,true,false,"cancelled");screen.tick();
+ check(UiSounds.errors==1,"cancel treated as failure");break;
+ case "record":
+ LocalMenuMusic.playing="t0";screen.tick();float angle=(float)field(screen,"recordTurns");
+ check(angle>0,"record did not turn while playing");
+ LocalMenuMusic.paused=true;for(int i=0;i<20;i++)screen.tick();
+ check((float)field(screen,"recordTurns")==angle,"paused record moved");
+ LocalMenuMusic.paused=false;com.eternalcraft.gripeverde.client.util.MotionPolicy.reduced=true;
+ for(int i=0;i<20;i++)screen.tick();check((float)field(screen,"recordTurns")==angle,"reduced motion moved record");
+ for(boolean playing:new boolean[]{false,true})for(boolean paused:new boolean[]{false,true})for(float phase:new float[]{0,0.25f,0.5f,0.75f,Float.NaN}){
+  var g=new net.minecraft.client.gui.GuiGraphics();
+  com.eternalcraft.gripeverde.client.render.PlaybackSeal.draw(g,10,20,playing,paused,phase);
+  for(var r:g.rectangles)check(r.x()>=10&&r.y()>=20&&r.right()<=30&&r.bottom()<=40,"record overflowed its reserved column");
+ }
+ break;
  case "search":
  var before=List.copyOf(tracks);
  check(MusicLibraryView.select(tracks,"CAFE música",MusicLibraryView.Sort.IMPORTED,false).size()==40,"out of order/accent search failed");
@@ -460,7 +488,7 @@ class Executable(unittest.TestCase):
                 paths.append(str(path))
             subprocess.run(['javac', '--release', '17', '-encoding', 'UTF-8', '-d', temp, *paths], check=True, timeout=60)
             subprocess.run(['java', '-cp', temp, 'MusicScreenHarness'], check=True, timeout=30)
-            for case in ('search', 'filters', 'mouse_controls', 'player', 'resize', 'mixed', 'empty_actions', 'hints', 'page_badge', 'empty_layouts', 'reduced_progress', 'tools_resize', 'rename_selection', 'tools_stable', 'tools_badges', 'rename_unicode'):
+            for case in ('feedback', 'record', 'search', 'filters', 'mouse_controls', 'player', 'resize', 'mixed', 'empty_actions', 'hints', 'page_badge', 'empty_layouts', 'reduced_progress', 'tools_resize', 'rename_selection', 'tools_stable', 'tools_badges', 'rename_unicode'):
                 with self.subTest(experience=case):
                     subprocess.run(['java', '-cp', temp, 'MusicExperienceHarness', case], check=True, timeout=30)
 
