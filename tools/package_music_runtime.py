@@ -2,12 +2,14 @@
 """Bundle pinned native distributions at build time; never download code in Minecraft.
 
 Large archives live in the Gradle cache/build output, not Git. The lock pins both
-release paths and SHA-256. Original distributions (including their notices) are
-kept intact in the JAR. Only required executables/DLLs are installed at runtime.
+release paths and SHA-256. All distribution contents (including notices) remain unmodified; ZIPs are
+losslessly repacked as stored ZIP streams inside XZ to avoid double compression. Only required executables/DLLs are installed at runtime.
 """
 from pathlib import Path, PurePosixPath
 import hashlib
 import json
+import lzma
+import tempfile
 import os
 import re
 import shutil
@@ -75,20 +77,67 @@ def inventory(asset, path):
     return files
 
 
+def compact_zip(source, destination):
+    """Retain every entry byte, including upstream notices, with solid XZ/BCJ."""
+    with tempfile.TemporaryDirectory(prefix='gv-runtime-', dir=destination.parent) as temp:
+        stored = Path(temp) / 'distribution.zip'
+        with zipfile.ZipFile(source) as original, zipfile.ZipFile(stored, 'w', compression=zipfile.ZIP_STORED) as target:
+            target.comment = original.comment
+            for entry in original.infolist():
+                info = zipfile.ZipInfo(entry.filename, entry.date_time)
+                info.external_attr = entry.external_attr
+                info.comment = entry.comment
+                with original.open(entry) as inp, target.open(info, 'w', force_zip64=True) as out:
+                    shutil.copyfileobj(inp, out, 1024 * 1024)
+        with stored.open('rb') as inp, lzma.open(destination, 'wb', filters=[
+                {'id': lzma.FILTER_X86}, {'id': lzma.FILTER_LZMA2, 'preset': 6}]) as out:
+            shutil.copyfileobj(inp, out, 1024 * 1024)
+
+
 def package(lock, output, cache):
+    if lock.get('platform') != 'windows-x86_64':
+        raise ValueError('Unsupported runtime platform')
+    for asset in lock['assets']:
+        if asset['kind'] not in ('raw', 'zip') or not re.fullmatch(r'[A-Za-z0-9_-][A-Za-z0-9_.-]*', asset['name']):
+            raise ValueError('Unsafe runtime archive name/kind')
     cache.mkdir(parents=True, exist_ok=True)
     output.mkdir(parents=True, exist_ok=True)
+    decoder = ROOT / 'tools/vendor/xz-1.10.jar'
+    decoder_info = json.loads((ROOT / 'tools/vendor/xz-1.10.json').read_text())
+    if sha256(decoder) != decoder_info['jar_sha256'] or decoder.stat().st_size != decoder_info['jar_size']:
+        raise ValueError('Embedded decoder checksum mismatch')
+    shutil.copyfile(decoder, output / 'xz-decoder.jar')
+    # Native versions/hashes are unchanged: reuse an already verified extraction.
     lines = ['id=' + hashlib.sha256(json.dumps(lock, sort_keys=True).encode()).hexdigest()[:20],
-             'platform=windows-x86_64']
+             'platform=windows-x86_64', 'decoder.name=xz-decoder.jar',
+             'decoder.size=' + str(decoder.stat().st_size), 'decoder.sha256=' + decoder_info['jar_sha256']]
     native = []
     names = set()
+    report = []
+    expected_outputs = {'bundle.properties', 'provenance.json', 'THIRD_PARTY_MUSIC.md',
+                        'xz-decoder.jar', 'compression-report.json', 'decoder-provenance.json', 'licenses'}
     for index, asset in enumerate(lock['assets']):
         archive = fetch(asset, cache)
-        shutil.copyfile(archive, output / asset['name'])
+        contents = inventory(asset, archive)
+        packed_name = asset['name'] + ('.xz' if asset['kind'] == 'zip' else '')
+        packed = output / packed_name
+        temporary = output / (packed_name + '.part')
+        try:
+            if asset['kind'] == 'zip':
+                compact_zip(archive, temporary)
+            else:
+                shutil.copyfile(archive, temporary)
+            temporary.replace(packed)
+        finally:
+            temporary.unlink(missing_ok=True)
+        expected_outputs.add(packed_name)
+        report.append(dict(name=asset['name'], upstream_bytes=archive.stat().st_size,
+                           packaged_bytes=packed.stat().st_size, sha256=sha256(packed)))
         prefix = f'archive.{index}.'
-        lines.extend([prefix + 'name=' + asset['name'], prefix + 'sha256=' + asset['sha256'],
-                      prefix + 'size=' + str(archive.stat().st_size), prefix + 'kind=' + asset['kind']])
-        for name, entry, size, digest in inventory(asset, archive):
+        lines.extend([prefix + 'name=' + packed_name, prefix + 'sha256=' + sha256(packed),
+                      prefix + 'size=' + str(packed.stat().st_size),
+                      prefix + 'kind=' + ('zip.xz' if asset['kind'] == 'zip' else asset['kind'])])
+        for name, entry, size, digest in contents:
             if name in names:
                 raise ValueError('Duplicate native filename')
             names.add(name)
@@ -102,6 +151,19 @@ def package(lock, output, cache):
                       prefix + 'entry=' + entry, prefix + 'size=' + str(size), prefix + 'sha256=' + digest])
     (output / 'bundle.properties').write_text('\n'.join(lines) + '\n', encoding='ascii')
     (output / 'provenance.json').write_text(json.dumps(lock, indent=2) + '\n')
+    (output / 'decoder-provenance.json').write_text(json.dumps(decoder_info, indent=2) + '\n')
+    summary = dict(archives=report, upstream_bytes=sum(a['upstream_bytes'] for a in report),
+                   packaged_bytes=sum(a['packaged_bytes'] for a in report) + decoder.stat().st_size)
+    (output / 'compression-report.json').write_text(json.dumps(summary, indent=2) + '\n')
+    # Remove obsolete upstream ZIPs from incremental Gradle builds, never cache downloads.
+    for child in output.iterdir():
+        if child.name not in expected_outputs:
+            if child.is_dir():
+                shutil.rmtree(child)
+            else:
+                child.unlink()
+    print('Runtime archive bytes: ' + str(summary['upstream_bytes']) + ' -> '
+          + str(summary['packaged_bytes']) + ' (including embedded decoder)')
     shutil.copyfile(ROOT / 'docs/THIRD_PARTY_MUSIC.md', output / 'THIRD_PARTY_MUSIC.md')
     shutil.copytree(ROOT / 'docs/licenses/music', output / 'licenses', dirs_exist_ok=True)
     print('Embedded music runtime: ' + str(len(native)) + ' verified executable/DLL files')

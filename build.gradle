@@ -37,6 +37,7 @@ sourceSets.main.resources { srcDir layout.buildDirectory.dir('generated/musicRun
 tasks.register('prepareEmbeddedMusicRuntime', Exec) {
     inputs.file('tools/music-runtime.lock.json')
     inputs.file('tools/package_music_runtime.py')
+    inputs.dir('tools/vendor')
     inputs.file('docs/THIRD_PARTY_MUSIC.md')
     inputs.dir('docs/licenses/music')
     outputs.dir(layout.buildDirectory.dir('generated/musicRuntime'))

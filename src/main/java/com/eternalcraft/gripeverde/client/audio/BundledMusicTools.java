@@ -44,7 +44,7 @@ public final class BundledMusicTools {
         if (archiveCount < 1) throw new IOException("runtime_error");
         for (int i = 0; i < archiveCount; i++) {
             String kind = manifest.getProperty("archive." + i + ".kind", "");
-            if (!kind.equals("raw") && !kind.equals("zip")) throw new IOException("runtime_error");
+            if (!kind.equals("raw") && !kind.equals("zip") && !kind.equals("zip.xz")) throw new IOException("runtime_error");
         }
         int count = integer(manifest, "file.count", 100);
         for (int i = 0; i < count; i++) {
@@ -72,36 +72,45 @@ public final class BundledMusicTools {
         Path stage = Files.createTempDirectory(parent, "extract-");
         try {
             int archives = integer(manifest, "archive.count", 10);
+            boolean compressed = false;
             for (int i = 0; i < archives; i++) {
-                String prefix = "archive." + i + ".";
-                String name = manifest.getProperty(prefix + "name", "");
-                if (!name.matches("[A-Za-z0-9_.-]+")) throw new IOException("runtime_error");
-                Path archive = stage.resolve("payload-" + i);
-                try (InputStream input = resource(name)) {
-                    copyVerified(input, archive, number(manifest, prefix + "size"), manifest.getProperty(prefix + "sha256", ""));
-                }
-                if ("raw".equals(manifest.getProperty(prefix + "kind"))) {
-                    final int source = i;
-                    var matching = files.stream().filter(file -> file.archive() == source).toList();
-                    if (matching.size() != 1) throw new IOException("runtime_error");
-                    NativeFile file = matching.get(0);
-                    try (InputStream input = Files.newInputStream(archive)) { copyVerified(input, stage.resolve(file.name()), file.size(), file.sha256()); }
-                } else {
-                    try (ZipInputStream zip = new ZipInputStream(Files.newInputStream(archive))) {
-                        java.util.zip.ZipEntry entry;
-                        while ((entry = zip.getNextEntry()) != null) {
-                            for (NativeFile file : files) {
-                                if (file.archive() == i && file.entry().equals(entry.getName())) {
-                                    // Destination comes from a validated flat name, never the ZIP path.
-                                    copyVerified(zip, stage.resolve(file.name()), file.size(), file.sha256());
+                compressed |= "zip.xz".equals(manifest.getProperty("archive." + i + ".kind"));
+            }
+            try (Decoder decoder = compressed ? decoder(manifest, stage) : null) {
+                for (int i = 0; i < archives; i++) {
+                    String prefix = "archive." + i + ".";
+                    String name = manifest.getProperty(prefix + "name", "");
+                    if (!name.matches("[A-Za-z0-9_.-]+")) throw new IOException("runtime_error");
+                    Path archive = stage.resolve("payload-" + i);
+                    try (InputStream input = resource(name)) {
+                        copyVerified(input, archive, number(manifest, prefix + "size"), manifest.getProperty(prefix + "sha256", ""));
+                    }
+                    if ("raw".equals(manifest.getProperty(prefix + "kind"))) {
+                        final int source = i;
+                        var matching = files.stream().filter(file -> file.archive() == source).toList();
+                        if (matching.size() != 1) throw new IOException("runtime_error");
+                        NativeFile file = matching.get(0);
+                        try (InputStream input = Files.newInputStream(archive)) { copyVerified(input, stage.resolve(file.name()), file.size(), file.sha256()); }
+                    } else {
+                        try (InputStream input = Files.newInputStream(archive);
+                             ZipInputStream zip = new ZipInputStream("zip.xz".equals(manifest.getProperty(prefix + "kind"))
+                                 ? bounded(decoder.open(input)) : input)) {
+                            java.util.zip.ZipEntry entry;
+                            while ((entry = zip.getNextEntry()) != null) {
+                                for (NativeFile file : files) {
+                                    if (file.archive() == i && file.entry().equals(entry.getName())) {
+                                        // Destination comes from a validated flat name, never the ZIP path.
+                                        copyVerified(zip, stage.resolve(file.name()), file.size(), file.sha256());
+                                    }
                                 }
+                                zip.closeEntry();
                             }
-                            zip.closeEntry();
                         }
                     }
+                    Files.delete(archive);
                 }
-                Files.delete(archive);
             }
+            Files.deleteIfExists(stage.resolve("xz-decoder.jar"));
             if (!valid(stage, files)) throw new IOException("runtime_error");
             try (InputStream input = resource("THIRD_PARTY_MUSIC.md")) {
                 Files.copy(input, stage.resolve("THIRD_PARTY_MUSIC.md"));
@@ -114,6 +123,52 @@ public final class BundledMusicTools {
             try { Files.move(stage, destination, StandardCopyOption.ATOMIC_MOVE); }
             catch (java.nio.file.AtomicMoveNotSupportedException e) { Files.move(stage, destination); }
         } finally { cleanup(stage); }
+    }
+
+    /** Isolated loader prevents collisions with another mod's compression library. */
+    private record Decoder(java.net.URLClassLoader loader,
+                           java.lang.reflect.Constructor<? extends InputStream> factory) implements AutoCloseable {
+        InputStream open(InputStream input) throws IOException {
+            try { return factory.newInstance(input, 64 * 1024); } // KiB: hard decoder memory limit.
+            catch (ReflectiveOperationException e) { throw new IOException("runtime_error", e); }
+        }
+        @Override public void close() throws IOException { loader.close(); }
+    }
+
+    private static Decoder decoder(Properties manifest, Path stage) throws IOException {
+        Path jar = stage.resolve("xz-decoder.jar");
+        try (InputStream input = resource("xz-decoder.jar")) {
+            copyVerified(input, jar, number(manifest, "decoder.size"), manifest.getProperty("decoder.sha256", ""));
+        }
+        java.net.URLClassLoader loader = new java.net.URLClassLoader(
+            new java.net.URL[]{jar.toUri().toURL()}, ClassLoader.getPlatformClassLoader());
+        try {
+            var factory = Class.forName("org.tukaani.xz.XZInputStream", true, loader)
+                .asSubclass(InputStream.class).getConstructor(InputStream.class, int.class);
+            return new Decoder(loader, factory);
+        } catch (ReflectiveOperationException | LinkageError e) {
+            loader.close();
+            throw new IOException("runtime_error", e);
+        }
+    }
+
+    /** Bound even unselected ZIP entries while scanning a decompressed distribution. */
+    private static InputStream bounded(InputStream source) {
+        return new java.io.FilterInputStream(source) {
+            private long total;
+            private void account(int count) throws IOException {
+                if (count > 0) total += count;
+                if (total > 1024L * 1024 * 1024 || Thread.currentThread().isInterrupted()) {
+                    throw new IOException("runtime_error");
+                }
+            }
+            @Override public int read() throws IOException {
+                int value = in.read(); account(value < 0 ? 0 : 1); return value;
+            }
+            @Override public int read(byte[] bytes, int offset, int length) throws IOException {
+                int count = in.read(bytes, offset, length); account(count); return count;
+            }
+        };
     }
 
     private static InputStream resource(String name) throws IOException {

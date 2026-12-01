@@ -5,6 +5,8 @@ Native Windows versions and Vorbis conversion run separately against the built J
 from pathlib import Path
 import hashlib
 import json
+import io
+import lzma
 import shutil
 import subprocess
 import sys
@@ -28,7 +30,7 @@ def fixture(work):
         assets.append(dict(name=name, kind='raw', sha256=digest, url='https://github.com/test/test/releases/download/v1/' + name))
     for name, files in [('ffmpeg.zip', {'bundle/bin/ffmpeg.exe': b'MZ fixture ffmpeg',
                                       'bundle/bin/ffprobe.exe': b'MZ fixture ffprobe',
-                                      'bundle/bin/avcodec.dll': b'MZ fixture DLL',
+                                      'bundle/bin/avcodec.dll': b'MZ fixture DLL' + bytes(range(256)) * 8192,
                                       'bundle/LICENSE.txt': b'original upstream license',
                                       '../../outside.txt': b'not installed'}),
                         ('deno.zip', {'deno.exe': b'MZ fixture deno'})]:
@@ -55,6 +57,11 @@ public class BundleHarness {static void check(boolean b,String why){if(!b)throw 
  check(Files.exists(tools.ffmpegDirectory().resolve("ffmpeg.exe"))&&Files.exists(tools.ffmpegDirectory().resolve("ffprobe.exe"))&&Files.exists(tools.deno()),"not self-contained");
  check(Files.exists(tools.ffmpegDirectory().resolve("avcodec.dll")),"shared runtime DLL omitted");
  check(!Files.exists(root.resolve("outside.txt")),"ZIP path escaped runtime");
+ if(args.length>2){System.out.println("Legacy ZIP compatibility passed");return;}
+ Path decoder=Path.of(args[1]).resolve("gripeverde/music-runtime/xz-decoder.jar");byte[] decoderOriginal=Files.readAllBytes(decoder);
+ Files.writeString(decoder,"tampered decoder");
+ try{BundledMusicTools.prepare(root.resolve("bad-decoder"));throw new AssertionError("tampered decoder loaded");}catch(java.io.IOException expected){}
+ Files.write(decoder,decoderOriginal);
  var second=BundledMusicTools.prepare(root);check(tools.equals(second),"verified cache not reused");
  Files.writeString(tools.ffmpegDirectory().resolve("injected.dll"),"unverified DLL");
  var safe=BundledMusicTools.prepare(root);check(!Files.exists(safe.ffmpegDirectory().resolve("injected.dll")),"unlisted adjacent DLL was trusted");
@@ -84,11 +91,41 @@ class Packaging(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             lock, output, cache = fixture(Path(temp))
             self.assertIn('file.count=5', (output / 'bundle.properties').read_text())
-            self.assertEqual(package.sha256(output / 'ffmpeg.zip'), lock['assets'][1]['sha256'])
-            with zipfile.ZipFile(output / 'ffmpeg.zip') as archive:
-                self.assertIn('bundle/LICENSE.txt', archive.namelist())
+            with zipfile.ZipFile(io.BytesIO(lzma.decompress((output / 'ffmpeg.zip.xz').read_bytes()))) as archive:
+                self.assertEqual(archive.read('bundle/LICENSE.txt'), b'original upstream license')
+                self.assertEqual(archive.read('../../outside.txt'), b'not installed')
+                self.assertTrue(all(e.compress_type == zipfile.ZIP_STORED for e in archive.infolist()))
+            self.assertEqual(package.sha256(cache / lock['assets'][1]['sha256']), lock['assets'][1]['sha256'])
+            self.assertTrue((output / 'xz-decoder.jar').is_file())
             self.assertTrue((output / 'licenses/yt-dlp-THIRD_PARTY_LICENSES.txt').is_file())
             self.assertTrue((output / 'provenance.json').is_file())
+
+    def test_incremental_build_drops_old_archives_and_preserves_contents(self):
+        with tempfile.TemporaryDirectory() as temp:
+            lock, output, cache = fixture(Path(temp))
+            (output / 'ffmpeg.zip').write_bytes(b'stale original distribution')
+            package.package(lock, output, cache)
+            self.assertFalse((output / 'ffmpeg.zip').exists())
+            self.assertFalse(list(output.glob('*.part')))
+            for asset in lock['assets']:
+                if asset['kind'] != 'zip':
+                    continue
+                with zipfile.ZipFile(cache / asset['sha256']) as original, zipfile.ZipFile(
+                        io.BytesIO(lzma.decompress((output / (asset['name'] + '.xz')).read_bytes()))) as packed:
+                    self.assertEqual(original.namelist(), packed.namelist())
+                    for name in original.namelist():
+                        self.assertEqual(original.read(name), packed.read(name))
+
+    def test_compaction_reduces_representative_redundant_binary_data(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            # Synthetic PE-like repeated instruction/data sections, NOT a real size benchmark.
+            data = bytes(range(256)) * 4096
+            with zipfile.ZipFile(root / 'input.zip', 'w', zipfile.ZIP_DEFLATED) as archive:
+                for name in ('first.dll', 'second.dll', 'LICENSE'):
+                    archive.writestr(name, data)
+            package.compact_zip(root / 'input.zip', root / 'output.xz')
+            self.assertLess((root / 'output.xz').stat().st_size, (root / 'input.zip').stat().st_size)
 
     def test_lock_and_build_gate(self):
         lock = json.loads((ROOT / 'tools/music-runtime.lock.json').read_text())
@@ -118,6 +155,19 @@ class Executable(unittest.TestCase):
             harness.write_text(HARNESS)
             subprocess.run(['javac', '--release', '17', '-d', temp, str(source), str(harness)], check=True, timeout=60)
             subprocess.run(['java', '-cp', temp, 'BundleHarness', str(work / 'music cache 100%'), temp], check=True, timeout=30)
+            output = work / 'gripeverde/music-runtime'
+            props = dict(line.split('=', 1) for line in (output / 'bundle.properties').read_text().splitlines())
+            for index in range(int(props['archive.count'])):
+                prefix = f'archive.{index}.'
+                if props[prefix + 'kind'] == 'zip.xz':
+                    name = props[prefix + 'name'][:-3]
+                    payload = lzma.decompress((output / props[prefix + 'name']).read_bytes())
+                    (output / name).write_bytes(payload)
+                    props.update({prefix + 'name': name, prefix + 'kind': 'zip',
+                                  prefix + 'size': str(len(payload)), prefix + 'sha256': hashlib.sha256(payload).hexdigest()})
+            (output / 'yt-dlp.exe').write_bytes(b'MZ fixture yt-dlp')
+            (output / 'bundle.properties').write_text('\n'.join(k + '=' + v for k, v in props.items()) + '\n')
+            subprocess.run(['java', '-cp', temp, 'BundleHarness', str(work / 'legacy cache'), temp, 'legacy'], check=True, timeout=30)
 
 
 if __name__ == '__main__':

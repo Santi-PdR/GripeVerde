@@ -21,7 +21,8 @@ without updating the lock and reviewing its notices/source availability.
   Build recipes: https://github.com/yt-dlp/yt-dlp/tree/2026.10.26/bundle
 - **FFmpeg n8.1.3-27-g8dca1586f4**, LGPL **shared** Windows x64 distribution
   from BtbN/FFmpeg-Builds, release `autobuild-2026-10-31-12-59`.
-  Original distribution is retained intact, including its notices and documents.
+  Every distribution entry is retained byte-for-byte, including notices and
+  documents. ZIP containers are losslessly repacked into a stored ZIP + XZ stream.
   Sources: https://github.com/FFmpeg/FFmpeg/tree/8dca1586f4
   Builder and dependency recipes:
   https://github.com/BtbN/FFmpeg-Builds/tree/autobuild-2026-10-31-12-59
@@ -29,11 +30,19 @@ without updating the lock and reviewing its notices/source availability.
   `licenses/`. Shared DLLs remain separate files, not linked into Java classes.
 - **Deno 2.9.8**, Windows x64 distribution, for yt-dlp's JavaScript challenges.
   Source and dependencies: https://github.com/denoland/deno/tree/v2.9.8
-  Deno project MIT license is included in `licenses/` and the original ZIP is
-  retained intact in the JAR. Its dependency sources are pinned by the upstream
+  Deno project MIT license is included in `licenses/`; every original ZIP entry
+  remains in the losslessly compressed distribution inside the JAR. Its dependency sources are pinned by the upstream
   release and lockfiles. The MIT project notice alone must not be represented
   as the license of every third-party dependency: review their attribution and
   redistribution requirements before a public release.
+
+- **XZ for Java 1.10**, a small Java decoder for the compact distribution wrapper.
+  Source commit: https://github.com/tukaani-project/xz-java/tree/0f5ee02ca950b5e7cdadf89f8c314388092ad64c
+  License: **0BSD**; complete COPYING, AUTHORS and license text are included.
+  Reviewed source/JAR hashes and build provenance: `tools/vendor/xz-1.10.json`
+  and `tools/vendor/README.md`. This does not change any native program or its
+  license. Decoder memory is capped at 64 MiB; the library is not put on Forge's
+  global class path, and is verified before its isolated local load.
 
 These programs remain governed by their respective licenses. GripeVerde does
 not relicense them. Attribution and source links must accompany redistribution;
@@ -51,8 +60,12 @@ it does not silently install packages or depend on PATH. macOS/Linux/ARM runtime
 bundles are not claimed to be included. Adding them requires locked distributions,
 notices, extraction tests and a native smoke test for each platform.
 
-The JAR grows significantly (roughly 150 MiB of native distributions in addition
-to the mod), and first use requires several hundred MiB of free disk for the
-verified extraction and its temporary archives. Downloading a track still
+Native distributions still dominate the JAR. They now use lossless solid XZ
+compression rather than embedding the upstream compressed ZIP containers as-is.
+`compression-report.json` records upstream and shipped byte counts, including the
+141,440-byte decoder; CI reports the actual built JAR separately. No songs or
+executable/DLL bytes are removed or transcoded. First use still requires several
+hundred MiB of free disk for verified extraction and temporary archives; smaller
+download size does not imply smaller installed executable files. Downloading a track still
 requires internet access and permission to use the content. No embedded runtime
 can make DRM-protected Spotify links into downloadable audio.

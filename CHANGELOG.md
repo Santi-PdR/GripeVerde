@@ -1,3 +1,14 @@
+## En desarrollo — Compresión del mod sin quitar funciones
+
+- FFmpeg y Deno reempaquetados con compresión sólida XZ/BCJ, conservando todos
+  sus archivos y licencias, sin modificar EXE/DLL ni quitar las cuatro canciones.
+- Decoder pequeño y verificado dentro del JAR, cargado aisladamente solo para
+  extraer el motor; no exige instalaciones ni descargas de herramientas al jugar.
+- Reutiliza la caché nativa verificada y retira ZIP obsoletos del build incremental.
+- CI mide el JAR real, detecta payload duplicado y mantiene la prueba Windows de
+  ejecutables y conversión Vorbis. Ahorro definitivo pendiente de esa medición.
+  [Alcance, comparación y pruebas](docs/COMPRESION_DEL_MOD.md).
+
 ## En desarrollo — Luna y halos procedurales
 
 - Luna con radio limitado también por la altura: conserva su escala normal y
