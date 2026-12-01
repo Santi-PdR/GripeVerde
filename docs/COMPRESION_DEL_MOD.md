@@ -83,3 +83,12 @@ No se sustituye la release estable ni se cambia la versión pública en esta tan
 Suite local completa: **252 tests OK, uno omitido por falta de PowerShell**.
 La CI ejecutó además las comprobaciones nativas Windows correctamente. El mod
 sigue siendo autocontenido; la release estable no fue reemplazada.
+
+## Segunda reducción: historiales regionales
+
+La siguiente tanda conserva esta compresión nativa y elimina del JAR únicamente
+historiales regionales byte-idénticos al documento común. El JAR real pasa de
+120.222.532 a **118.626.867 bytes**: otros **1.595.665 bytes menos**, para un ahorro
+acumulado de **38.810.007 bytes (24,65 %)** frente al original de 157.436.874 bytes.
+CI y Windows verificados, sin publicar release. [Detalles, hashes y pruebas de
+compatibilidad regional](HISTORIAL_COMPACTO_Y_PREPARACION.md#resultado-real-de-ci).

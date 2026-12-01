@@ -5,8 +5,9 @@
 - Preparación musical con progreso real por fase: comprobar, extraer y verificar.
 - Cancelar también detiene la preparación; limpia staging y permite importar de
   nuevo sin heredar la interrupción anterior.
-- 253 tests locales OK, uno omitido; el ahorro adicional se medirá en el JAR de
-  CI. No cambia el fondo procedural ni la calidad de audio.
+- 253 tests locales OK, uno omitido; CI y Windows correctos. JAR real:
+  **120,2 → 118,6 MB**, otros 1.595.665 bytes menos; ahorro acumulado de 24,65 %.
+  No cambia el fondo procedural ni la calidad de audio. Sin publicar una release.
   [Alcance y pruebas](docs/HISTORIAL_COMPACTO_Y_PREPARACION.md).
 
 ## En desarrollo — Compresión del mod sin quitar funciones
