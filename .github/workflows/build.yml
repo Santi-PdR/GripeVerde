@@ -122,6 +122,8 @@ jobs:
         run: python3 tools/test_background_rain.py --require-java
       - name: Test connected searchlights and bounded geometry cache
         run: python3 tools/test_searchlight_geometry.py --require-java
+      - name: Test responsive moon phases, clipped craters and soft-blob profiles
+        run: python3 tools/test_procedural_moon.py --require-java
       - name: Test complete House screen layout, narrow pages and preview persistence
         run: python3 tools/test_house_layout.py --require-java
       - name: Test UI sound cooldowns and failure isolation

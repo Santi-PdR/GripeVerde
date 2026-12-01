@@ -1,3 +1,16 @@
+## En desarrollo — Luna y halos procedurales
+
+- Luna con radio limitado también por la altura: conserva su escala normal y
+  evita inflarse en ventanas ultrapanorámicas o bajas.
+- Cráteres proporcionales al disco, con detalle según tamaño y recorte a la zona
+  iluminada en todas las fases; los dos cuartos son ahora espejos exactos.
+- Geometría lunar reutilizada en ocho fases por radio, sin superficies externas.
+- Halos y humo con perfiles directos por radio, sin boxing ni vaciados completos
+  del mapa; se preservan exactamente las franjas anteriores del pincel blando.
+- 247 tests locales OK, uno omitido; 768 geometrías lunares, 56 estados del
+  renderer completo y 512 casos de halo nuevos. No se afirma una mejora de FPS.
+  [Alcance, coste y pruebas](docs/LUNA_PROCEDURAL_Y_HALO.md).
+
 ## En desarrollo — Idiomas compactos y filas legibles
 
 - Selector de idioma compacto: más espacio para filas sin reducir su altura,

@@ -418,7 +418,7 @@ public class AtmosphereRenderer {
     private static void renderMoon(GuiGraphics g, int w, int h) {
         int cx = moonCenterX(w);
         int cy = (int)(h * 0.18f);
-        int radius = (int)(w * 0.025f);
+        int radius = ProceduralMoon.radius(w, h);
 
         int phase = moonPhaseIndex < 0 ? 4 : moonPhaseIndex;  // fallback full
 
@@ -474,111 +474,30 @@ public class AtmosphereRenderer {
         }
     }
 
-    /** Dibuja SOLO la parte iluminada del disco lunar segun la fase.
-     *  Optimizado: usa intervalos por scanline en vez de loops por pixel (reduce de O(r^2) a O(r)). */
-    /**
-     * v0.208.0: la forma de la luna se resuelve una sola vez por radio y fase.
-     *
-     * Cada fase recorria sus filas -y cada fila pedia una o dos raices- para
-     * decidir donde empieza y donde acaba la luz. Esa cuenta da lo mismo en
-     * todos los cuadros del dia, asi que ahora se guarda como tramos
-     * {fila, x1, x2} relativos al centro y dibujar es recorrerlos.
-     */
-    private static int moonShapeRadius = -1;
-    private static int moonShapeCode = -1;
-    private static int[] moonSpans = new int[0];
-
-    private static int[] moonSpans(int radius, int shape) {
-        if (moonShapeRadius == radius && moonShapeCode == shape) return moonSpans;
-        int[] out = new int[(2 * radius + 3) * 6];
-        int n = 0;
-        int r2 = radius * radius;
-        if (shape == 4) {
-            for (int dy = -radius; dy <= radius; dy++) {
-                int dx = (int) Math.sqrt((double)(r2 - dy * dy));
-                out[n++] = dy; out[n++] = -dx; out[n++] = dx + 1;
-            }
-        } else if (shape == 2 || shape == 6) {
-            for (int dy = -radius; dy <= radius; dy++) {
-                int dx = (int) Math.sqrt((double)radius * radius - (double)dy * dy);
-                if (dx < 0) continue;
-                out[n++] = dy;
-                if (shape == 2) { out[n++] = 0; out[n++] = dx + 1; }
-                else { out[n++] = -dx; out[n++] = 0; }
-            }
-        } else {
-            int cxShadow = shape == 1 ? -radius / 2
-                : shape == 7 ? radius / 2
-                : shape == 3 ? -radius - 1
-                : radius + 1;
-            int rs2 = radius * radius;
-            for (int dy = -radius; dy <= radius; dy++) {
-                int dy2 = dy * dy;
-                if (dy2 > r2) continue;
-                int dxOuter = (int) Math.sqrt(r2 - dy2);
-                int fullL = -dxOuter;
-                int fullR = dxOuter;
-                if (dy2 > rs2) {
-                    out[n++] = dy; out[n++] = fullL; out[n++] = fullR + 1;
-                    continue;
-                }
-                int dxShadow = (int) Math.sqrt(rs2 - dy2);
-                int shL = cxShadow - dxShadow;
-                int shR = cxShadow + dxShadow;
-                if (fullR < shL || fullL > shR) {
-                    out[n++] = dy; out[n++] = fullL; out[n++] = fullR + 1;
-                } else if (shL <= fullL && shR >= fullR) {
-                    continue;
-                } else if (shL <= fullL) {
-                    int nl = shR + 1;
-                    if (nl <= fullR) { out[n++] = dy; out[n++] = nl; out[n++] = fullR + 1; }
-                } else if (shR >= fullR) {
-                    int nr = shL - 1;
-                    if (fullL <= nr) { out[n++] = dy; out[n++] = fullL; out[n++] = nr + 1; }
-                } else {
-                    if (fullL <= shL - 1) { out[n++] = dy; out[n++] = fullL; out[n++] = shL; }
-                    if (shR + 1 <= fullR) { out[n++] = dy; out[n++] = shR + 1; out[n++] = fullR + 1; }
-                }
-            }
-        }
-        moonSpans = java.util.Arrays.copyOf(out, n);
-        moonShapeRadius = radius;
-        moonShapeCode = shape;
-        return moonSpans;
-    }
+    // One bounded radius, all eight phases: stable geometry and crater masks
+    // are reused until the viewport changes the lunar radius.
+    private static final ProceduralMoon MOON_GEOMETRY = new ProceduralMoon();
 
     private static void drawMoonSpans(GuiGraphics g, int cx, int cy, int radius, int shape, int color) {
-        int[] spans = moonSpans(radius, shape);
+        drawMoonFace(g, cx, cy, MOON_GEOMETRY.get(radius, shape).face(), color);
+    }
+
+    private static void drawMoonFace(GuiGraphics g, int cx, int cy, int[] spans, int color) {
         for (int i = 0; i < spans.length; i += 3) {
-            int dy = spans[i];
-            g.fill(cx + spans[i + 1], cy + dy, cx + spans[i + 2], cy + dy + 1, color);
+            g.fill(cx + spans[i + 1], cy + spans[i], cx + spans[i + 2], cy + spans[i] + 1, color);
         }
     }
 
     private static void renderMoonPhase(GuiGraphics g, int cx, int cy, int radius, int phase) {
-        int moonLight = DiaryTheme.MOON_WHITE;
-
-        switch (phase) {
-            case 0: // new: nada iluminado
-                break;
-            case 4: // full: disco completo + crateres
-                drawMoonSpans(g, cx, cy, radius, 4, moonLight);
-                g.fill(cx - 3, cy - 2, cx - 1, cy,     0xFFB8AB88);
-                g.fill(cx + 1, cy + 1, cx + 3, cy + 3, 0xFFB8AB88);
-                g.fill(cx - 1, cy + 2, cx,     cy + 3, 0xFFB8AB88);
-                break;
-            case 2: // first quarter: mitad derecha
-                drawMoonSpans(g, cx, cy, radius, 2, moonLight);
-                break;
-            case 6: // last quarter: mitad izquierda
-                drawMoonSpans(g, cx, cy, radius, 6, moonLight);
-                break;
-            case 1: // waxing crescent: arco derecho
-            case 7: // waning crescent: arco izquierdo
-            case 3: // waxing gibbous: casi llena, sombra izquierda
-            case 5: // waning gibbous: casi llena, sombra derecha
-                drawMoonSpans(g, cx, cy, radius, phase, moonLight);
-                break;
+        if (phase == 0) return;
+        ProceduralMoon.Geometry geometry = MOON_GEOMETRY.get(radius, phase);
+        drawMoonFace(g, cx, cy, geometry.face(), DiaryTheme.MOON_WHITE);
+        int[] surface = geometry.surface();
+        for (int i = 0; i < surface.length; i += 4) {
+            // Soft lower rim and shadowed bowl, both clipped to lit face pixels.
+            int color = surface[i + 3] == 0 ? 0xFFC3B58F : 0xFFF0E5C0;
+            g.fill(cx + surface[i + 1], cy + surface[i],
+                cx + surface[i + 2], cy + surface[i] + 1, color);
         }
     }
 
@@ -714,31 +633,25 @@ public class AtmosphereRenderer {
      * de cada franja se guarda por radio y alto de franja; del anillo solo queda
      * el alfa, que si cambia.
      */
-    private static final java.util.HashMap<Integer, int[]> BLOB_BANDS = new java.util.HashMap<>();
+    // All supported radii have an independent, lazily built width profile.
+    // Sampling endpoints reproduces the old 2/3/4px bands without boxed map
+    // lookups or throwing away every profile when a map reaches its limit.
+    private static final int MAX_BLOB_RADIUS = 128;
+    private static final int[][] BLOB_WIDTHS = new int[MAX_BLOB_RADIUS + 1][];
 
-    private static int[] blobBands(int r, int rowStep) {
-        int key = (r << 3) | rowStep;
-        int[] cached = BLOB_BANDS.get(key);
+    private static int[] blobWidths(int radius) {
+        int[] cached = BLOB_WIDTHS[radius];
         if (cached != null) return cached;
-        int[] out = new int[((2 * r) / rowStep + 2) * 2];
-        int n = 0;
-        for (int dy = -r; dy <= r; dy += rowStep) {
-            int low = dy;
-            int high = Math.min(dy + rowStep - 1, r);
-            double dxLow = Math.sqrt(Math.max(0, (double) r * r - (double) low * low));
-            double dxHigh = Math.sqrt(Math.max(0, (double) r * r - (double) high * high));
-            int dx = (int) Math.max(dxLow, dxHigh);
-            out[n++] = low;
-            out[n++] = dx;
+        int[] widths = new int[radius * 2 + 1];
+        for (int y = -radius; y <= radius; y++) {
+            widths[y + radius] = (int) Math.sqrt(radius * radius - y * y);
         }
-        int[] trimmed = java.util.Arrays.copyOf(out, n);
-        if (BLOB_BANDS.size() >= 128) BLOB_BANDS.clear();
-        BLOB_BANDS.put(key, trimmed);
-        return trimmed;
+        return BLOB_WIDTHS[radius] = widths;
     }
 
     public static void drawSoftBlob(GuiGraphics g, int cx, int cy, int radius, int coreAlpha, int colorNoAlpha) {
-        if (radius <= 0 || coreAlpha < 4) return;
+        if (g == null || radius <= 0 || coreAlpha < 4) return;
+        radius = Math.min(MAX_BLOB_RADIUS, radius);
         int steps = radius >= 14 ? 3 : 2;
         int rowStep = radius >= 24 ? 4 : radius >= 12 ? 3 : 2;
         int span = Math.max(1, steps - 1);
@@ -749,10 +662,10 @@ public class AtmosphereRenderer {
             int a = (int) (coreAlpha * (0.22f + 0.55f * t));
             if (a <= 0) continue;
             int col = withAlpha(colorNoAlpha, a);
-            int[] bands = blobBands(r, rowStep);
-            for (int i = 0; i < bands.length; i += 2) {
-                int low = bands[i];
-                int dx = bands[i + 1];
+            int[] widths = blobWidths(r);
+            for (int low = -r; low <= r; low += rowStep) {
+                int high = Math.min(r, low + rowStep - 1);
+                int dx = Math.max(widths[low + r], widths[high + r]);
                 g.fill(cx - dx, cy + low, cx + dx + 1, cy + low + rowStep, col);
             }
         }
