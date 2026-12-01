@@ -6,7 +6,8 @@
   extraer el motor; no exige instalaciones ni descargas de herramientas al jugar.
 - Reutiliza la caché nativa verificada y retira ZIP obsoletos del build incremental.
 - CI mide el JAR real, detecta payload duplicado y mantiene la prueba Windows de
-  ejecutables y conversión Vorbis. Ahorro definitivo pendiente de esa medición.
+  ejecutables y conversión Vorbis. JAR verificado: **157,4 → 120,2 MB (-23,64 %)**,
+  sin quitar funciones; 252 tests locales OK, uno omitido, y CI/Windows correctos.
   [Alcance, comparación y pruebas](docs/COMPRESION_DEL_MOD.md).
 
 ## En desarrollo — Luna y halos procedurales

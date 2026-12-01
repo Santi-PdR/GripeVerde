@@ -34,9 +34,29 @@ El JAR anterior verificado por Windows, commit `9ce7b18`, mide **157.436.874 byt
 (SHA-256 `c2f0e1a292d08c8beffee3f2d6d58db69542042b69d0f0dca55a3946cc08a69c`).
 Fuente: anotación del check `142977865783`, ejecución `46739360759`.
 
-La compresión nueva necesita medirse sobre las distribuciones reales en CI:
-las descargas de release redirigen a un host bloqueado en este sandbox. No se
-inventa una reducción usando resultados de archivos sintéticos.
+## Resultado real verificado
+
+La CI del commit `542063d` terminó correctamente:
+[ejecución 46757372843](https://github.com/Santi-PdR/GripeVerde/actions/runs/46757372843).
+
+| Medida | Antes | Después |
+| --- | ---: | ---: |
+| JAR completo | 157.436.874 bytes | **120.222.532 bytes** |
+| Distribuciones nativas, incluyendo decoder nuevo al final | 146.849.810 bytes | 109.375.336 bytes |
+
+**Ahorro del JAR: 37.214.342 bytes (23,64 %).** En unidades decimales pasa de
+157,4 a 120,2 MB; en MiB, de 150,14 a 114,65. Son tamaños medidos de los JAR,
+no una estimación basada en fixtures ni el tamaño de los archivos extraídos.
+
+SHA-256 del JAR compacto:
+`918bd691548afa3301726e576cf25a8f4e17e729d186643854fcce5555095066`.
+
+La anotación del build (check `143036509365`) coincide en tamaño/hash con la
+prueba de extracción nativa Windows (check `143042542124`). Esta última ejecutó
+las cuatro herramientas, JavaScript local y conversión/probe Vorbis usando solo
+el motor extraído del JAR, sin herramientas de PATH. El instalador transaccional
+Windows también pasó. Las descargas de release están bloqueadas en el sandbox,
+por eso la medida real y la prueba de los EXE se hicieron en CI.
 
 `compression-report.json` conserva tamaños upstream y empaquetados; el nuevo paso
 `report_mod_size.py` mide el **JAR construido**, publica una anotación consultable
@@ -60,4 +80,6 @@ no vuelve a descomprimirse. La validación nativa Windows con versiones, JavaScr
 y conversión a Vorbis sigue siendo obligatoria sobre el JAR final.
 
 No se sustituye la release estable ni se cambia la versión pública en esta tanda.
-Las cifras definitivas y el resultado nativo se añaden cuando termine la CI nueva.
+Suite local completa: **252 tests OK, uno omitido por falta de PowerShell**.
+La CI ejecutó además las comprobaciones nativas Windows correctamente. El mod
+sigue siendo autocontenido; la release estable no fue reemplazada.

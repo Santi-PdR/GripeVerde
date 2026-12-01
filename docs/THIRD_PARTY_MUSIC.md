@@ -63,7 +63,9 @@ notices, extraction tests and a native smoke test for each platform.
 Native distributions still dominate the JAR. They now use lossless solid XZ
 compression rather than embedding the upstream compressed ZIP containers as-is.
 `compression-report.json` records upstream and shipped byte counts, including the
-141,440-byte decoder; CI reports the actual built JAR separately. No songs or
+141,440-byte decoder; CI reports the actual built JAR separately. Verified build
+`542063d` measured 120,222,532 bytes for the complete mod, down from 157,436,874
+bytes (23.64% smaller); see `docs/COMPRESION_DEL_MOD.md` for hashes and CI evidence. No songs or
 executable/DLL bytes are removed or transcoded. First use still requires several
 hundred MiB of free disk for verified extraction and temporary archives; smaller
 download size does not imply smaller installed executable files. Downloading a track still
