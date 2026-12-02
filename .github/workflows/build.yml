@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       deliver_verified_candidate:
-        description: 'Publicar solo la candidata 87f1d97 ya verificada como prerelease (sin recompilar ni cambiar estable)'
+        description: 'Entregar solo el JAR cdb2649 verificado en Windows como prerelease (sin recompilar ni cambiar estable)'
         type: boolean
         default: false
       publish_release:
@@ -29,7 +29,9 @@ concurrency:
 
 jobs:
   build:
-    if: inputs.deliver_verified_candidate != true
+    if: >-
+      inputs.deliver_verified_candidate != true &&
+      !(github.event_name == 'push' && github.ref == 'refs/heads/arena/48be547c-gripeverde' && startsWith(github.event.head_commit.message, '[deliver verified candidate cdb2649]'))
     runs-on: ubuntu-latest
     timeout-minutes: 45
     # El build ejecuta código del repo; conserva solo el token de lectura.
@@ -244,7 +246,9 @@ jobs:
   # y un release existente no se sobrescribe. --target GITHUB_SHA hace coincidir
   # el codigo fuente del tag con el JAR publicado.
   candidate-installer-windows:
-    if: inputs.deliver_verified_candidate != true
+    if: >-
+      inputs.deliver_verified_candidate != true &&
+      !(github.event_name == 'push' && github.ref == 'refs/heads/arena/48be547c-gripeverde' && startsWith(github.event.head_commit.message, '[deliver verified candidate cdb2649]'))
     # Independent: installer failures should not wait for a full Forge build.
     runs-on: windows-latest
     timeout-minutes: 10
@@ -335,7 +339,7 @@ jobs:
     # Normal pushes and all PRs must never deliver a prerelease.
     if: >-
       (github.event_name == 'workflow_dispatch' && inputs.deliver_verified_candidate == true && inputs.publish_release != true) ||
-      (github.event_name == 'push' && github.ref == 'refs/heads/arena/48be547c-gripeverde' && startsWith(github.event.head_commit.message, '[deliver verified candidate 87f1d97]'))
+      (github.event_name == 'push' && github.ref == 'refs/heads/arena/48be547c-gripeverde' && startsWith(github.event.head_commit.message, '[deliver verified candidate cdb2649]'))
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -352,13 +356,13 @@ jobs:
           repo = os.environ['GH_REPO']
           def api(path):
               return json.loads(subprocess.check_output(['gh', 'api', f'repos/{repo}/{path}']))
-          run = api('actions/runs/46315703190')
+          run = api('actions/runs/46781523939')
           if (run['status'], run['conclusion'], run['head_sha']) != (
-              'completed', 'success', '87f1d97a7003a7969754e22b46ee8fea58b69d09'):
+              'completed', 'success', 'cdb26498d7dc06d13c3da66018decf5ef64affc2'):
               raise SystemExit('Source CI is not the approved successful build')
-          artifact = api('actions/artifacts/15331953056')
+          artifact = api('actions/artifacts/15558760088')
           if (artifact['expired'] or artifact['name'] != 'GripeVerde-jar'
-              or artifact['workflow_run']['id'] != 46315703190
+              or artifact['workflow_run']['id'] != 46781523939
               or artifact['workflow_run']['head_sha'] != run['head_sha']):
               raise SystemExit('Artifact is expired or belongs to another build')
           PYVERIFY
@@ -366,7 +370,7 @@ jobs:
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
           name: GripeVerde-jar
-          run-id: 46315703190
+          run-id: 46781523939
           github-token: ${{ github.token }}
           path: candidate
       - name: Verify original JAR bytes before publishing
@@ -378,9 +382,9 @@ jobs:
           if len(jars) != 1 or jars[0].name != 'gripeverde-0.401.0.jar':
               raise SystemExit('Expected exactly the original versioned JAR')
           jar = jars[0]
-          if jar.is_symlink() or jar.stat().st_size != 157429092:
+          if jar.is_symlink() or jar.stat().st_size != 118632728:
               raise SystemExit('JAR size/type mismatch')
-          if hashlib.sha256(jar.read_bytes()).hexdigest() != '822d700e500184e51c3a9304b67a35b681ace706885c5a2771e5f8c997092672':
+          if hashlib.sha256(jar.read_bytes()).hexdigest() != '4b65ba8b0b7e1b4d87d0a28ee95e07addf66c6c6292a99f692326fb28db6d1da':
               raise SystemExit('JAR SHA-256 mismatch')
           PYVERIFY
       - name: Publish standalone JAR as prerelease without replacing stable
@@ -391,14 +395,14 @@ jobs:
           repo = os.environ['GH_REPO']
           def api(path):
               return json.loads(subprocess.check_output(['gh', 'api', f'repos/{repo}/{path}']))
-          release = api('releases/tags/candidate-87f1d97')
-          tag = api('git/ref/tags/candidate-87f1d97')
-          if not release['prerelease'] or release['draft'] or tag['object']['sha'] != '87f1d97a7003a7969754e22b46ee8fea58b69d09':
+          release = api('releases/tags/candidate-cdb2649')
+          tag = api('git/ref/tags/candidate-cdb2649')
+          if not release['prerelease'] or release['draft'] or tag['object']['sha'] != 'cdb26498d7dc06d13c3da66018decf5ef64affc2':
               raise SystemExit('Destination must be the approved prerelease, never stable')
           if any(asset['name'] == 'gripeverde-0.401.0.jar' for asset in release['assets']):
               raise SystemExit('Asset already exists; refusing to overwrite it')
           PYVERIFY
-          if ! gh release upload candidate-87f1d97 candidate/gripeverde-0.401.0.jar > "$RUNNER_TEMP/upload.log" 2>&1; then
+          if ! gh release upload candidate-cdb2649 candidate/gripeverde-0.401.0.jar > "$RUNNER_TEMP/upload.log" 2>&1; then
             echo "::error::$(tr '\n' ' ' < "$RUNNER_TEMP/upload.log")"
             exit 1
           fi
