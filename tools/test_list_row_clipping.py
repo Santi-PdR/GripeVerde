@@ -38,10 +38,12 @@ HARNESS = r'''import java.util.*;
 import net.minecraft.client.gui.*;import net.minecraft.client.multiplayer.ServerData;
 import net.minecraft.world.level.storage.LevelSummary;import net.minecraft.resources.ResourceLocation;
 import com.eternalcraft.gripeverde.client.render.DiaryChrome;
+import com.eternalcraft.gripeverde.client.render.LedgerRowAccent;
+import com.eternalcraft.gripeverde.client.render.ServerSignal;
 public class ListRowClipHarness {
- static class FakeList {List<Object> kids=new ArrayList<>();int top=100,bottom=220;double scroll;
+ static class FakeList {List<Object> kids=new ArrayList<>();int top=100,bottom=220;double scroll;Object selected;
   List<Object> children(){return kids;}int getTop(){return top;}int getBottom(){return bottom;}
-  int getRowLeft(){return 100;}int getRowWidth(){return 300;}double getScrollAmount(){return scroll;}Object getSelected(){return null;}}
+  int getRowLeft(){return 100;}int getRowWidth(){return 300;}double getScrollAmount(){return scroll;}Object getSelected(){return selected;}}
  static class World {
   FakeList vanillaList=new FakeList();Font font=new Font();int width=800,rowItemHeight=36,iconsThisFrame;
   static Map<String,Long> WORLD_SIZES=new HashMap<>();
@@ -116,7 +118,44 @@ public class ListRowClipHarness {
   GuiGraphics g=new GuiGraphics();s.paintServerRowsInk(g,0,0);
   check(g.requestedTexts.stream().filter(t->t.value().startsWith("detail")).count()==2,"stable row geometry lost second MOTD line");
  }
- public static void main(String[] args){motd();sweep();for(boolean multi:new boolean[]{false,true})for(boolean acquire:new boolean[]{false,true})failure(multi,acquire);lan();}
+ static void signals(){
+  for(long ping:new long[]{-9,-2,-1,0,149,150,299,300,599,600,1000,Long.MAX_VALUE})for(boolean pinged:new boolean[]{false,true})for(boolean compatible:new boolean[]{false,true}){
+   int state=ServerSignal.strength(pinged,ping,compatible);
+   int expected=!pinged||ping==-2?-3:ping<0?-2:!compatible?-1:ping<150?4:ping<300?3:ping<600?2:1;
+   check(state==expected,"wrong connection shape");GuiGraphics g=new GuiGraphics();ServerSignal.draw(g,10,20,state);
+   check(!g.rectangles.isEmpty(),"connection state has no symbol");
+   for(var r:g.rectangles)check(r.x()>=10&&r.right()<=22&&r.y()>=20&&r.bottom()<=29,"signal escaped reserved 12x9 column");
+  }
+  Multiplayer s=new Multiplayer();ServerData data=new ServerData("Server 0");s.vanillaList.kids.add(data);
+  for(int x:new int[]{90,99,100,399,400,409}){
+   GuiGraphics g=new GuiGraphics();s.paintServerRowsInk(g,x,110);
+   boolean hover=g.requestedFills.stream().anyMatch(r->r.color()==0x166B5533);
+   check(hover==(x>=100&&x<400),"hover extends beyond actual row column");
+   check(g.requestedFills.stream().noneMatch(r->r.color()==0xFF78452D),"hover masquerades as selection");
+  }
+  s.vanillaList.selected=data;GuiGraphics chosen=new GuiGraphics();s.paintServerRowsInk(chosen,200,110);
+  check(chosen.requestedFills.stream().anyMatch(r->r.color()==0xFF78452D),"selected server lacks ink brackets");
+  for(var t:chosen.requestedTexts)if(t.y()==107)check(t.x()>=142&&t.x()+t.width()<=382,"title/status overlaps signal column");
+  data.protocol=0;String mismatch=Multiplayer.serverRowStatus(new Font(),data,false,"999/999",60);
+  check(mismatch.equals("Incomp."),"player count hid protocol mismatch");
+  data.protocol=763;data.ping=42;
+  check(Multiplayer.serverRowStatus(new Font(),data,false,"2/10",96).contains("42 ms"),"compact row dropped latency");
+  data.ping=-1;check(Multiplayer.serverRowStatus(new Font(),data,false,"",48).equals("Sin red"),"compact offline label cut off meaning");
+  data.ping=-2;check(Multiplayer.serverRowStatus(new Font(),data,false,"",48).equals("Consulta"),"compact pending label cut off meaning");
+  System.out.println("Server signals: 48 connection states, column bounds and hover/selection passed");
+ }
+ static void brackets(){
+  int cases=0;
+  for(int top:new int[]{-20,0,90,98,100,110,119,130})for(int clipBottom:new int[]{101,110,120}){
+   GuiGraphics g=new GuiGraphics();LedgerRowAccent.draw(g,10,top,110,top+32,100,clipBottom);
+   for(var r:g.rectangles)check(r.y()>=100&&r.bottom()<=clipBottom&&r.x()>=10&&r.right()<=110,"bracket escaped clipping");
+   for(var r:g.requestedFills)check(r.y()>=100&&r.bottom()<=clipBottom,"logical brackets pinned to viewport edge");cases++;
+  }
+  GuiGraphics partial=new GuiGraphics();LedgerRowAccent.draw(partial,10,90,110,122,100,120);
+  check(partial.rectangles.stream().noneMatch(r->r.color()==0xFF78452D&&r.y()==101),"scrolled-away top corner reappeared at clip edge");
+  System.out.println("Ledger accents: "+cases+" partial row states passed");
+ }
+ public static void main(String[] args){signals();brackets();motd();sweep();for(boolean multi:new boolean[]{false,true})for(boolean acquire:new boolean[]{false,true})failure(multi,acquire);lan();}
 }
 '''
 
@@ -148,7 +187,7 @@ class Executable(unittest.TestCase):
         harness = HARNESS.replace('__WORLD__', method(WORLD, 'private void paintWorldRowsInk('))
         harness = harness.replace('__MULTI__', '\n'.join(method(MULTI, signature) for signature in (
             'private void paintServerRowsInk(', 'private static String motdText(', 'private static String serverConnectionLabel(',
-            'private static int serverConnectionColor(', 'private static java.util.List<String> wrapToWidth(')))
+            'private static int serverConnectionColor(', 'private static String serverRowStatus(', 'private static java.util.List<String> wrapToWidth(')))
         with tempfile.TemporaryDirectory() as tmp:
             paths = []
             for name, text in dict(STUBS, **{'ListRowClipHarness.java': harness}).items():

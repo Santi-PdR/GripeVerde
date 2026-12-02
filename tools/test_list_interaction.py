@@ -45,11 +45,16 @@ public class DiaryTheme {public static int withAlpha(int color,int alpha){return
     'com/eternalcraft/gripeverde/client/lore/Discoveries.java': '''package com.eternalcraft.gripeverde.client.lore;
 public class Discoveries {public static boolean isEnglish(){return false;}}''',
     'com/eternalcraft/gripeverde/client/audio/UiSounds.java': '''package com.eternalcraft.gripeverde.client.audio;
-public class UiSounds {public static void tab(){}}''',
+public class UiSounds {public static int opens;public static boolean fail;public static void tab(){}public static void open(){opens++;if(fail)throw new IllegalStateException("audio unavailable");}}''',
 }
+for helper in ('LedgerRowAccent', 'ServerSignal'):
+    STUBS['com/eternalcraft/gripeverde/client/render/'+helper+'.java'] = (
+        ROOT / ('src/main/java/com/eternalcraft/gripeverde/client/render/'+helper+'.java')).read_text()
+
 HARNESS = r'''import java.util.*;import java.lang.reflect.*;
 import net.minecraft.client.gui.GuiGraphics;import net.minecraft.client.multiplayer.ServerData;
 import net.minecraft.network.chat.Component;import com.eternalcraft.gripeverde.client.render.DiaryChrome;
+import com.eternalcraft.gripeverde.client.render.LedgerRowAccent;
 public class ListInteractionHarness {
  static class Font {int lineHeight=9;List<String> split(Component text,int width){return List.of(text.getString());}}
  static class Summary {boolean disabled,experimental;boolean isDisabled(){return disabled;}boolean isLifecycleExperimental(){return experimental;}}
@@ -84,7 +89,7 @@ public class ListInteractionHarness {
   static Summary summaryOf(Object row){return row instanceof WorldSelectionList.Entry e?e.summary:null;}
   __WORLD__
  }
- static class Multiplayer {WorldSelectionList vanillaList=new WorldSelectionList();__MULTI__}
+ static class Multiplayer {WorldSelectionList vanillaList=new WorldSelectionList();boolean paperSoundDone;__MULTI__}
  static void check(boolean ok,String why){if(!ok)throw new AssertionError(why);}
  static void hidden(boolean multi,boolean fail){
   GuiGraphics g=new GuiGraphics();World w=new World();Multiplayer m=new Multiplayer();
@@ -123,7 +128,10 @@ public class ListInteractionHarness {
   check(g.rectangles.stream().anyMatch(r->r.x()==16&&r.right()==784&&r.y()==104&&r.bottom()==136&&r.color()==0x286B5533),"hover wash missing or shifted");
   check(w.vanillaList.selections==0,"hover selected a row");
   g=new GuiGraphics();w.paintListPaper(g,50,138);check(g.rectangles.stream().noneMatch(r->r.color()==0x286B5533),"gap hover highlighted a world");
-  var entry=(WorldSelectionList.Entry)w.vanillaList.kids.get(0);entry.summary.experimental=true;
+  var entry=(WorldSelectionList.Entry)w.vanillaList.kids.get(0);w.vanillaList.setSelected(entry);
+  g=new GuiGraphics();w.paintListPaper(g,-1,-1);
+  check(g.rectangles.stream().anyMatch(r->r.color()==0xFF78452D),"selected world lacks ink corners without hover");
+  entry.summary.experimental=true;
   g=new GuiGraphics();w.drawWorldWarningTooltip(g,684,110);check(g.events.contains("tooltip"),"experimental tooltip lost");
   g=new GuiGraphics();w.drawWorldWarningTooltip(g,684,138);check(!g.events.contains("tooltip"),"warning tooltip in gap");
  }
@@ -163,7 +171,15 @@ public class ListInteractionHarness {
   check(Multiplayer.serverConnectionLabel(null,true).equals("Pinging..."),"null status failed");
   System.out.println("Server status: "+cases+" state/language cases passed");
  }
- public static void main(String[] args){for(boolean multi:new boolean[]{false,true})for(boolean fail:new boolean[]{false,true})hidden(multi,fail);pointers();paper();scroll();statuses();}
+ public static void main(String[] args){
+  var audio=new Multiplayer();
+  com.eternalcraft.gripeverde.client.audio.UiSounds.fail=true;
+  audio.playOpeningSoundOnce();audio.playOpeningSoundOnce();
+  check(com.eternalcraft.gripeverde.client.audio.UiSounds.opens==1,"resize replayed opening sound after audio failure");
+  com.eternalcraft.gripeverde.client.audio.UiSounds.fail=false;
+  new Multiplayer().playOpeningSoundOnce();
+  check(com.eternalcraft.gripeverde.client.audio.UiSounds.opens==2,"new screen did not play opening sound");
+for(boolean multi:new boolean[]{false,true})for(boolean fail:new boolean[]{false,true})hidden(multi,fail);pointers();paper();scroll();statuses();}
 }
 '''
 
@@ -180,6 +196,8 @@ class Guards(unittest.TestCase):
             self.assertIn('g.enableScissor(0, 0, 0, 0);', hidden)
             self.assertIn('try { g.flush(); } finally { g.disableScissor(); }', hidden)
             self.assertIn('renderNativeListHidden(', method(source, 'public void render('))
+
+        self.assertIn('playOpeningSoundOnce();', method(MULTI, 'protected void init('))
 
     def test_new_lint_rejects_pointer_and_overlay_regressions(self):
         path = str(BASE / 'DiarySelectWorldScreen.java')
@@ -210,7 +228,7 @@ class Executable(unittest.TestCase):
                             'private int worldScrollThumbHeight(', 'private int worldScrollThumbTop(', 'private boolean worldScrollRailAt(',
                             'private void updateWorldScrollDrag(', 'public boolean mouseDragged(', 'public boolean mouseReleased(',
                             'public void removed(', 'private void paintScrollMargin(')
-        multi_signatures = ('private void renderNativeListHidden(', 'private static String serverConnectionLabel(',
+        multi_signatures = ('private void playOpeningSoundOnce(', 'private void renderNativeListHidden(', 'private static String serverConnectionLabel(',
                             'private static int serverConnectionColor(')
         harness = HARNESS.replace('__WORLD__', '\n'.join(method(WORLD, sig) for sig in world_signatures))
         harness = harness.replace('__MULTI__', '\n'.join(method(MULTI, sig) for sig in multi_signatures))

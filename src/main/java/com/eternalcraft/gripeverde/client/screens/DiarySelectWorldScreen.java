@@ -2,6 +2,7 @@ package com.eternalcraft.gripeverde.client.screens;
 
 import com.eternalcraft.gripeverde.client.lore.Discoveries;
 import com.eternalcraft.gripeverde.client.render.DiaryChrome;
+import com.eternalcraft.gripeverde.client.render.LedgerRowAccent;
 import com.eternalcraft.gripeverde.client.render.PaperButtons;
 import com.eternalcraft.gripeverde.client.render.PaperTexture;
 import com.eternalcraft.gripeverde.client.render.QuarantineSceneRenderer;
@@ -1088,6 +1089,8 @@ public class DiarySelectWorldScreen extends SelectWorldScreen {
                 g.fill(bandLeft, drawTop, bandRight, drawBottom, 0x286B5533);
                 g.fill(bandLeft, drawBottom - 2, bandRight, drawBottom, 0x666B5533);
             }
+            if (marked) LedgerRowAccent.draw(g, bandLeft, rowTop, bandRight, rowBottom,
+                this.listTop, this.listBottom);
             g.fill(bandLeft, drawBottom - 1, bandRight, drawBottom, 0x2E6B5533);
             if (rowTop + 4 >= this.listTop && rowTop + 4 + this.font.lineHeight <= this.listBottom) {
                 String idx = (i + 1 < 10 ? "0" : "") + (i + 1);

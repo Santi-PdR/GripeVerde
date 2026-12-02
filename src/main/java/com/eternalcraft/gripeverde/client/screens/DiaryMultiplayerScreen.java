@@ -1,6 +1,8 @@
 package com.eternalcraft.gripeverde.client.screens;
 
 import com.eternalcraft.gripeverde.client.render.DiaryChrome;
+import com.eternalcraft.gripeverde.client.render.LedgerRowAccent;
+import com.eternalcraft.gripeverde.client.render.ServerSignal;
 import com.eternalcraft.gripeverde.client.render.PaperTexture;
 import com.eternalcraft.gripeverde.client.util.SmoothScroll;
 import com.eternalcraft.gripeverde.client.widgets.DiaryButton;
@@ -63,6 +65,7 @@ public class DiaryMultiplayerScreen extends JoinMultiplayerScreen {
 
     private static final Logger LOGGER = LogUtils.getLogger();
     private int frameLogCounter = 0;
+    private boolean paperSoundDone;
 
     private static final int PANEL_MARGIN_H = 40;
     private static final int PANEL_MARGIN_V = 40;
@@ -122,17 +125,20 @@ public class DiaryMultiplayerScreen extends JoinMultiplayerScreen {
         this.parent = parent;
     }
 
+    private void playOpeningSoundOnce() {
+        if (this.paperSoundDone) return;
+        this.paperSoundDone = true;
+        try { com.eternalcraft.gripeverde.client.audio.UiSounds.open(); }
+        catch (RuntimeException unavailable) { /* Opening/reflow must remain usable. */ }
+    }
+
     @Override
     protected void init() {
         super.init();
 
         // Resolver referencias vanilla via reflection cascada
         this.vanillaList = resolveField(ServerSelectionList.class, "serverSelectionList", "f_99673_");
-        // v0.271.0: la hoja de puestos se abre con ruido de papel.
-        try {
-            com.eternalcraft.gripeverde.client.audio.UiSounds.open();
-        } catch (Throwable ignored) {
-        }
+        playOpeningSoundOnce();
         this.vanillaServers = resolveField(ServerList.class, "servers", "f_99677_");
         this.vanillaSelectBtn = resolveField(Button.class, "selectButton", "f_99678_");
         this.vanillaEditBtn = resolveField(Button.class, "editButton", "f_99679_");
@@ -1226,7 +1232,7 @@ public class DiaryMultiplayerScreen extends JoinMultiplayerScreen {
                     // marcada; ambas cosas van despues de la banda, que es la que
                     // tapaba el resaltado del juego.
                     int rowRight = rowLeft + rowWidth;
-                    boolean over = mouseX >= rowLeft - 9 && mouseX <= rowRight + 9
+                    boolean over = mouseX >= rowLeft && mouseX < rowRight
                         && mouseY >= drawTop && mouseY < drawBottom;
                     Object chosen = null;
                     try {
@@ -1235,8 +1241,12 @@ public class DiaryMultiplayerScreen extends JoinMultiplayerScreen {
                     }
                     if (chosen == entry) {
                         gfx.fill(bandLeft, drawTop, bandRight, drawBottom, 0x1E6B5533);
+                        LedgerRowAccent.draw(gfx, rowLeft + 1, entryTop, rowRight - 1, entryBottom,
+                            listTop, listBottom);
                     } else if (over) {
-                        gfx.fill(bandLeft, drawTop, bandRight, drawBottom, 0x22F3E7C8);
+                        gfx.fill(bandLeft, drawTop, bandRight, drawBottom, 0x166B5533);
+                        gfx.fill(rowLeft + 3, Math.max(entryTop, entryBottom - 2), rowRight - 3,
+                            entryBottom - 1, 0x806B5533);
                     }
 
                     // v0.386.0: el filete que separa un puesto del siguiente. Se
@@ -1286,16 +1296,19 @@ public class DiaryMultiplayerScreen extends JoinMultiplayerScreen {
                     // v0.382.0: los jugadores activos, en el canto derecho de la
                     // ficha, como el recuento de un libro de visitas.
                     boolean english = com.eternalcraft.gripeverde.client.lore.Discoveries.isEnglish();
-                    String connection = serverConnectionLabel(sd, english);
                     String players = sd.pinged && sd.ping >= 0 ? serverPlayers(sd) : "";
-                    String status = players.isEmpty() ? connection : players + "  ·  " + connection;
-                    status = DiaryChrome.fitText(this.font, status, Math.max(1, textW / 2));
+                    int signalRoom = textW >= 130 ? 16 : 0;
+                    String status = serverRowStatus(this.font, sd, english, players,
+                        Math.max(1, textW / 2 - signalRoom));
                     int statusW = this.font.width(status);
-                    int nameLimit = Math.max(1, textW - statusW - 10);
+                    int nameLimit = Math.max(1, textW - statusW - signalRoom - 10);
                     String shownName = DiaryChrome.fitText(this.font, name, nameLimit);
                     gfx.drawString(this.font, shownName, textLeft, slipTop + 2, 0xFF1A1108, false);
-                    gfx.drawString(this.font, status, textLeft + textW - statusW, slipTop + 2,
+                    gfx.drawString(this.font, status, textLeft + textW - statusW - signalRoom, slipTop + 2,
                         serverConnectionColor(sd), false);
+                    if (signalRoom > 0) ServerSignal.draw(gfx, textLeft + textW - 12, slipTop + 2,
+                        ServerSignal.strength(sd.pinged, sd.ping,
+                            sd.protocol == net.minecraft.SharedConstants.getCurrentVersion().getProtocolVersion()));
 
                     String motd = motdText(sd);
                     String extra = "";
@@ -1524,6 +1537,29 @@ public class DiaryMultiplayerScreen extends JoinMultiplayerScreen {
             return "Incompatible";
         }
         return (english ? "Online · " : "En línea · ") + data.ping + " ms";
+    }
+
+    /** Keep the transport result readable before spending its column on player counts. */
+    private static String serverRowStatus(Font font, ServerData data, boolean english, String players, int room) {
+        String connection = serverConnectionLabel(data, english);
+        String full = players.isEmpty() ? connection : players + "  ·  " + connection;
+        if (font.width(full) <= room) return full;
+        boolean reachable = data != null && data.pinged && data.ping >= 0;
+        boolean compatible = reachable && data.protocol == net.minecraft.SharedConstants.getCurrentVersion().getProtocolVersion();
+        if (compatible && !players.isEmpty()) {
+            String concise = players + " · " + data.ping + " ms";
+            if (font.width(concise) <= room) return concise;
+        }
+        if (font.width(connection) <= room) return connection;
+        String compact;
+        if (data == null || !data.pinged || data.ping == -2) compact = english ? "Pinging" : "Consulta";
+        else if (!reachable) compact = english ? "Offline" : "Sin red";
+        else if (!compatible) compact = "Incomp.";
+        else {
+            compact = data.ping + " ms";
+            if (font.width(compact) > room) compact = english ? "Online" : "En línea";
+        }
+        return DiaryChrome.fitText(font, compact, room);
     }
 
     private static int serverConnectionColor(ServerData data) {

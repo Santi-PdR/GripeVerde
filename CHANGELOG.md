@@ -1,3 +1,15 @@
+## En desarrollo — Registros y estados de red
+
+- Mundos y servidores elegidos con esquinas de tinta, distintas del hover.
+- Hover de servidores más legible, sin activarse sobre los márgenes externos.
+- Indicadores de consulta, sin conexión, incompatibilidad y latencia; la fila
+  reserva su columna y conserva etiquetas de texto junto a los símbolos.
+- Estados compactos que priorizan el resultado de conexión sobre el recuento de
+  jugadores. Apertura sonora de Multijugador sin repetirse al redimensionar.
+- 254 tests locales correctos, uno omitido. El JAR compartido anteriormente
+  permanece intacto; esta tanda no publica ni reemplaza una release.
+  [Alcance y pruebas](docs/REGISTROS_Y_ESTADOS_DE_RED.md).
+
 ## En desarrollo — Campos legibles y pegado con ratón
 
 - Foco con línea de tinta, prompts visibles incluso al entrar en un campo vacío,
