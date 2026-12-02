@@ -47,3 +47,22 @@ Validación local: **253 tests correctos, uno omitido** (PowerShell no disponibl
 8/8 sellos espejo y linter sin errores. El campo pasa 74 escenarios ejecutables
 entre nombres oficiales y SRG; el flujo Pegar añade 24 aserciones de interacción.
 Las suites de seguridad del release y del instalador pasan (7 + 7).
+
+## JAR verificado para la siguiente entrega
+
+La [ejecución 46781523939](https://github.com/Santi-PdR/GripeVerde/actions/runs/46781523939)
+del commit `cdb26498d7dc06d13c3da66018decf5ef64affc2` terminó correctamente:
+compilación completa, pruebas Java, instalador Windows y ejecutables del motor
+incluido con conversión Vorbis real. No se publicó release.
+
+- Archivo del mod: `gripeverde-0.401.0.jar` (Forge 1.20.1).
+- Tamaño del JAR original: **118.632.728 bytes**.
+- SHA-256: `4b65ba8b0b7e1b4d87d0a28ee95e07addf66c6c6292a99f692326fb28db6d1da`.
+- Artefacto CI `GripeVerde-jar`, ID `15558760088` (no confundir el ZIP de transporte
+  de Actions con el JAR original; sus tamaños y hashes son diferentes).
+- Evidencia independiente de Windows: check `143125983930`, anotación
+  `Verified candidate JAR`. El build es el check `143120669463`.
+
+La candidata incorpora también el pulido anterior de faroles, botones, disco
+animado y avisos sonoros. Estos checks no sustituyen una inspección visual dentro
+de Minecraft. El marcador de release estable sigue desactivado.

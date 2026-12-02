@@ -5,8 +5,9 @@
 - Botón Pegar en la biblioteca cuando hay espacio: valida el enlace sin descargar,
   conserva borrador/selección al fallar y explica el resultado con un aviso breve.
 - No inspecciona el portapapeles al abrir o dibujar; no añade atajos ni modales.
-- 253 tests locales correctos, uno omitido. 74 escenarios de campos y 24 aserciones
-  nuevas del pegado; sin cambios de empaquetado, música ni fondo.
+- 253 tests locales correctos, uno omitido; compilación y Windows aprobados.
+  74 escenarios de campos y 24 aserciones nuevas del pegado; sin cambios de
+  empaquetado, música ni fondo. JAR de esta candidata verificado, sin publicar release.
   [Alcance y pruebas](docs/CAMPOS_Y_PEGADO_VISIBLE.md).
 
 ## En desarrollo — Pulido visual y sonoro del gabinete
