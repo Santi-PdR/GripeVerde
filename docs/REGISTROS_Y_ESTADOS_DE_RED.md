@@ -56,3 +56,12 @@ Minecraft, una conexión de red real ni una escucha de los efectos.
 
 El JAR compartido anteriormente no se sobrescribe ni se actualiza a escondidas:
 esta tanda necesita su propia compilación y entrega para estar en otro JAR.
+
+## Compilación completa
+
+La primera [CI 46790707525](https://github.com/Santi-PdR/GripeVerde/actions/runs/46790707525)
+pasó las suites Java y la prueba Windows del instalador, pero no produjo JAR:
+el repositorio Maven de Forge agotó el tiempo de lectura al resolver
+`net.minecraftforge:mergetool:1.1.5` para `compileClasspath`. No fue un diagnóstico
+de error Java. Se solicita una compilación nueva sin modificar el código del mod;
+la entrega anterior permanece intacta mientras se completa esa verificación.
