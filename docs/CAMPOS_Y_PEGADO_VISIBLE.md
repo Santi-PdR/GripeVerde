@@ -66,3 +66,20 @@ incluido con conversión Vorbis real. No se publicó release.
 La candidata incorpora también el pulido anterior de faroles, botones, disco
 animado y avisos sonoros. Estos checks no sustituyen una inspección visual dentro
 de Minecraft. El marcador de release estable sigue desactivado.
+
+## Entrega solicitada: JAR directo
+
+La [entrega 46788972185](https://github.com/Santi-PdR/GripeVerde/actions/runs/46788972185)
+reutilizó el artefacto anterior, **sin recompilarlo**, y terminó correctamente.
+Se alojó como candidata independiente `candidate-cdb2649`, apuntando exactamente
+al commit fuente verificado. No se reemplazó la release estable ni se cambió el
+marcador de publicación automática.
+
+[Descargar el JAR directamente](https://github.com/Santi-PdR/GripeVerde/releases/download/candidate-cdb2649/gripeverde-0.401.0.jar)
+
+GitHub confirma el asset `820115877` en estado `uploaded`, con los mismos
+118.632.728 bytes y digest SHA-256 indicado arriba. La entrega exige origen CI
+correcto, artefacto no expirado, hash/tamaño originales y destino prerelease;
+rechaza sobrescribir assets existentes. Pasan los seis tests del guard de entrega
+y los siete del gate de publicación. La validación de Windows corresponde al
+binario original, no a un build nuevo del commit de entrega.
