@@ -65,3 +65,11 @@ el repositorio Maven de Forge agotó el tiempo de lectura al resolver
 `net.minecraftforge:mergetool:1.1.5` para `compileClasspath`. No fue un diagnóstico
 de error Java. Se solicita una compilación nueva sin modificar el código del mod;
 la entrega anterior permanece intacta mientras se completa esa verificación.
+
+El reintento terminó correctamente: [CI 46791881007](https://github.com/Santi-PdR/GripeVerde/actions/runs/46791881007),
+fuente `d07388dfce1f14a8fac6f2fcb67e8d35bd2e49c5`. Compilación Forge y prueba
+Windows de los ejecutables embebidos/conversión Vorbis correctas, igual que las
+transacciones Windows del instalador. Artifact `GripeVerde-jar` ID `15560744687`
+(ZIP de 118503096 bytes; no es el tamaño del JAR). El gate no publicó una release:
+el JAR público anterior sigue siendo el anterior. Sigue pendiente la revisión
+visual y sonora dentro del cliente Minecraft.
