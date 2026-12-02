@@ -1,3 +1,14 @@
+## En desarrollo — Campos legibles y pegado con ratón
+
+- Foco con línea de tinta, prompts visibles incluso al entrar en un campo vacío,
+  selección más distinguible y sin cursor de escritura en campos de solo lectura.
+- Botón Pegar en la biblioteca cuando hay espacio: valida el enlace sin descargar,
+  conserva borrador/selección al fallar y explica el resultado con un aviso breve.
+- No inspecciona el portapapeles al abrir o dibujar; no añade atajos ni modales.
+- 253 tests locales correctos, uno omitido. 74 escenarios de campos y 24 aserciones
+  nuevas del pegado; sin cambios de empaquetado, música ni fondo.
+  [Alcance y pruebas](docs/CAMPOS_Y_PEGADO_VISIBLE.md).
+
 ## En desarrollo — Pulido visual y sonoro del gabinete
 
 - Faroles con haces cálidos sobre la bruma y pequeños reflejos en el cristal,

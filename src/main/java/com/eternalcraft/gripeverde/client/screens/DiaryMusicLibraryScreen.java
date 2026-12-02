@@ -31,6 +31,9 @@ public final class DiaryMusicLibraryScreen extends Screen {
     private MusicLibraryView.Sort sort = MusicLibraryView.Sort.IMPORTED;
     private List<LocalMusicLibrary.Track> sourceTracks = List.of();
     private DiaryButton add;
+    private DiaryButton paste;
+    private String clipboardStatus;
+    private int clipboardNoticeTicks;
     private DiaryButton mode;
     private DiaryButton pause;
     private DiaryButton previous;
@@ -90,11 +93,16 @@ public final class DiaryMusicLibraryScreen extends Screen {
             for (int i = 0; i < displayed.size(); i++) if (anchor.equals(displayed.get(i).id())) page = i / perPage;
         }
         page = Math.max(0, Math.min(page, Math.max(0, (displayed.size() - 1) / perPage)));
-        link = new DiaryTextField(font, x + 10, y + 36, w - 98, 20, label("Enlace HTTPS", "HTTPS link"));
+        boolean pasteFits = w >= 260;
+        link = new DiaryTextField(font, x + 10, y + 36, w - 98 - (pasteFits ? 48 : 0), 20, label("Enlace HTTPS", "HTTPS link"));
         link.setMaxLength(2048);
         link.setHint(label("Pega un enlace HTTPS", "Paste an HTTPS link"));
         link.restoreEditingState(savedLink);
         addRenderableWidget(link);
+        paste = pasteFits ? button(x + w - 130, y + 36, 42, text("Pegar", "Paste"), this::pasteLink) : null;
+        if (paste != null) paste.setTooltip(Tooltip.create(label(
+            "Pegar un enlace compatible del portapapeles. No inicia la descarga.",
+            "Paste a supported link from the clipboard. Does not start a download.")));
         add = button(x + w - 82, y + 36, 72, text("Añadir", "Add"), this::requestImport);
         search = new DiaryTextField(font, x + 10, y + 60, w - 118, 20, label("Buscar canciones", "Search tracks"));
         search.setMaxLength(120);
@@ -236,7 +244,32 @@ public final class DiaryMusicLibraryScreen extends Screen {
         return super.mouseScrolled(mouseX, mouseY, delta);
     }
 
+    private void pasteLink() {
+        if (LocalMenuMusic.library().snapshot().busy()) return;
+        try {
+            // Clipboard is deliberately read only after this explicit button action.
+            String raw = minecraft.keyboardHandler.getClipboard();
+            if (raw == null || raw.isBlank()) throw new IllegalArgumentException("empty_clipboard");
+            if (raw.length() > 2048) throw new IllegalArgumentException("clipboard_too_long");
+            var uri = LocalMusicLibrary.validateLink(raw.strip());
+            link.setValue(uri.toString());
+            setInitialFocus(link);
+            clipboardStatus = "link_pasted";
+        } catch (IllegalArgumentException invalid) {
+            String reason = invalid.getMessage();
+            clipboardStatus = List.of("empty_clipboard", "clipboard_too_long", "invalid_link", "spotify", "unsupported")
+                .contains(reason == null ? "" : reason) ? reason : "invalid_link";
+            UiSounds.error();
+        } catch (RuntimeException unavailable) {
+            clipboardStatus = "clipboard_unavailable";
+            UiSounds.error();
+        }
+        clipboardNoticeTicks = 60;
+        updateControls();
+    }
+
     private void requestImport() {
+        clipboardNoticeTicks = 0;
         var library = LocalMenuMusic.library();
         var snapshot = library.snapshot();
         if (snapshot.busy()) {
@@ -308,6 +341,7 @@ public final class DiaryMusicLibraryScreen extends Screen {
         add.setMessage(label(downloading ? "Cancelar" : "Añadir", downloading ? "Cancel" : "Add"));
         add.active = downloading || (!snapshot.busy() && !link.getValue().isBlank());
         link.setEditable(!snapshot.busy());
+        if (paste != null) paste.active = !snapshot.busy();
         mode.setMessage(switch (snapshot.mode()) {
             case MOD -> label("Mod", "Mod");
             case LOCAL -> label("Local", "Local");
@@ -367,6 +401,7 @@ public final class DiaryMusicLibraryScreen extends Screen {
         QuarantineSceneRenderer.tick(1f / 20f);
         link.tick();
         search.tick();
+        if (clipboardNoticeTicks > 0) clipboardNoticeTicks--;
         updateFeedback(LocalMenuMusic.library().snapshot());
         if (LocalMenuMusic.isPlaying() && !MotionPolicy.isReduced()) recordTurns = (recordTurns + 0.018f) % 1f;
         if (!search.getValue().equals(query)) refreshView();
@@ -376,10 +411,11 @@ public final class DiaryMusicLibraryScreen extends Screen {
 
     private static int statusKind(String code) {
         return switch (code) {
-            case "imported", "recovered", "renamed", "favorite_changed", "removed" -> 1;
+            case "imported", "recovered", "renamed", "favorite_changed", "removed", "link_pasted" -> 1;
             case "invalid_link", "unsupported", "spotify", "unsupported_platform", "runtime_missing",
                  "runtime_error", "missing_tools", "too_large", "timeout", "storage_error", "playback_error",
-                 "import_failed", "full", "cache_full", "cleanup_error" -> -1;
+                 "import_failed", "full", "cache_full", "cleanup_error", "empty_clipboard",
+                 "clipboard_too_long", "clipboard_unavailable" -> -1;
             default -> 0;
         };
     }
@@ -427,6 +463,10 @@ public final class DiaryMusicLibraryScreen extends Screen {
 
     private static String status(String code) {
         return switch (code) {
+            case "link_pasted" -> text("Enlace pegado. Pulsa Añadir para descargar.", "Link pasted. Press Add to download.");
+            case "empty_clipboard" -> text("El portapapeles está vacío; copia un enlace HTTPS.", "Clipboard is empty; copy an HTTPS link.");
+            case "clipboard_too_long" -> text("El texto copiado es demasiado largo. Copia solo el enlace.", "Copied text is too long. Copy only the link.");
+            case "clipboard_unavailable" -> text("No se pudo leer el portapapeles. Pega en el campo.", "Could not read the clipboard. Paste into the field.");
             case "recovering" -> text("Recuperando biblioteca…", "Recovering library…");
             case "recoverable" -> text("Hay audios sin registrar. Usa Más → Recuperar audios.", "Unlisted audio found. Use More → Recover audio.");
             case "recovered" -> text("Audios recuperados. Puedes cambiar sus nombres con …", "Audio recovered. Rename tracks with …");
@@ -514,6 +554,7 @@ public final class DiaryMusicLibraryScreen extends Screen {
         String code = snapshot.status();
         if (!snapshot.busy() && snapshot.enabled() && List.of("ready", "imported", "removed", "cancelled", "renamed", "favorite_changed", "recovered").contains(code)
                 && !LocalMenuMusic.playbackStatus().isEmpty()) code = LocalMenuMusic.playbackStatus();
+        if (!snapshot.busy() && clipboardNoticeTicks > 0) code = clipboardStatus;
         boolean importing = snapshot.busy() && snapshot.status().equals("importing");
         var progress = LocalMenuMusic.library().progress();
         String statusText = importing ? importStatus(progress) : status(code);

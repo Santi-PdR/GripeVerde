@@ -12,6 +12,7 @@ import tempfile
 import unittest
 
 from test_public_candidate import STUBS as PUBLIC, P
+from test_language_screen import method
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = (ROOT / f'src/main/java/{P}client/screens/DiaryMusicLibraryScreen.java').read_text()
@@ -67,8 +68,12 @@ public static LocalMusicLibrary library(){return lib;}public static boolean isPl
 public static void play(String id){playing=id;}public static void togglePause(){paused=!paused;}public static int skips;public static void skip(int d){skips+=d;}public static long elapsedSeconds(){return 72;}public static String currentTitle(){return "Playing";}public static boolean currentIsBundled(){return playing!=null&&playing.startsWith("mod:");}public static int trackCount(){return !lib.state.enabled()?0:lib.state.tracks().size()+(lib.state.mode()==LocalMusicLibrary.Mode.MIXED?4:0);}public static void retryPlayback(){paused=false;error="";}public static void stop(){playing=null;}}
 ''',
 })
+# The paste flow uses the production allowlist, not a permissive URL double.
+STUBS[P+'client/audio/LocalMusicLibrary.java'] = STUBS[P+'client/audio/LocalMusicLibrary.java'].replace(
+    'public static URI validateLink(String s){if(!s.startsWith("https://"))throw new IllegalArgumentException();return URI.create(s);}',
+    method((ROOT / ('src/main/java/'+P+'client/audio/LocalMusicLibrary.java')).read_text(), 'public static URI validateLink('))
 STUBS['net/minecraft/client/gui/components/Tooltip.java'] = 'package net.minecraft.client.gui.components;public class Tooltip{public String text;public static Tooltip create(net.minecraft.network.chat.Component c){Tooltip t=new Tooltip();t.text=c.getString();return t;}}'
-STUBS['net/minecraft/client/Minecraft.java'] = STUBS['net/minecraft/client/Minecraft.java'].replace('public class Minecraft {', 'public class Minecraft {public Keyboard keyboardHandler=new Keyboard();public static class Keyboard{public String clipboard="";public void setClipboard(String s){clipboard=s;}}')
+STUBS['net/minecraft/client/Minecraft.java'] = STUBS['net/minecraft/client/Minecraft.java'].replace('public class Minecraft {', 'public class Minecraft {public Keyboard keyboardHandler=new Keyboard();public static class Keyboard{public String clipboard="";public int reads;public boolean fail;public String getClipboard(){reads++;if(fail)throw new IllegalStateException("clipboard unavailable");return clipboard;}public void setClipboard(String s){clipboard=s;}}')
 STUBS['net/minecraft/client/gui/screens/Screen.java'] = STUBS['net/minecraft/client/gui/screens/Screen.java'].replace('public void setInitialFocus', 'public net.minecraft.network.chat.Component getTitle(){return net.minecraft.network.chat.Component.literal("Tools");}public void setInitialFocus')
 
 HARNESS = r'''import java.util.*;import java.lang.reflect.*;
@@ -256,6 +261,31 @@ public class MusicExperienceHarness{
  lib.state=new LocalMusicLibrary.Snapshot(tracks,true,false,"ready");
  var screen=new DiaryMusicLibraryScreen(new Screen(Component.literal("parent")));screen.rebuild(480,360);
  switch(args[0]){
+ case "paste": {
+ var keyboard=Minecraft.instance.keyboardHandler;
+ check(keyboard.reads==0,"clipboard inspected on open");
+ editor(screen,"link").setValue("https://youtu.be/draft");editor(screen,"link").setCursorPosition(3);editor(screen,"link").setHighlightPos(8);
+ var before=editor(screen,"link").snapshotEditingState();
+ for(String value:List.of("", "password-not-a-link", "https://evil.example/private", "https://open.spotify.com/track/123", "x".repeat(2049))){
+  keyboard.clipboard=value;call(screen,"pasteLink");
+  check(editor(screen,"link").snapshotEditingState().equals(before),"invalid clipboard replaced draft/selection");
+  check(lib.imports==0,"paste started a download");
+ }
+ keyboard.fail=true;call(screen,"pasteLink");keyboard.fail=false;
+ check(editor(screen,"link").snapshotEditingState().equals(before),"clipboard failure changed draft");
+ for(String value:List.of("  https://youtu.be/valid  ","https://soundcloud.com/artist/song","https://artist.bandcamp.com/track/song")){
+  keyboard.clipboard=value;button(screen,"paste").action.run();check(editor(screen,"link").getValue().equals(value.strip()),"supported link not pasted");
+  check(editor(screen,"link").isFocused()&&lib.imports==0,"paste did not focus field or started import");
+ }
+ int reads=keyboard.reads;
+ lib.state=new LocalMusicLibrary.Snapshot(tracks,true,true,"importing");screen.tick();
+ check(!button(screen,"paste").active,"paste enabled during import");call(screen,"pasteLink");check(keyboard.reads==reads,"stale paste read clipboard during import");
+ lib.state=new LocalMusicLibrary.Snapshot(tracks,true,false,"ready");screen.tick();
+ screen.rebuild(240,280);check(field(screen,"paste")==null,"paste crowded narrow viewport");
+ screen.rebuild(480,360);check(editor(screen,"link").getValue().equals("https://artist.bandcamp.com/track/song"),"resizing lost pasted link");
+ for(int i=0;i<60;i++)screen.tick();check((int)field(screen,"clipboardNoticeTicks")==0,"clipboard notice did not expire");
+ check(keyboard.reads==reads,"render/tick/resize inspected clipboard");
+ break; }
  case "feedback":
  lib.state=new LocalMusicLibrary.Snapshot(tracks,true,true,"importing");screen.tick();
  lib.state=new LocalMusicLibrary.Snapshot(tracks,true,false,"imported");screen.tick();
@@ -488,7 +518,7 @@ class Executable(unittest.TestCase):
                 paths.append(str(path))
             subprocess.run(['javac', '--release', '17', '-encoding', 'UTF-8', '-d', temp, *paths], check=True, timeout=60)
             subprocess.run(['java', '-cp', temp, 'MusicScreenHarness'], check=True, timeout=30)
-            for case in ('feedback', 'record', 'search', 'filters', 'mouse_controls', 'player', 'resize', 'mixed', 'empty_actions', 'hints', 'page_badge', 'empty_layouts', 'reduced_progress', 'tools_resize', 'rename_selection', 'tools_stable', 'tools_badges', 'rename_unicode'):
+            for case in ('paste', 'feedback', 'record', 'search', 'filters', 'mouse_controls', 'player', 'resize', 'mixed', 'empty_actions', 'hints', 'page_badge', 'empty_layouts', 'reduced_progress', 'tools_resize', 'rename_selection', 'tools_stable', 'tools_badges', 'rename_unicode'):
                 with self.subTest(experience=case):
                     subprocess.run(['java', '-cp', temp, 'MusicExperienceHarness', case], check=True, timeout=30)
 

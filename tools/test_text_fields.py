@@ -60,6 +60,8 @@ public class EditBox {
 }
 '''
 STUBS = {
+    PREFIX+'client/util/EasedValue.java': (ROOT / ('src/main/java/'+PREFIX+'client/util/EasedValue.java')).read_text(),
+    PREFIX+'client/util/MotionPolicy.java': 'package com.eternalcraft.gripeverde.client.util;public class MotionPolicy{public static boolean isReduced(){return true;}}',
     'net/minecraft/network/chat/Component.java': '''package net.minecraft.network.chat;
 public record Component(String text) { public static Component literal(String text){return new Component(text);} public String getString(){return text;} }''',
     'net/minecraft/network/chat/Style.java': 'package net.minecraft.network.chat; public class Style { public static final Style EMPTY=new Style(); }',
@@ -80,10 +82,10 @@ import java.util.*;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 public class GuiGraphics {
-    public List<String> texts=new ArrayList<>(); public List<Integer> colors=new ArrayList<>(); public int fills;
+    public List<String> texts=new ArrayList<>(); public List<Integer> colors=new ArrayList<>(); public List<Integer> xs=new ArrayList<>();public int fills;
     public void fill(int x,int y,int xx,int yy,int color){fills++;}
-    public int drawString(Font font,FormattedCharSequence text,int x,int y,int color,boolean shadow){texts.add(text.text()); colors.add(color); return x+text.text().length();}
-    public int drawString(Font font,Component text,int x,int y,int color,boolean shadow){texts.add(text.getString()); colors.add(color); return x+text.getString().length();}
+    public int drawString(Font font,FormattedCharSequence text,int x,int y,int color,boolean shadow){texts.add(text.text()); colors.add(color); xs.add(x);return x+text.text().length();}
+    public int drawString(Font font,Component text,int x,int y,int color,boolean shadow){texts.add(text.getString()); colors.add(color); xs.add(x);return x+text.getString().length();}
 }''',
     PREFIX+'client/render/DiaryTheme.java': '''package com.eternalcraft.gripeverde.client.render;
 public class DiaryTheme { public static final int INK=1,SEPIA_MID=2,PAPER_STAINED=3,SEPIA_DARK=4,REDCOAT_DARK=5,PAPER_DARK=6;
@@ -115,6 +117,20 @@ public class TextFieldHarness {
     public static void main(String[] args)throws Exception{
         namespace=args[1]; DiaryTextField f=field(); String test=args[0];
         switch(test){
+            case "hint_focused_bounds" -> {
+                f.setFocused(true);f.setHint(Component.literal("long placeholder ".repeat(20)));
+                GuiGraphics g=new GuiGraphics();f.renderWidget(g,0,0,0);
+                check(g.texts.size()==1&&!g.texts.get(0).isEmpty(),"focused empty field hid prompt");
+                check(g.xs.get(0)>=21&&g.xs.get(0)+g.texts.get(0).length()<=106,"hint hit caret or right edge");
+                f.setValue("typed");g=new GuiGraphics();f.renderWidget(g,0,0,0);
+                check(g.texts.equals(List.of("typed")),"hint painted over typed text");
+            }
+            case "readonly_cursor" -> {
+                f.setFocused(true);f.setEditable(false);f.setValue("read-only");
+                GuiGraphics on=new GuiGraphics();f.renderWidget(on,0,0,0);backing(f,"frame",6);
+                GuiGraphics off=new GuiGraphics();f.renderWidget(off,0,0,0);
+                check(on.fills==off.fills,"read-only field still blinks an insertion caret");
+            }
             case "reflection_fields" -> {
                 Map<String,String> fields=Map.of("FIELD_HIGHLIGHT","highlightPos","FIELD_FRAME","frame","FIELD_DISPLAY_POS","displayPos",
                     "FIELD_IS_EDITABLE","isEditable","FIELD_HINT","hint","FIELD_FORMATTER","formatter");
@@ -278,7 +294,7 @@ public class ServerFormHarness {
     }
 }
 '''
-CASES = ('reflection_fields', 'selection_forward', 'selection_reverse', 'selection_collapsed', 'selection_unicode',
+CASES = ('hint_focused_bounds', 'readonly_cursor', 'reflection_fields', 'selection_forward', 'selection_reverse', 'selection_collapsed', 'selection_unicode',
          'restore_clamps', 'restore_null', 'snapshot_no_callback', 'formatter_replaced', 'formatter_stateful',
          'formatter_null', 'formatter_throws', 'formatter_recovery', 'formatter_offsets', 'render_hint',
          'render_readonly', 'render_scroll', 'render_blink')

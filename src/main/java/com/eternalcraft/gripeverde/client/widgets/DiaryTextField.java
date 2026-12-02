@@ -2,6 +2,8 @@ package com.eternalcraft.gripeverde.client.widgets;
 
 import com.eternalcraft.gripeverde.client.render.DiaryTheme;
 import com.eternalcraft.gripeverde.client.render.PaperTexture;
+import com.eternalcraft.gripeverde.client.util.EasedValue;
+import com.eternalcraft.gripeverde.client.util.MotionPolicy;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.EditBox;
@@ -27,6 +29,8 @@ import java.util.function.BiFunction;
  * el tipo esperado. No se adivinan campos por tipo: varios int son ambiguos.
  */
 public class DiaryTextField extends EditBox {
+
+    private final EasedValue focusInk = new EasedValue(5f);
 
     // Reflection cache (solo EditBox, no superclases)
     private static Field FIELD_HIGHLIGHT;
@@ -124,7 +128,10 @@ public class DiaryTextField extends EditBox {
 
     @Override
     public void renderWidget(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        if (!this.isVisible()) return;
+        if (!this.isVisible()) {
+            focusInk.snapTo(false);
+            return;
+        }
 
         int x = this.getX();
         int y = this.getY();
@@ -132,6 +139,7 @@ public class DiaryTextField extends EditBox {
         int h = this.height;
 
         boolean focused = this.isFocused();
+        focusInk.animate(focused, MotionPolicy.isReduced());
 
         // ---- FONDO PERGAMINO ----
         g.fill(x, y, x + w, y + h, DiaryTheme.PAPER_STAINED);
@@ -148,6 +156,14 @@ public class DiaryTextField extends EditBox {
         g.fill(x + 4, y + h - 4, x + w - 4, y + h - 3, DiaryTheme.withAlpha(DiaryTheme.SEPIA_DARK, 38));
         g.fill(x + 3, y + 4, x + 4, y + h - 4, DiaryTheme.withAlpha(DiaryTheme.SEPIA_DARK, 45));
         g.fill(x + w - 4, y + 4, x + w - 3, y + h - 4, DiaryTheme.withAlpha(DiaryTheme.PAPER_DARK, 55));
+        // The active writing line grows from the center, entirely inside the field.
+        int inkWidth = Math.round(Math.max(0, w - 8) * focusInk.getEased());
+        if (inkWidth > 0 && h >= 12) {
+            int inkX = x + (w - inkWidth) / 2;
+            g.fill(inkX, y + h - 3, inkX + inkWidth, y + h - 2,
+                DiaryTheme.withAlpha(DiaryTheme.REDCOAT_DARK, 170));
+        }
+
 
         // ---- LECTURA DE ESTADO ----
         Font font = net.minecraft.client.Minecraft.getInstance().font;
@@ -196,7 +212,8 @@ public class DiaryTextField extends EditBox {
             if (selEndRel > selStartRel) {
                 int sx1 = innerX + font.width(visible.substring(0, selStartRel));
                 int sx2 = innerX + font.width(visible.substring(0, selEndRel));
-                g.fill(sx1, innerY - 1, sx2, innerY + 9, 0x60422810);
+                g.fill(sx1, innerY - 1, sx2, innerY + 9, 0x505F7139);
+                g.fill(sx1, innerY + 8, sx2, innerY + 9, 0x806A512A);
             }
         }
 
@@ -216,12 +233,18 @@ public class DiaryTextField extends EditBox {
         }
 
         // ---- HINT ----
-        if (value.isEmpty() && hint != null && !focused) {
-            g.drawString(font, hint, innerX, innerY, DiaryTheme.SEPIA_MID, false);
+        if (value.isEmpty() && hint != null) {
+            // Keep the prompt visible when the screen initially focuses an empty field.
+            // Reserve the insertion caret's column and fit even long translated hints.
+            int hintX = innerX + (focused ? 7 : 0);
+            int hintRoom = Math.max(0, innerW - (hintX - innerX));
+            String hintText = font.plainSubstrByWidth(hint.getString(), hintRoom);
+            if (!hintText.isEmpty()) g.drawString(font,
+                FormattedCharSequence.forward(hintText, Style.EMPTY), hintX, innerY, DiaryTheme.SEPIA_MID, false);
         }
 
         // ---- CURSOR ----
-        boolean cursorBlink = focused && ((frame / 6) % 2 == 0);
+        boolean cursorBlink = focused && editable && ((frame / 6) % 2 == 0);
         if (cursorBlink && cursorInside) {
             boolean cursorAtEnd = cursor >= value.length();
             if (cursorAtEnd) {
