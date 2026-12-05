@@ -1,3 +1,11 @@
+## Candidata compilada — Interfaces y listas
+
+- JAR con las mejoras acumuladas compilado con Forge y comprobado por CI y
+  herramientas embebidas en Windows. Se corrigieron dos regresiones reales que
+  aún esperaban contratos antiguos de confirmación y animación de botones.
+- [Descarga y trazabilidad](docs/JAR_INTERFACES_Y_LISTAS.md).
+  Candidata separada; no reemplaza estable. Pendiente prueba dentro de Minecraft.
+
 ## En desarrollo — Gestos de mundos y servidores
 
 - Rueda de Mundos limitada al registro, con prioridad frente al arrastre y sin
