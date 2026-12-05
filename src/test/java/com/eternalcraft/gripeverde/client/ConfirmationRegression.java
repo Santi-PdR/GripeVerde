@@ -42,7 +42,7 @@ public final class ConfirmationRegression {
         focused.setDelay(2);
         focused.buildButtons();
         check(focused.children().size() == 2, "Duplicate inherited buttons");
-        check(!focused.yes().active && !focused.no().active, "Delay before build ignored");
+        check(!focused.yes().active && focused.no().active, "Delay must block acceptance without trapping cancellation");
         check(focused.keyPressed(257, 0, 0), "Delayed Enter not consumed");
         check(calls[0] == 0, "Enter bypassed delay");
         focused.setDelay(0);
@@ -58,6 +58,31 @@ public final class ConfirmationRegression {
         focused.buildButtons();
         focused.setDelay(-1);
         check(!focused.yes().active && !focused.no().active, "Rebuild revived completed decision");
+
+        // Verify the supported cancellation contract with the actual parent and
+        // DiaryButtons, not only the lightweight GUI doubles.
+        for (boolean keyboard : new boolean[]{false, true}) {
+            int[] cancellations = {0};
+            Probe delayed = new Probe(value -> {
+                check(!value, "Delayed cancellation accepted the decision");
+                cancellations[0]++;
+            });
+            delayed.setDelay(20);
+            delayed.buildButtons();
+            delayed.yes().onPress();
+            check(cancellations[0] == 0, "Direct acceptance bypassed delay");
+            check(!delayed.yes().active && delayed.no().active, "Delayed cancel unavailable");
+            if (keyboard) {
+                delayed.setFocused(delayed.no());
+                check(delayed.keyPressed(257, 0, 0), "Focused delayed No not handled");
+            } else {
+                delayed.no().onPress();
+            }
+            delayed.onClose();
+            delayed.no().onPress();
+            check(cancellations[0] == 1, "Delayed cancellation callback not exactly once");
+            check(!delayed.yes().active && !delayed.no().active, "Cancelled controls remain enabled");
+        }
 
         int[] escapes = {0};
         Probe escape = new Probe(value -> {

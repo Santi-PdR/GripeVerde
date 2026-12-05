@@ -168,6 +168,8 @@ jobs:
       - name: Test list rendering guards
         run: python3 tools/test_list_render_guards.py
 
+      - name: Test explicit candidate delivery guards
+        run: python3 tools/test_candidate_delivery.py
       - name: Test release publishing gate
         run: python3 tools/ci/test_release_gate.py
 

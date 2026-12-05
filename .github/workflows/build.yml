@@ -180,6 +180,8 @@ jobs:
         run: python3 tools/test_smooth_scroll.py --require-java
       - name: Test list rendering guards
         run: python3 tools/test_list_render_guards.py
+      - name: Test explicit candidate delivery guards
+        run: python3 tools/test_candidate_delivery.py
       - name: Test release publishing gate
         run: python3 tools/ci/test_release_gate.py
       - name: Test PowerShell installer safety
@@ -344,6 +346,56 @@ jobs:
             gh release create "$TAG" dist/*.jar --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "GripeVerde $TAG" --notes-file /tmp/release-notes.md
           fi
           gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json tagName,assets --jq '"release \(.tagName)", (.assets[] | "\(.name) \(.size) \(.url)")'
+
+  deliver-current-candidate:
+    # Explicit delivery requested for this branch. Never replace a stable release.
+    if: >-
+      github.event_name == 'push' && github.ref == 'refs/heads/arena/48be547c-gripeverde' &&
+      startsWith(github.event.head_commit.message, '[build candidate jar]')
+    needs: [build, embedded-runtime-windows, candidate-installer-windows]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Download current tested JAR without rebuilding
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: GripeVerde-jar
+          path: candidate
+      - name: Deliver current JAR as a separate prerelease
+        run: |
+          set -euo pipefail
+          TAG="candidate-${GITHUB_SHA:0:12}"
+          python3 - <<'PYCURRENT'
+          import hashlib, os, zipfile
+          from pathlib import Path
+          jars = list(Path('candidate').rglob('*.jar'))
+          if len(jars) != 1 or jars[0].is_symlink():
+              raise SystemExit('Expected exactly one real tested mod JAR')
+          jar = jars[0]
+          with zipfile.ZipFile(jar) as archive:
+              if archive.testzip() is not None or 'META-INF/mods.toml' not in archive.namelist():
+                  raise SystemExit('Invalid mod JAR')
+          with jar.open('rb') as source:
+              digest = hashlib.file_digest(source, 'sha256').hexdigest()
+          root = Path(os.environ['RUNNER_TEMP'])
+          (root / 'SHA256SUMS').write_text(f'{digest}  {jar.name}\n')
+          (root / 'candidate-notes.md').write_text(
+              'JAR con las mejoras acumuladas de interfaces, botones y listas.\n\n'
+              f'Fuente: `{os.environ["GITHUB_SHA"]}`\n\n'
+              f'CI: https://github.com/{os.environ["GITHUB_REPOSITORY"]}/actions/runs/{os.environ["GITHUB_RUN_ID"]}\n\n'
+              f'Tamaño: {jar.stat().st_size} bytes. SHA-256: `{digest}`.\n\n'
+              'Compilación Forge, regresiones y herramientas incluidas comprobadas en Windows. '
+              'No sustituye una prueba dentro de Minecraft. No reemplaza la versión estable.\n')
+          PYCURRENT
+          gh release create "$TAG" candidate/*.jar "$RUNNER_TEMP/SHA256SUMS" \
+            --target "$GITHUB_SHA" --prerelease --latest=false \
+            --title "GripeVerde — interfaces y listas (${GITHUB_SHA:0:7})" \
+            --notes-file "$RUNNER_TEMP/candidate-notes.md"
 
   deliver-verified-candidate:
     # Explicit opt-in: manual dispatch or this authorized branch and explicit commit-subject marker.

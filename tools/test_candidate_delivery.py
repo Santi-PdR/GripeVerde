@@ -65,6 +65,22 @@ class CandidateDelivery(unittest.TestCase):
             self.assertIn('inputs.deliver_verified_candidate != true', job)
             self.assertIn("!(github.event_name == 'push' && github.ref == 'refs/heads/arena/48be547c-gripeverde' && startsWith(github.event.head_commit.message, '[deliver verified candidate cdb2649]'))", job)
 
+    def test_current_delivery_requires_tested_build_and_explicit_branch_opt_in(self):
+        job = WORKFLOW.split('  deliver-current-candidate:', 1)[1].split('  deliver-verified-candidate:', 1)[0]
+        self.assertIn("github.event_name == 'push' && github.ref == 'refs/heads/arena/48be547c-gripeverde'", job)
+        self.assertIn("startsWith(github.event.head_commit.message, '[build candidate jar]')", job)
+        self.assertIn('needs: [build, embedded-runtime-windows, candidate-installer-windows]', job)
+        self.assertIn('name: GripeVerde-jar', job)
+        self.assertIn('TAG="candidate-${GITHUB_SHA:0:12}"', job)
+        self.assertIn('--target "$GITHUB_SHA" --prerelease --latest=false', job)
+        self.assertIn('archive.testzip()', job)
+        self.assertIn("hashlib.file_digest(source, 'sha256')", job)
+        for unsafe in ('--clobber', 'release delete', 'git push', './gradlew'):
+            self.assertNotIn(unsafe, job)
+        script = textwrap.dedent(job.split('        run: |\n', 1)[1])
+        subprocess.run(['bash', '-n'], input=script, text=True, check=True)
+        compile(script.split("python3 - <<'PYCURRENT'\n", 1)[1].split('\nPYCURRENT', 1)[0], '<current-delivery>', 'exec')
+
     def test_publication_shell_and_python_syntax(self):
         for block in WORKFLOW.split("python3 - <<'PYVERIFY'\n")[1:]:
             compile(textwrap.dedent(block.split('          PYVERIFY')[0]), '<verification>', 'exec')
