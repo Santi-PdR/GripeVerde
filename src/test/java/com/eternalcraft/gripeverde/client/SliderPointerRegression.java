@@ -220,21 +220,32 @@ public final class SliderPointerRegression {
         var green = new com.eternalcraft.gripeverde.client.widgets.GreenFluButton(
             0, 0, 100, 20, net.minecraft.network.chat.Component.literal("Green"),
             net.minecraft.network.chat.Component.literal("Sub"), null, () -> actions[0]++);
-        net.minecraft.client.gui.components.AbstractWidget[] buttons = {diary, green};
-        String[] pressFields = {"pressAnimTicks", "pressTicks"};
+        var slim = new com.eternalcraft.gripeverde.client.widgets.SlimButton(
+            0, 0, 100, 20, net.minecraft.network.chat.Component.literal("Slim"), () -> actions[0]++);
+        net.minecraft.client.gui.components.AbstractWidget[] buttons = {diary, green, slim};
         try {
-            for (int i = 0; i < buttons.length; i++) {
-                var press = buttons[i].getClass().getDeclaredField(pressFields[i]);
-                var seal = buttons[i].getClass().getDeclaredField("sealTicks");
-                press.setAccessible(true);
-                seal.setAccessible(true);
-                for (int button : new int[] {1, 2}) {
-                    // Rejected buttons never reach vanilla's SoundManager lookup.
-                    check(!buttons[i].mouseClicked(50, 10, button), "Secondary/middle click not rejected");
-                    check(press.getInt(buttons[i]) == 0, "Rejected click armed press animation");
-                    check(seal.getInt(buttons[i]) == 0, "Rejected click armed seal animation");
-                    check(actions[0] == 0, "Rejected click invoked action");
+            // Feedback is shared and time-based now; reading the active latch
+            // avoids making a rejected-click assertion depend on wall-clock time.
+            var armed = com.eternalcraft.gripeverde.client.util.ButtonPressFeedback.class.getDeclaredField("active");
+            armed.setAccessible(true);
+            for (var widget : buttons) {
+                var field = widget.getClass().getDeclaredField("pressFeedback");
+                field.setAccessible(true);
+                var feedback = (com.eternalcraft.gripeverde.client.util.ButtonPressFeedback) field.get(widget);
+                for (int state = 0; state < 3; state++) {
+                    widget.active = state != 1;
+                    widget.visible = state != 2;
+                    for (int button : new int[] {1, 2, 0}) {
+                        if (state == 0 && button == 0) continue;
+                        // Rejected buttons never reach vanilla's SoundManager lookup.
+                        check(!widget.mouseClicked(50, 10, button), "Rejected click reached real button");
+                        check(!armed.getBoolean(feedback), "Rejected click armed time-based feedback");
+                        var frame = feedback.sample();
+                        check(!frame.pressed() && frame.sealProgress() < 0, "Rejected click exposes press/seal feedback");
+                        check(actions[0] == 0, "Rejected click invoked action");
+                    }
                 }
+                widget.active = widget.visible = true;
             }
         } catch (ReflectiveOperationException failure) {
             throw new AssertionError("Cannot inspect real button animation state", failure);
