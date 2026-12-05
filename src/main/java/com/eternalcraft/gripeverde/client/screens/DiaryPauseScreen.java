@@ -1,6 +1,9 @@
 package com.eternalcraft.gripeverde.client.screens;
 
+import com.eternalcraft.gripeverde.client.render.DiaryChrome;
+
 import com.eternalcraft.gripeverde.client.render.DiaryTheme;
+import com.eternalcraft.gripeverde.client.render.PaperTexture;
 import com.eternalcraft.gripeverde.client.widgets.DiaryButton;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphics;
@@ -8,8 +11,6 @@ import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.GenericDirtMessageScreen;
 import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.client.gui.screens.TitleScreen;
-import net.minecraft.client.gui.screens.achievement.StatsScreen;
-import net.minecraft.client.gui.screens.advancements.AdvancementsScreen;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.network.chat.Component;
 
@@ -21,8 +22,10 @@ import java.util.Random;
  */
 public class DiaryPauseScreen extends PauseScreen {
 
-    private static final int PAPER_LIGHT     = 0xFFFAF0DA;
-    private static final int PAPER_HIGHLIGHT = 0xFFFDF6E3;
+    // v0.371.0: la pausa usaba un crema casi blanco, mas frio que el papel de
+    // las demas hojas. Ahora es el mismo papel de la casa.
+    private static final int PAPER_LIGHT     = 0xFFE8DCB4;
+    private static final int PAPER_HIGHLIGHT = 0xFFF1E6C6;
 
     private static final int PANEL_MAX_W = 320;
     private static final int PANEL_MAX_H = 360;
@@ -46,8 +49,12 @@ public class DiaryPauseScreen extends PauseScreen {
     }
     private int panelH() {
         // Preserve the hotbar and the minimum top margin while adapting the paper to the viewport.
-        int available = this.height - MARGIN_TOP - MARGIN_BOTTOM_MIN;
+        int available = this.height - panelY() - MARGIN_BOTTOM_MIN;
         return Math.max(0, Math.min(PANEL_MAX_H, available));
+    }
+
+    private boolean minimalPauseLayout() {
+        return panelH() < 140;
     }
 
     private boolean compactPauseLayout() {
@@ -55,11 +62,11 @@ public class DiaryPauseScreen extends PauseScreen {
     }
 
     private int separatorTopOffset() {
-        return panelH() < 250 ? 60 : ORN_SEP_TOP;
+        return minimalPauseLayout() ? 16 : (panelH() < 250 ? 60 : ORN_SEP_TOP);
     }
 
     private int separatorBottomOffset() {
-        return panelH() < 250 ? 30 : ORN_SEP_BOT_FROM_BOT;
+        return minimalPauseLayout() ? 4 : (panelH() < 250 ? 30 : ORN_SEP_BOT_FROM_BOT);
     }
 
     private static final int BTN_W = 240;
@@ -88,14 +95,41 @@ public class DiaryPauseScreen extends PauseScreen {
         super(true);
     }
 
+    /**
+     * v0.178.0: la vela y el cuervo se comprobaban antes que los widgets y
+     * devolvian true. En la rejilla de dos columnas de las ventanas bajas la
+     * vela cae 10 px dentro del ultimo boton de la izquierda, asi que apagarla
+     * se comia el clic de "guia de campo".
+     */
+    private boolean overAnyButton(double mouseX, double mouseY) {
+        for (net.minecraft.client.gui.components.events.GuiEventListener child : this.children()) {
+            if (child instanceof net.minecraft.client.gui.components.AbstractWidget widget
+                    && widget.visible && widget.isMouseOver(mouseX, mouseY)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     private int panelX() { return (this.width - panelW()) / 2; }
     private int panelY() {
         // Pegar el panel al margen superior; si sobra espacio, dejarlo abajo para hotbar
-        return MARGIN_TOP;
+        return this.height < 220 ? 4 : MARGIN_TOP;
     }
+
+    // v0.272.0: la hoja solo suena la primera vez que se abre, no al redimensionar.
+    private boolean paperSoundDone = false;
 
     @Override
     protected void init() {
+        // v0.272.0: la hoja se abre con ruido de papel, una vez por apertura.
+        if (!this.paperSoundDone) {
+            this.paperSoundDone = true;
+            try {
+                com.eternalcraft.gripeverde.client.audio.UiSounds.open();
+            } catch (Throwable ignored) {
+            }
+        }
         int px = panelX();
         int py = panelY();
         int pw = panelW();
@@ -103,12 +137,12 @@ public class DiaryPauseScreen extends PauseScreen {
 
         // Short viewports use a two-column menu so every action stays above the hotbar.
         boolean compactGrid = ph < 250;
-        int topSeparator = compactGrid ? 60 : ORN_SEP_TOP;
-        int bottomSeparator = compactGrid ? 30 : ORN_SEP_BOT_FROM_BOT;
+        int topSeparator = separatorTopOffset();
+        int bottomSeparator = separatorBottomOffset();
         int contentTop = py + topSeparator + 6;
         int contentBot = py + ph - bottomSeparator - 6;
         int contentH = Math.max(0, contentBot - contentTop);
-        int rows = compactGrid ? 3 : 6;
+        int rows = compactGrid ? 2 : 4;   // v0.248.0: sin partes ni registro
         int gap = compactGrid ? 3 : BTN_GAP;
         int bh = (contentH - gap * (rows - 1)) / rows;
         int minButtonH = compactGrid ? 12 : 14;
@@ -118,14 +152,14 @@ public class DiaryPauseScreen extends PauseScreen {
         int totalBtnH = bh * rows + gap * (rows - 1);
         int btnStartY = contentTop + Math.max(0, (contentH - totalBtnH) / 2);
         int buttonW = Math.max(96, Math.min(BTN_W, pw - 24));
-        int[] buttonX = new int[6];
-        int[] buttonY = new int[6];
-        int[] buttonWidths = new int[6];
+        int[] buttonX = new int[4];
+        int[] buttonY = new int[4];
+        int[] buttonWidths = new int[4];
         if (compactGrid) {
             int availableButtonW = Math.max(96, pw - 24);
             int columnGap = Math.min(8, Math.max(2, availableButtonW / 12));
             int columnW = Math.max(48, (availableButtonW - columnGap) / 2);
-            for (int i = 0; i < 6; i++) {
+            for (int i = 0; i < 4; i++) {
                 int row = i / 2;
                 int column = i % 2;
                 buttonWidths[i] = columnW;
@@ -134,39 +168,41 @@ public class DiaryPauseScreen extends PauseScreen {
             }
         } else {
             int buttonXCentered = px + (pw - buttonW) / 2;
-            for (int i = 0; i < 6; i++) {
+            for (int i = 0; i < 4; i++) {
                 buttonX[i] = buttonXCentered;
                 buttonY[i] = btnStartY + i * (bh + gap);
                 buttonWidths[i] = buttonW;
             }
         }
 
-        this.addRenderableWidget(createPauseButton(buttonX[0], buttonY[0], buttonWidths[0], bh,
-            "gripeverde.pause.btn.resume", DiaryButton.Icon.HAND, DiaryButton.Variant.PRIMARY, this::resumeGame));
+        // v0.266.0: el boton de volver dice con que tecla se vuelve.
+        DiaryButton resume = createPauseButton(buttonX[0], buttonY[0], buttonWidths[0], bh,
+            "gripeverde.pause.btn.resume", DiaryButton.Icon.HAND, DiaryButton.Variant.PRIMARY, this::resumeGame);
+        String resumeText = com.eternalcraft.gripeverde.client.render.DiaryChrome.tr("gripeverde.pause.btn.resume");
+        resume.setMessage(Component.literal(resumeText + "  ·  Esc"));
+        resume.setTooltip(net.minecraft.client.gui.components.Tooltip.create(Component.literal(
+            com.eternalcraft.gripeverde.client.lore.Discoveries.isEnglish()
+                ? resumeText + " · back to the street (Esc)"
+                : resumeText + " · volver a la calle (Esc)")));
+        this.addRenderableWidget(resume);
 
-        DiaryButton recordsBtn = createPauseButton(buttonX[1], buttonY[1], buttonWidths[1], bh,
-            "gripeverde.pause.btn.records", DiaryButton.Icon.SCROLL, DiaryButton.Variant.SECONDARY, this::openRecords);
-        if (this.minecraft.getConnection() == null) recordsBtn.active = false;
-        this.addRenderableWidget(recordsBtn);
-
-        DiaryButton statsBtn = createPauseButton(buttonX[2], buttonY[2], buttonWidths[2], bh,
-            "gripeverde.pause.btn.statistics", DiaryButton.Icon.CHART, DiaryButton.Variant.SECONDARY, this::openStats);
-        if (this.minecraft.player == null) statsBtn.active = false;
-        this.addRenderableWidget(statsBtn);
-
-        this.addRenderableWidget(createPauseButton(buttonX[3], buttonY[3], buttonWidths[3], bh,
+        this.addRenderableWidget(createPauseButton(buttonX[1], buttonY[1], buttonWidths[1], bh,
             "gripeverde.pause.btn.adjustments", DiaryButton.Icon.GEAR, DiaryButton.Variant.SECONDARY, this::openAdjustments));
 
-        String fieldGuideLabel = compactGrid
-            ? "gripeverde.pause.btn.field_guide.compact" : "gripeverde.pause.btn.field_guide";
-        this.addRenderableWidget(createPauseButton(buttonX[4], buttonY[4], buttonWidths[4], bh,
-            fieldGuideLabel, "gripeverde.pause.btn.field_guide",
-            DiaryButton.Icon.SCROLL, DiaryButton.Variant.SECONDARY, this::openFieldGuide));
+        // v0.188.0: el parte de CEDA se abre tambien desde la pausa, que es donde
+        // se lo necesita: escribir el mensaje rapido sin salir de la partida.
+        this.addRenderableWidget(createPauseButton(buttonX[2], buttonY[2], buttonWidths[2], bh,
+            "gripeverde.pause.btn.ceda", DiaryButton.Icon.CHAT, DiaryButton.Variant.SECONDARY,
+            this::openDispatch));
 
-        this.addRenderableWidget(createPauseButton(buttonX[5], buttonY[5], buttonWidths[5], bh,
+        this.addRenderableWidget(createPauseButton(buttonX[3], buttonY[3], buttonWidths[3], bh,
             "gripeverde.pause.btn.leave", DiaryButton.Icon.DOOR, DiaryButton.Variant.DANGER, this::onLeave));
     }
 
+    /** v0.188.0: el parte de CEDA desde la pausa, sin cerrar la partida. */
+    private void openDispatch() {
+        this.minecraft.setScreen(new DiaryDispatchScreen(this));
+    }
 
     private DiaryButton createPauseButton(int x, int y, int width, int height, String key,
                                           DiaryButton.Icon icon, DiaryButton.Variant variant, Runnable action) {
@@ -220,14 +256,43 @@ public class DiaryPauseScreen extends PauseScreen {
         } catch (Throwable ignored) {}
     }
 
+    // v0.246.0: las dos manchas de la hoja estan donde las dejo alguien.
+    private int bloodSpotAt(double mouseX, double mouseY, int px, int py) {
+        int pw = panelW();
+        int ph = panelH();
+        int[][] spots = new int[][]{{px + pw - 50, py + ph - 90}, {px + pw - 30, py + 30}};
+        for (int i = 0; i < spots.length; i++) {
+            int dx = (int) mouseX - spots[i][0];
+            int dy = (int) mouseY - spots[i][1];
+            if (dx * dx + dy * dy <= 144) return i;
+        }
+        return -1;
+    }
+
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        // The live-world renderer omits these decorations. Their old hit boxes
+        // must not consume input or copy an invisible seed behind the buttons.
+        if (hasActiveWorld()) return super.mouseClicked(mouseX, mouseY, button);
         if (button == 0) {
             try {
+                int spotPx = panelX();
+                int spotPy = panelY();
+                if (!overAnyButton(mouseX, mouseY) && bloodSpotAt(mouseX, mouseY, spotPx, spotPy) >= 0) {
+                    com.eternalcraft.gripeverde.client.lore.Marginalia.queueOnce(
+                        com.eternalcraft.gripeverde.client.lore.Marginalia.N_DOCTOR);
+                    com.eternalcraft.gripeverde.client.audio.UiSounds.playCustom(
+                        com.eternalcraft.gripeverde.client.audio.ModSounds.MENU_AMBIENT_OCCASIONAL.get(),
+                        0.18f, 0.62f);
+                    return true;
+                }
                 int px = panelX(), py = panelY();
+                // The old seed/status line is no longer drawn; it has no hitbox.
                 // La vela: apagarla revela lo que lee la oscuridad.
                 int candleX = px + 20, candleY = py + panelH() - 32;
-                if (mouseX >= candleX - 6 && mouseX <= candleX + 20 && mouseY >= candleY - 14 && mouseY <= candleY + 28) {
+                boolean overButton = overAnyButton(mouseX, mouseY);
+                if (!compactPauseLayout() && !overButton && mouseX >= candleX - 6 && mouseX <= candleX + 20
+                        && mouseY >= candleY - 14 && mouseY <= candleY + 28) {
                     candleOut = !candleOut;
                     if (candleOut) {
                         candleSmokeUntilMs = System.currentTimeMillis() + 2600L;
@@ -243,7 +308,8 @@ public class DiaryPauseScreen extends PauseScreen {
                 }
                 // El cuervo cobra su peaje.
                 int ravenX = px + 14, ravenY = py + 22;
-                if (mouseX >= ravenX - 4 && mouseX <= ravenX + 24 && mouseY >= ravenY - 4 && mouseY <= ravenY + 22) {
+                if (!compactPauseLayout() && !overButton && mouseX >= ravenX - 4 && mouseX <= ravenX + 24
+                        && mouseY >= ravenY - 4 && mouseY <= ravenY + 22) {
                     int n = com.eternalcraft.gripeverde.client.lore.ChroniclerMemory.bump("ravenClicks");
                     com.eternalcraft.gripeverde.client.audio.UiSounds.playCustom(
                         com.eternalcraft.gripeverde.client.audio.ModSounds.MENU_CROWS.get(), 0.22f, 1.45f);
@@ -265,34 +331,26 @@ public class DiaryPauseScreen extends PauseScreen {
         this.minecraft.setScreen(null);
     }
 
-    private void openRecords() {
-        ClientPacketListener conn = this.minecraft.getConnection();
-        if (conn != null) {
-            this.minecraft.setScreen(new AdvancementsScreen(conn.getAdvancements()));
-        }
-    }
-
-    private void openStats() {
-        if (this.minecraft.player != null) {
-            this.minecraft.setScreen(new StatsScreen(this, this.minecraft.player.getStats()));
-        }
-    }
-
     private void openAdjustments() {
         this.minecraft.setScreen(new DiaryOptionsScreen(this));
     }
 
-    private void openFieldGuide() {
-        this.minecraft.setScreen(new DiaryFieldGuideScreen(this));
-    }
+    private boolean leaveConfirmationOpen;
+    private boolean disconnecting;
 
     private void onLeave() {
-        if (this.minecraft == null || this.minecraft.level == null) {
+        if (this.disconnecting || this.leaveConfirmationOpen
+                || this.minecraft == null || this.minecraft.level == null) {
             return;
         }
 
         if (!this.minecraft.isLocalServer()) {
+            var leavingLevel = this.minecraft.level;
+            this.leaveConfirmationOpen = true;
             this.minecraft.setScreen(new DiaryConfirmScreen(accepted -> {
+                this.leaveConfirmationOpen = false;
+                // A late decision belongs only to the session it was opened for.
+                if (this.minecraft == null || this.minecraft.level != leavingLevel) return;
                 if (accepted) {
                     disconnectAndReturnToTitle();
                 } else {
@@ -311,7 +369,8 @@ public class DiaryPauseScreen extends PauseScreen {
     }
 
     private void disconnectAndReturnToTitle() {
-        if (this.minecraft == null || this.minecraft.level == null) return;
+        if (this.disconnecting || this.minecraft == null || this.minecraft.level == null) return;
+        this.disconnecting = true;
 
         // In Forge 1.20.1, disconnect through clearLevel and set the title explicitly.
         boolean isLocal = this.minecraft.isLocalServer();
@@ -342,6 +401,11 @@ public class DiaryPauseScreen extends PauseScreen {
         int px = panelX();
         int py = panelY();
         drawPanel(g, px, py, panelW(), panelH());
+        // v0.261.0: la hoja de pausa lleva su numero de registro, como el resto
+        // del gabinete; era la unica que no lo tenia.
+        try {
+            DiaryChrome.drawRegistryTag(g, px, py, panelW(), panelH(), "REG. VII");
+        } catch (Throwable ignored) {}
         drawPanelTitle(g, px, py);
         if (!compactPauseLayout()) drawDateStamp(g, px, py);
         drawPanelSeparators(g, px, py);
@@ -355,7 +419,9 @@ public class DiaryPauseScreen extends PauseScreen {
         if (!compactPauseLayout()) {
             drawCandle(g, px + 20, py + panelH() - 32);
             drawSignature(g, px, py);
-            drawWaxSeal(g, px + panelW() - 28, py + panelH() - 26);
+            drawVoicesLine(g, px + panelW());
+            // v0.185.0: fuera el sello de cera del panel (y sus dos bucles de
+            // 615 fills por cuadro); el papel ya no lleva adornos.
         }
 
         // ── v0.16.0: lo que trae la oscuridad ──
@@ -412,6 +478,26 @@ public class DiaryPauseScreen extends PauseScreen {
         }
     }
 
+    /**
+     * v0.261.0: cuantas voces tiene escritas el parte, al pie de la hoja. Es el
+     * dato que se busca cuando se duda si un mensaje esta listo para salir.
+     */
+    private void drawVoicesLine(GuiGraphics g, int panelRight) {
+        String line;
+        try {
+            int written = com.eternalcraft.gripeverde.client.integration.DispatchLibrary.countWithText();
+            int total = com.eternalcraft.gripeverde.client.integration.DispatchLibrary.SLOT_COUNT;
+            boolean en = isEnglishSelected();
+            line = en ? written + " of " + total + " voices" : written + " de " + total + " voces";
+        } catch (Throwable ignored) {
+            return;
+        }
+        String cut = DiaryChrome.fitText(this.font, line, Math.max(40, panelW() / 2));
+        int w = DiaryChrome.widthCached(this.font, cut);
+        g.drawString(this.font, cut, panelRight - 12 - w, panelY() + panelH() - 20,
+            DiaryChrome.INK_FLAVOR, false);
+    }
+
     private boolean hasActiveWorld() {
         return this.minecraft != null && this.minecraft.level != null;
     }
@@ -429,27 +515,41 @@ public class DiaryPauseScreen extends PauseScreen {
         int pw = panelW();
         int ph = panelH();
         g.fill(px + 4, py + 4, px + pw + 4, py + ph + 4, 0xA0000000);
-        g.fill(px, py, px + pw, py + ph, DiaryTheme.SEPIA_DARK);
-        g.fill(px + 2, py + 2, px + pw - 2, py + ph - 2, PAPER_LIGHT);
-        g.fill(px + 5, py + 5, px + pw - 5, py + 6, DiaryTheme.BRONZE_DARK);
-        g.fill(px + 5, py + ph - 6, px + pw - 5, py + ph - 5, DiaryTheme.BRONZE_DARK);
+        // v0.233.0: en partida la hoja tambien termina rasgada; se va el marco
+        // sepia de dos pixeles y sus dos filetes bronce.
+        g.fill(px, py, px + pw, py + ph, PAPER_LIGHT);
+        PaperTexture.drawTornRim(g, px, py, pw, ph, PAPER_LIGHT,
+            DiaryTheme.withAlpha(DiaryTheme.INK_BLACK, 30));
 
         drawPanelTitle(g, px, py);
-        drawDateStamp(g, px, py);
+        if (!compactPauseLayout()) drawDateStamp(g, px, py);
+        // v0.340.0: fuera la franja de dia, hora, clima y coordenadas. El
+        // usuario no la quiere en la pausa; la hoja se queda con su titulo, su
+        // fecha y sus fichas.
         drawPanelSeparators(g, px, py);
         super.render(g, mouseX, mouseY, partialTick);
     }
 
+    /**
+     * v0.189.0: la vinneta se dibujaba con cuarenta pasos de un pixel por lado
+     * (ciento sesenta rellenos por cuadro). Con diez bandas de cuatro pixeles se
+     * ve igual y cuesta ocho veces menos.
+     */
     private void drawVignette(GuiGraphics g) {
-        int steps = 40;
+        final int steps = 10;
+        final int band = 4;
         for (int i = 0; i < steps; i++) {
-            float t = (float)(steps - i) / steps;
-            int a = (int)(t * t * 70);
+            float t = (steps - i) / (float) steps;
+            int a = (int) (t * t * 70);
+            if (a < 1) continue;
             int c = DiaryTheme.withAlpha(DiaryTheme.INK_BLACK, a);
-            g.fill(i, 0, i + 1, this.height, c);
-            g.fill(this.width - i - 1, 0, this.width - i, this.height, c);
-            g.fill(0, i, this.width, i + 1, c);
-            g.fill(0, this.height - i - 1, this.width, this.height - i, c);
+            int p0 = i * band;
+            int p1 = Math.min(p0 + band, Math.min(this.width, this.height));
+            if (p1 <= p0) break;
+            g.fill(p0, 0, p1, this.height, c);
+            g.fill(this.width - p1, 0, this.width - p0, this.height, c);
+            g.fill(0, p0, this.width, p1, c);
+            g.fill(0, this.height - p1, this.width, this.height - p0, c);
         }
     }
 
@@ -462,8 +562,9 @@ public class DiaryPauseScreen extends PauseScreen {
         int shadowColor = DiaryTheme.withAlpha(DiaryTheme.INK_BLACK, 200);
         g.fill(x + 5, y + 5, x + w + 5, y + h + 5, shadowColor);
 
-        // Base opaca — papel crema claro
-        g.fill(x, y, x + w, y + h, PAPER_LIGHT);
+        // Base de papel crema claro. v0.241.0: no del todo opaca —deja pasar
+        // apenas la escena de atras, que es lo que el lector pidio.
+        g.fill(x, y, x + w, y + h, DiaryTheme.withAlpha(PAPER_LIGHT, 238));
 
         // ORDEN NUEVO: manchas primero, brillo despues (brillo debe estar encima)
 
@@ -473,21 +574,33 @@ public class DiaryPauseScreen extends PauseScreen {
 
         // 2. Textura minima (puntitos sepia)
         drawPaperTextureMinimal(g, x, y, w, h);
+        // v0.222.0: manchas de humedad y suciedad, igual que el resto de las hojas.
+        PaperTexture.drawWear(g, x, y, w, h);
 
-        // 3. Capa de brillo AGRESIVA (alpha 200, cubre todo el panel)
-        for (int i = 0; i < h; i++) {
-            float t = 1f - Math.abs(i - h * 0.4f) / (h * 0.7f);
-            if (t < 0) t = 0;
-            int alpha = (int)(t * 140);
-            if (alpha > 0) {
-                int c = DiaryTheme.withAlpha(PAPER_HIGHLIGHT, alpha);
-                g.fill(x + 4, y + i, x + w - 4, y + i + 1, c);
+        // 3. Brillo del panel.
+        // v0.189.0: era un relleno por cada fila del panel (trescientas llamadas
+        // por cuadro). El brillo solo varia en vertical, asi que son dos
+        // gradientes: sube hasta el 40% de la altura y vuelve a bajar.
+        int peakY = y + Math.max(6, (int) (h * 0.4f));
+        int glossTop = y + 4;
+        int glossBot = y + h - 4;
+        int glossHi = DiaryTheme.withAlpha(PAPER_HIGHLIGHT, 140);
+        int glossLo = DiaryTheme.withAlpha(PAPER_HIGHLIGHT, 0);
+        if (glossBot - glossTop > 4) {
+            int peak = Math.min(Math.max(peakY, glossTop + 1), glossBot - 1);
+            if (peak - glossTop > 1) {
+                g.fillGradient(x + 4, glossTop, x + w - 4, peak, glossLo, glossHi);
+            }
+            if (glossBot - peak > 1) {
+                g.fillGradient(x + 4, peak, x + w - 4, glossBot, glossHi, glossLo);
             }
         }
 
-        // 4. Marco perimetral (siempre al final para que no lo cubra el brillo)
-        drawDoubleBorder(g, x, y, w, h);
-        drawCornerOrnaments(g, x, y, w, h);
+        // 4. v0.233.0: el canto se rompe en vez de enmarcarse. El doble filete
+        // sepia y los esquineros de oro cerraban la hoja como un recorte de
+        // tijera sobre la mesa; el papel ahora termina en mordiscos.
+        PaperTexture.drawTornRim(g, x, y, w, h, PAPER_LIGHT,
+            DiaryTheme.withAlpha(DiaryTheme.INK_BLACK, 26));
     }
 
     private void drawPaperTextureMinimal(GuiGraphics g, int x, int y, int w, int h) {
@@ -502,17 +615,23 @@ public class DiaryPauseScreen extends PauseScreen {
         }
     }
 
+    /**
+     * v0.189.0: la mancha recorria su circulo pixel por pixel (ciento trece
+     * rellenos por mancha, dos manchas por cuadro). Ahora cada fila del circulo
+     * es un solo tramo: el degradado queda en vertical, que es lo que se ve a
+     * este tamano, y son veintidos rellenos entre las dos manchas.
+     */
     private void drawBloodSpotWithSplatter(GuiGraphics g, int cx, int cy, int r) {
         for (int dy = -r; dy <= r; dy++) {
-            for (int dx = -r; dx <= r; dx++) {
-                int d2 = dx * dx + dy * dy;
-                if (d2 <= r * r) {
-                    float t = 1f - (float) Math.sqrt(d2) / r;
-                    int alpha = (int)(t * 140);
-                    int c = DiaryTheme.withAlpha(DiaryTheme.BLOOD_DRIED, alpha);
-                    g.fill(cx + dx, cy + dy, cx + dx + 1, cy + dy + 1, c);
-                }
-            }
+            int rr = r * r - dy * dy;
+            if (rr <= 0) continue;
+            int half = (int) Math.sqrt(rr);
+            if (half <= 0) continue;
+            float t = 1f - Math.abs(dy) / (float) r;
+            int alpha = (int) (t * 140);
+            if (alpha < 1) continue;
+            int c = DiaryTheme.withAlpha(DiaryTheme.BLOOD_DRIED, alpha);
+            g.fill(cx - half, cy + dy, cx + half + 1, cy + dy + 1, c);
         }
         g.fill(cx - 2, cy - 2, cx + 2, cy + 2, DiaryTheme.BLOOD_DRIED);
 
@@ -527,73 +646,79 @@ public class DiaryPauseScreen extends PauseScreen {
         }
     }
 
-    private void drawDoubleBorder(GuiGraphics g, int x, int y, int w, int h) {
-        int outer = DiaryTheme.SEPIA_DARK;
-        int inner = DiaryTheme.BRONZE_DARK;
-        drawRect(g, x, y, x + w, y + h, outer);
-        drawRect(g, x + 2, y + 2, x + w - 2, y + h - 2, inner);
-    }
-
-    private void drawRect(GuiGraphics g, int x1, int y1, int x2, int y2, int color) {
-        g.fill(x1, y1, x2, y1 + 1, color);
-        g.fill(x1, y2 - 1, x2, y2, color);
-        g.fill(x1, y1, x1 + 1, y2, color);
-        g.fill(x2 - 1, y1, x2, y2, color);
-    }
-
-    private void drawCornerOrnaments(GuiGraphics g, int x, int y, int w, int h) {
-        int size = 10;
-        int c = DiaryTheme.GOLD_TARNISHED;
-        g.fill(x - 1, y - 1, x + size, y + 1, c);
-        g.fill(x - 1, y - 1, x + 1, y + size, c);
-        g.fill(x + w - size, y - 1, x + w + 1, y + 1, c);
-        g.fill(x + w - 1, y - 1, x + w + 1, y + size, c);
-        g.fill(x - 1, y + h - 1, x + size, y + h + 1, c);
-        g.fill(x - 1, y + h - size, x + 1, y + h + 1, c);
-        g.fill(x + w - size, y + h - 1, x + w + 1, y + h + 1, c);
-        g.fill(x + w - 1, y + h - size, x + w + 1, y + h + 1, c);
-    }
+    // v0.233.0: aqui vivian drawDoubleBorder, drawRect y drawCornerOrnaments,
+    // el marco recto de la pausa. Su unico uso era ese marco.
 
     // ================================================================
     // TITULO / FECHA / SEPARADORES / FIRMA / SELLO
     // ================================================================
 
+    private net.minecraft.client.gui.Font headerFont;
+    private int headerPanelW = -1;
+    private boolean headerCompact = false;
+    private String headerTitleSrc = "";
+    private String headerTitleShown = "";
+    private boolean headerMinimal;
+    private String headerSubSrc = "";
+    private int headerTitleW = 0;
+    private float headerScale = 1f;
+    private String headerSubtitle = "";
+    private int headerSubW = 0;
+
     private void drawPanelTitle(GuiGraphics g, int px, int py) {
-        String title = Component.translatable("gripeverde.pause.title").getString();
-        String subtitle = Component.translatable("gripeverde.pause.subtitle").getString();
+        String title = DiaryChrome.tr("gripeverde.pause.title");
+        String subtitle = DiaryChrome.tr("gripeverde.pause.subtitle");
 
         int centerX = px + panelW() / 2;
-        int compactTitleY = compactPauseLayout() ? 14 : 24;
+        int compactTitleY = minimalPauseLayout() ? 4 : (compactPauseLayout() ? 14 : 24);
         int subtitleY = py + (compactPauseLayout() ? 39 : 58);
         int titleY = py + compactTitleY;
 
-        int tw = this.font.width(title);
-        float titleScale = compactPauseLayout()
-            ? Math.min(1.45f, Math.max(1.0f, (panelW() - 36.0f) / Math.max(1, tw)))
-            : 1.75f;
+        // v0.201.0: el ancho del titulo y el recorte del subtitulo se resolvian
+        // en cada cuadro; se guardan junto al ancho del panel que los produjo.
+        int panelWidth = panelW();
+        boolean compact = compactPauseLayout();
+        if (this.headerFont != this.font || this.headerPanelW != panelWidth
+                || this.headerCompact != compact || this.headerMinimal != minimalPauseLayout()
+                || !this.headerTitleSrc.equals(title) || !this.headerSubSrc.equals(subtitle)) {
+            this.headerFont = this.font;
+            this.headerPanelW = panelWidth;
+            this.headerCompact = compact;
+            this.headerTitleSrc = title;
+            this.headerSubSrc = subtitle;
+            this.headerMinimal = minimalPauseLayout();
+            this.headerTitleShown = ellipsizeTo(this.font, title, Math.max(1, panelWidth - 48));
+            this.headerTitleW = this.font.width(this.headerTitleShown);
+            this.headerScale = this.headerMinimal ? 1.0f : (compact
+                ? Math.min(1.45f, (panelWidth - 48.0f) / Math.max(1, this.headerTitleW))
+                : Math.min(1.75f, (panelWidth - 48.0f) / Math.max(1, this.headerTitleW)));
+            this.headerSubtitle = ellipsizeTo(this.font, subtitle, Math.max(40, panelWidth - 28));
+            this.headerSubW = this.font.width(this.headerSubtitle);
+        }
+        int tw = this.headerTitleW;
+        float titleScale = this.headerScale;
         g.pose().pushPose();
         g.pose().translate(centerX, titleY, 0);
         g.pose().scale(titleScale, titleScale, 1f);
-        g.drawString(this.font, title, -tw / 2, 0, DiaryTheme.INK, false);
+        g.drawString(this.font, this.headerTitleShown, -tw / 2, 0, DiaryTheme.INK, false);
         g.pose().popPose();
 
+        if (minimalPauseLayout()) return;
         int scaledTw = (int)(tw * titleScale);
         int ornY = titleY + 5;
         drawFlourish(g, centerX - scaledTw / 2 - 20, ornY, DiaryTheme.BRONZE, false);
         drawFlourish(g, centerX + scaledTw / 2 + 4, ornY, DiaryTheme.BRONZE, true);
 
-        String shownSubtitle = ellipsizeTo(this.font, subtitle, Math.max(40, panelW() - 28));
-        int sw = this.font.width(shownSubtitle);
+        String shownSubtitle = this.headerSubtitle;
+        int sw = this.headerSubW;
         g.drawString(this.font, shownSubtitle,
             centerX - sw / 2, subtitleY,
             DiaryTheme.SEPIA_MID, false);
     }
 
-    private static String ellipsizeTo(net.minecraft.client.gui.Font font, String text, int maxWidth) {
-        if (font.width(text) <= maxWidth) return text;
-        String ellipsis = "...";
-        int room = Math.max(0, maxWidth - font.width(ellipsis));
-        return font.plainSubstrByWidth(text, room) + ellipsis;
+    private static String ellipsizeTo(net.minecraft.client.gui.Font font, String text, int maxWidth){
+        // v0.384.0: sin puntos suspensivos; la politica vive en un solo sitio.
+        return com.eternalcraft.gripeverde.client.render.DiaryChrome.shorten(font, text, maxWidth);
     }
 
     private void drawDateStamp(GuiGraphics g, int px, int py) {
@@ -602,6 +727,16 @@ public class DiaryPauseScreen extends PauseScreen {
         int dx = px + panelW() - dw - 12;
         int dy = py + 12;
         g.drawString(this.font, date, dx, dy, DiaryTheme.SEPIA_DARK, false);
+        // v0.301.0: la linea del dia se fue al pie con el estado de la partida;
+        // aqui caia justo debajo del titulo y lo cruzaba.
+    }
+
+    /**
+     * v0.340.0: la hoja de pausa ya no dicta dia, hora, clima ni coordenadas.
+     * Se fueron con la franja del pie, que se cortaba en todas las ventanas.
+     */
+    private boolean baseYGuard() {
+        return compactPauseLayout();
     }
 
     private void drawFlourish(GuiGraphics g, int x, int y, int color, boolean mirror) {
@@ -664,30 +799,6 @@ public class DiaryPauseScreen extends PauseScreen {
 
     private static boolean isEnglishSelected() {
         return com.eternalcraft.gripeverde.client.lore.Discoveries.isEnglish();
-    }
-
-    private void drawWaxSeal(GuiGraphics g, int cx, int cy) {
-        int r = 14;
-        for (int dy = -r; dy <= r; dy++) {
-            for (int dx = -r; dx <= r; dx++) {
-                if (dx * dx + dy * dy <= r * r) {
-                    g.fill(cx + dx, cy + dy, cx + dx + 1, cy + dy + 1, DiaryTheme.WAX_SEAL);
-                }
-            }
-        }
-        for (int dy = -r; dy <= r; dy++) {
-            for (int dx = -r; dx <= r; dx++) {
-                int d2 = dx * dx + dy * dy;
-                if (d2 <= r * r && d2 >= (r - 2) * (r - 2)) {
-                    g.fill(cx + dx, cy + dy, cx + dx + 1, cy + dy + 1, DiaryTheme.BLOOD_DRIED);
-                }
-            }
-        }
-        g.fill(cx - 7, cy - 7, cx - 3, cy - 4, DiaryTheme.withAlpha(DiaryTheme.PAPER, 90));
-
-        String year = "1897";
-        int tw = this.font.width(year);
-        g.drawString(this.font, year, cx - tw / 2, cy - 3, DiaryTheme.PAPER, false);
     }
 
     // ================================================================
@@ -835,5 +946,15 @@ public class DiaryPauseScreen extends PauseScreen {
     @Override
     public void renderBackground(GuiGraphics g) {
         // Vacio intencionalmente. Nuestro render() ya maneja el fondo.
+    }
+
+    // v0.272.0: cerrar la hoja suena a puerta, una vez, despues de dibujar.
+    @Override
+    public void onClose() {
+        try {
+            com.eternalcraft.gripeverde.client.audio.UiSounds.back();
+        } catch (Throwable ignored) {
+        }
+        super.onClose();
     }
 }

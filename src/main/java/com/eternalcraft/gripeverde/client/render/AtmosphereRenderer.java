@@ -1,24 +1,30 @@
 package com.eternalcraft.gripeverde.client.render;
 
-import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.*;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
-import org.joml.Matrix4f;
 
 @OnlyIn(Dist.CLIENT)
 public class AtmosphereRenderer {
 
     private static float time = 0f;
-    private static final float[] CLOUD_OFFSETS = {0f, 0f, 0f, 0f, 0f, 0f, 0f};
-    private static final float[] CLOUD_SPEEDS = new float[7];
+    private static final float[] CLOUD_OFFSETS = new float[5];
+    private static final float[] CLOUD_SPEEDS = new float[5];
     private static boolean cloudSpeedsInit = false;
+
+    // Fixed title-sky layout; reuse it instead of allocating six arrays per frame.
+    private static final float[][] CLOUDS = {
+        {0.08f, 0.06f, 0.0f,  0.45f, 0.7f},
+        {0.15f, 0.05f, 0.3f,  0.55f, 0.6f},
+        {0.05f, 0.04f, 0.55f, 0.40f, 0.5f},
+        {0.22f, 0.07f, 0.1f,  0.50f, 0.65f},
+        {0.12f, 0.05f, 0.7f,  0.35f, 0.55f},
+    };
 
     private static void initCloudSpeeds() {
         if (cloudSpeedsInit) return;
         // Velocidades base con variacion +-30% por sesion
-        float[] base = {0.008f, 0.005f, 0.012f, 0.007f, 0.009f, 0.003f, 0.004f};
+        float[] base = {0.008f, 0.005f, 0.012f, 0.007f, 0.009f};
         java.util.Random rng = new java.util.Random();
         for (int i = 0; i < base.length; i++) {
             float variation = 0.7f + rng.nextFloat() * 0.6f;  // 0.7 .. 1.3
@@ -54,16 +60,18 @@ public class AtmosphereRenderer {
     /** Mensaje breve visible cuando aparece una estrella fugaz. Se limpia automaticamente. */
     public static String shootStarMessage = null;
     public static long shootStarMessageUntilMs = 0L;
+    private static int shootStarMessageIndex = -1;
+    private static boolean shootStarMessageEnglish = true;
 
     private static final String[] SHOOT_STAR_MESSAGES_ES = {
         "Un deseo cae del cielo",
-        "Algo cruzo la noche",
-        "Una senal fugaz",
+        "Algo cruzó la noche",
+        "Una señal fugaz",
         "El cielo parpadea",
         "Una brasa cruza el firmamento",
         "La noche firma con fuego",
-        "El cronista pidio un augurio",
-        "La peste tambien mira hacia arriba",
+        "El cronista pidió un augurio",
+        "La peste también mira hacia arriba",
         "Una cicatriz breve en las nubes",
         "El cielo deja caer una astilla"
     };
@@ -81,9 +89,18 @@ public class AtmosphereRenderer {
     };
 
     private static String pickShootStarMessage() {
+        shootStarMessageEnglish = com.eternalcraft.gripeverde.client.lore.Discoveries.isEnglish();
+        String[] pool = shootStarMessageEnglish ? SHOOT_STAR_MESSAGES_EN : SHOOT_STAR_MESSAGES_ES;
+        shootStarMessageIndex = MOON_RNG.nextInt(pool.length);
+        return pool[shootStarMessageIndex];
+    }
+
+    public static void refreshShootStarMessageLanguage() {
         boolean english = com.eternalcraft.gripeverde.client.lore.Discoveries.isEnglish();
+        if (shootStarMessageIndex < 0 || english == shootStarMessageEnglish) return;
         String[] pool = english ? SHOOT_STAR_MESSAGES_EN : SHOOT_STAR_MESSAGES_ES;
-        return pool[MOON_RNG.nextInt(pool.length)];
+        shootStarMessage = pool[Math.min(shootStarMessageIndex, pool.length - 1)];
+        shootStarMessageEnglish = english;
     }
 
     // Trail: guardamos las ultimas 8 posiciones para la estela
@@ -125,10 +142,7 @@ public class AtmosphereRenderer {
 
         time += deltaTime;
         moonGlowPulse = (float)(Math.sin(time * 0.4f) * 0.5f + 0.5f);
-        for (int i = 0; i < CLOUD_OFFSETS.length; i++) {
-            CLOUD_OFFSETS[i] += CLOUD_SPEEDS[i] * deltaTime * 60f;
-            if (CLOUD_OFFSETS[i] > 400f) CLOUD_OFFSETS[i] = -300f;
-        }
+        tickClouds(deltaTime);
 
         // Moon phase rotation
         long now = System.currentTimeMillis();
@@ -237,6 +251,69 @@ public class AtmosphereRenderer {
         }
     }
 
+    /**
+     * v0.188.0: los reflectores de la guardia barriendo la niebla.
+     *
+     * Sin los periodicos, la ciudad quedo a la vista y el cielo medio vacio. Dos
+     * haces palidos que se cruzan muy despacio le dan vida y cuentan lo que pasa
+     * afuera sin agregar un solo objeto nuevo: veinte fills por haz, y con
+     * movimiento reducido quedan quietos.
+     */
+    public static void renderSearchlights(GuiGraphics g, int w, int h) {
+        if (w <= 0 || h <= 0) return;
+        if (w < 480 || h < 240) return;   // en ventanas minimas no hay cielo que barrer
+        int color = 0x00D8C48A;
+        float sway = reducedMotion() ? 0.35f : (float) (Math.sin(time * 0.11f) * 0.5f + 0.5f);
+        int baseY = (int) (h * 0.62f);
+        // Torre izquierda: barre hacia la derecha; torre derecha: al reves.
+        // Angulos medidos sobre la pantalla (y crece hacia abajo): negativos = hacia arriba.
+        int leftX = (int) (w * 0.16f);
+        int rightX = (int) (w * 0.84f);
+        drawBeam(g, leftX, baseY, -0.74f + sway * 0.30f, (int) (w * 0.44f), 9, 26, color);
+        drawBeam(g, rightX, baseY, -2.40f - sway * 0.30f, (int) (w * 0.40f), 8, 20, color);
+        // v0.217.0: la lampara se abre en un halo corto; el haz ya sale de algo
+        // visible incluso antes de separarse del suelo. El pincel blando memoriza
+        // sus franjas, asi que el halo cuesta poquísimo.
+        drawSoftBlob(g, leftX, baseY - 2, 8, 30, color);
+        drawSoftBlob(g, rightX, baseY - 2, 8, 26, color);
+        // v0.190.0: la lampara de cada torre, para que el haz salga de algun lado.
+        g.fill(leftX - 1, baseY - 3, leftX + 2, baseY, withAlpha(color, 120));
+        g.fill(leftX - 2, baseY, leftX + 3, baseY + 1, withAlpha(color, 70));
+        g.fill(rightX - 1, baseY - 3, rightX + 2, baseY, withAlpha(color, 110));
+        g.fill(rightX - 2, baseY, rightX + 3, baseY + 1, withAlpha(color, 65));
+        // v0.194.0: la luz de cada torre cae tambien sobre el suelo.
+        int spill = Math.max(10, w / 40);
+        g.fill(leftX - spill, baseY + 1, leftX + spill, baseY + 2, withAlpha(color, 16));
+        g.fill(rightX - spill, baseY + 1, rightX + spill, baseY + 2, withAlpha(color, 16));
+    }
+
+    // Exact geometry keys, four probes per lookup and at most 256 reusable
+    // buffers. No key boxing, full-map clears or temporary arrays per miss.
+    private static final SearchlightGeometry BEAM_GEOMETRY = new SearchlightGeometry();
+
+    private static void drawBeam(GuiGraphics g, int ox, int oy, float angle, int length,
+                                 int maxHalf, int alpha, int colorNoAlpha) {
+        int[] segs = BEAM_GEOMETRY.get(Math.round(angle * 1024f), length, maxHalf, alpha);
+        for (int i = 1; i < segs[0]; i += 5) {
+            g.fill(ox + segs[i], oy + segs[i + 1],
+                ox + segs[i + 2], oy + segs[i + 3], withAlpha(colorNoAlpha, segs[i + 4]));
+        }
+    }
+
+    /**
+     * v0.364.0: cielo abreviado para las hojas del diario. Detras del velo del
+     * gabinete las estrellas, el lucero y los pajaros no se leen, pero costaban
+     * 60 rellenos y 60 senos por cuadro en cada una de las veintitantas
+     * pantallas de la casa. Aqui solo queda la rampa del cielo, la luna y las
+     * nubes: el fondo se ve igual y se dibuja mucho menos.
+     */
+    public static void renderSkyLight(GuiGraphics g, int w, int h) {
+        if (w <= 0 || h <= 0) return;
+        renderSkyGradient(g, w, h);
+        renderMoon(g, w, h);
+        renderClouds(g, w, h);
+    }
+
     public static void renderSky(GuiGraphics g, int w, int h) {
         // Guard: cuando la ventana pierde foco o se minimiza (Alt+Tab, F11),
         // w o h pueden ser 0. Random.nextInt(0) lanza IllegalArgumentException
@@ -262,6 +339,17 @@ public class AtmosphereRenderer {
         int glowBot = Math.min(h, glowTop + Math.max(12, h / 12));
         int glowAlpha = 18 + (int)(Math.sin(time * 0.22f) * 5f);
         g.fill(0, glowTop, w, glowBot, withAlpha(0x004A2E18, glowAlpha));
+
+        // v0.190.0: una franja fria justo encima del resplandor ambar. El cielo
+        // deja de ser una sola rampa calida y el borde de la ciudad se lee mejor
+        // contra el fondo; la linea de horizonte lo cierra abajo.
+        int coolTop = Math.max(0, glowTop - Math.max(10, h / 16));
+        int coolAlpha = 12 + (int)(Math.sin(time * 0.17f + 1.6f) * 4f);
+        if (glowTop > coolTop && coolAlpha > 1) {
+            g.fill(0, coolTop, w, glowTop, withAlpha(0x00182A38, coolAlpha));
+        }
+        int horizonY = Math.min(h - 1, glowBot);
+        g.fill(0, horizonY, w, horizonY + 1, withAlpha(0x001A1208, 40));
 
         // Efecto vela al marcar las 12: overlay muy sutil que parpadea
         try {
@@ -290,13 +378,12 @@ public class AtmosphereRenderer {
             int alpha = baseAlpha + (int)(twinkle * (peakAlpha - baseAlpha));
             int color = (alpha << 24) | 0xE8DCB4;
             if (bright) {
-                int edgeAlpha = Math.max(0, alpha / 3);
-                int edgeColor = (edgeAlpha << 24) | 0xE8DCB4;
+                // v0.190.0: un halo y el nucleo, en vez de cinco rectangulos en
+                // cruz. Se lee mas redondo y son dos rellenos por estrella.
+                int haloAlpha = Math.max(2, alpha / 4);
+                int haloColor = (haloAlpha << 24) | 0xE8DCB4;
+                g.fill(sx - 1, sy - 1, sx + 3, sy + 3, haloColor);
                 g.fill(sx, sy, sx + 2, sy + 2, color);
-                g.fill(sx - 1, sy, sx, sy + 2, edgeColor);
-                g.fill(sx + 2, sy, sx + 3, sy + 2, edgeColor);
-                g.fill(sx, sy - 1, sx + 2, sy, edgeColor);
-                g.fill(sx, sy + 2, sx + 2, sy + 3, edgeColor);
             } else {
                 g.fill(sx, sy, sx + 1, sy + 1, color);
             }
@@ -307,21 +394,31 @@ public class AtmosphereRenderer {
         if (starCacheW == w && starCacheH == h) return;
         starCacheW = w;
         starCacheH = h;
+        // Stable normalized samples: resizing scales the same sky rather than
+        // choosing a different constellation and different twinkle phases.
         int halfH = Math.max(1, (int)(h * 0.5f));
-        java.util.Random rng = new java.util.Random(0xA57C5L ^ ((long)w << 16) ^ h);
+        java.util.Random rng = new java.util.Random(0xA57C5L);
         for (int i = 0; i < STAR_COUNT; i++) {
-            STAR_X[i] = rng.nextInt(Math.max(1, w));
-            STAR_Y[i] = rng.nextInt(halfH);
+            STAR_X[i] = Math.min(w - 1, (int)(rng.nextFloat() * w));
+            STAR_Y[i] = Math.min(halfH - 1, (int)(rng.nextFloat() * halfH));
             STAR_FREQ[i] = 0.3f + rng.nextFloat() * 1.2f;
             STAR_PHASE[i] = rng.nextFloat() * 6.28f;
         }
     }
 
 
+    /**
+     * v0.190.0: donde cae la luna en horizontal, para que la calle mojada pueda
+     * devolver su reflejo sin repetir la cuenta en otro archivo.
+     */
+    public static int moonCenterX(int w) {
+        return (int) (w * 0.75f);
+    }
+
     private static void renderMoon(GuiGraphics g, int w, int h) {
-        int cx = (int)(w * 0.75f);
+        int cx = moonCenterX(w);
         int cy = (int)(h * 0.18f);
-        int radius = (int)(w * 0.025f);
+        int radius = ProceduralMoon.radius(w, h);
 
         int phase = moonPhaseIndex < 0 ? 4 : moonPhaseIndex;  // fallback full
 
@@ -329,9 +426,8 @@ public class AtmosphereRenderer {
         float phaseIntensity = getPhaseIlluminationFactor(phase);
         if (phaseIntensity > 0.4f) {
             int haloAlpha = (int)((12 + (int)(moonGlowPulse * 10)) * phaseIntensity);
-            drawSoftBlob(g, cx, cy, radius + 24, haloAlpha,       0x00E8DCB4);
-            drawSoftBlob(g, cx, cy, radius + 14, haloAlpha + 5,   0x00D4C089);
-            drawSoftBlob(g, cx, cy, radius + 8,  haloAlpha + 8,   0x00F0E5C0);
+            drawSoftBlob(g, cx, cy, radius + 22, haloAlpha,     0x00E8DCB4);
+            drawSoftBlob(g, cx, cy, radius + 9,  haloAlpha + 8, 0x00F0E5C0);
         }
 
         // Luna: solo dibujar la parte iluminada segun la fase.
@@ -339,7 +435,7 @@ public class AtmosphereRenderer {
         if (phase == 0) {
             // Nueva: solo halo muy tenue
             int newMoonHint = AtmosphereRenderer.withAlpha(0x00E8DCB4, 8);
-            fillCircle(g, cx, cy, radius, newMoonHint);
+            drawMoonSpans(g, cx, cy, radius, 4, newMoonHint);
         } else {
             // Recorte iluminado sin disco oscuro atras
             renderMoonPhase(g, cx, cy, radius, phase);
@@ -361,6 +457,11 @@ public class AtmosphereRenderer {
         }
     }
 
+    /** Shared by the wet street: a new moon must not cast a full-moon reflection. */
+    static float moonIllumination() {
+        return getPhaseIlluminationFactor(moonPhaseIndex < 0 ? 4 : moonPhaseIndex);
+    }
+
     /** Factor de iluminacion de la luna segun fase (0..1). */
     private static float getPhaseIlluminationFactor(int phase) {
         switch (phase) {
@@ -373,92 +474,33 @@ public class AtmosphereRenderer {
         }
     }
 
-    /** Dibuja SOLO la parte iluminada del disco lunar segun la fase.
-     *  Optimizado: usa intervalos por scanline en vez de loops por pixel (reduce de O(r^2) a O(r)). */
+    // One bounded radius, all eight phases: stable geometry and crater masks
+    // are reused until the viewport changes the lunar radius.
+    private static final ProceduralMoon MOON_GEOMETRY = new ProceduralMoon();
+
+    private static void drawMoonSpans(GuiGraphics g, int cx, int cy, int radius, int shape, int color) {
+        drawMoonFace(g, cx, cy, MOON_GEOMETRY.get(radius, shape).face(), color);
+    }
+
+    private static void drawMoonFace(GuiGraphics g, int cx, int cy, int[] spans, int color) {
+        for (int i = 0; i < spans.length; i += 3) {
+            g.fill(cx + spans[i + 1], cy + spans[i], cx + spans[i + 2], cy + spans[i] + 1, color);
+        }
+    }
+
     private static void renderMoonPhase(GuiGraphics g, int cx, int cy, int radius, int phase) {
-        int moonLight = DiaryTheme.MOON_WHITE;
-
-        switch (phase) {
-            case 0: // new: nada iluminado
-                break;
-            case 4: // full: disco completo + crateres
-                fillCircle(g, cx, cy, radius, moonLight);
-                g.fill(cx - 3, cy - 2, cx - 1, cy,     0xFFB8AB88);
-                g.fill(cx + 1, cy + 1, cx + 3, cy + 3, 0xFFB8AB88);
-                g.fill(cx - 1, cy + 2, cx,     cy + 3, 0xFFB8AB88);
-                break;
-            case 2: // first quarter: mitad derecha
-                for (int dy = -radius; dy <= radius; dy++) {
-                    int dx = (int) Math.sqrt((double)radius * radius - (double)dy * dy);
-                    if (dx < 0) continue;
-                    g.fill(cx, cy + dy, cx + dx + 1, cy + dy + 1, moonLight);
-                }
-                break;
-            case 6: // last quarter: mitad izquierda
-                for (int dy = -radius; dy <= radius; dy++) {
-                    int dx = (int) Math.sqrt((double)radius * radius - (double)dy * dy);
-                    if (dx < 0) continue;
-                    g.fill(cx - dx, cy + dy, cx, cy + dy + 1, moonLight);
-                }
-                break;
-            case 1: // waxing crescent: arco derecho
-                renderMoonPhaseDifference(g, cx, cy, radius, cx - radius / 2, radius);
-                break;
-            case 7: // waning crescent: arco izquierdo
-                renderMoonPhaseDifference(g, cx, cy, radius, cx + radius / 2, radius);
-                break;
-            case 3: // waxing gibbous: casi llena, sombra izquierda
-                renderMoonPhaseDifference(g, cx, cy, radius, cx - radius - 1, radius);
-                break;
-            case 5: // waning gibbous: casi llena, sombra derecha
-                renderMoonPhaseDifference(g, cx, cy, radius, cx + radius + 1, radius);
-                break;
+        if (phase == 0) return;
+        ProceduralMoon.Geometry geometry = MOON_GEOMETRY.get(radius, phase);
+        drawMoonFace(g, cx, cy, geometry.face(), DiaryTheme.MOON_WHITE);
+        int[] surface = geometry.surface();
+        for (int i = 0; i < surface.length; i += 4) {
+            // Soft lower rim and shadowed bowl, both clipped to lit face pixels.
+            int color = surface[i + 3] == 0 ? 0xFFC3B58F : 0xFFF0E5C0;
+            g.fill(cx + surface[i + 1], cy + surface[i],
+                cx + surface[i + 2], cy + surface[i] + 1, color);
         }
     }
 
-    /** Dibuja full circle minus shadow circle usando intervalos scanline (O(r) fills). */
-    private static void renderMoonPhaseDifference(GuiGraphics g, int cx, int cy, int radius, int cxShadow, int rShadow) {
-        int moonLight = DiaryTheme.MOON_WHITE;
-        int r2 = radius * radius;
-        int rs2 = rShadow * rShadow;
-        for (int dy = -radius; dy <= radius; dy++) {
-            int dy2 = dy * dy;
-            if (dy2 > r2) continue;
-            int dxOuter = (int) Math.sqrt(r2 - dy2);
-            int fullL = cx - dxOuter;
-            int fullR = cx + dxOuter;
-
-            // Shadow interval on this scanline
-            if (dy2 > rs2) {
-                // No shadow overlap in Y, draw full
-                g.fill(fullL, cy + dy, fullR + 1, cy + dy + 1, moonLight);
-                continue;
-            }
-            int dxShadow = (int) Math.sqrt(rs2 - dy2);
-            int shL = cxShadow - dxShadow;
-            int shR = cxShadow + dxShadow;
-
-            if (fullR < shL || fullL > shR) {
-                // No overlap
-                g.fill(fullL, cy + dy, fullR + 1, cy + dy + 1, moonLight);
-            } else if (shL <= fullL && shR >= fullR) {
-                // Fully shadowed
-                continue;
-            } else if (shL <= fullL) {
-                // Shadow covers left part
-                int nl = shR + 1;
-                if (nl <= fullR) g.fill(nl, cy + dy, fullR + 1, cy + dy + 1, moonLight);
-            } else if (shR >= fullR) {
-                // Shadow covers right part
-                int nr = shL - 1;
-                if (fullL <= nr) g.fill(fullL, cy + dy, nr + 1, cy + dy + 1, moonLight);
-            } else {
-                // Shadow in middle -> two caps
-                if (fullL <= shL - 1) g.fill(fullL, cy + dy, shL, cy + dy + 1, moonLight);
-                if (shR + 1 <= fullR) g.fill(shR + 1, cy + dy, fullR + 1, cy + dy + 1, moonLight);
-            }
-        }
-    }
 
     /** Renderiza la estrella fugaz con trail (llamado desde renderSky). */
     private static void renderShootingStar(GuiGraphics g, int w, int h) {
@@ -500,56 +542,55 @@ public class AtmosphereRenderer {
         }
     }
 
+    private static void tickClouds(float deltaTime) {
+        // Travel is a fraction of the complete offscreen-to-offscreen route.
+        for (int i = 0; i < CLOUD_OFFSETS.length; i++) {
+            CLOUD_OFFSETS[i] = (CLOUD_OFFSETS[i] + CLOUD_SPEEDS[i] * deltaTime * 0.04f) % 1f;
+        }
+    }
+
     private static void renderClouds(GuiGraphics g, int w, int h) {
-        float[][] clouds = {
-            {0.08f, 0.06f, 0.0f,  0.45f, 0.7f},
-            {0.15f, 0.05f, 0.3f,  0.55f, 0.6f},
-            {0.05f, 0.04f, 0.55f, 0.40f, 0.5f},
-            {0.22f, 0.07f, 0.1f,  0.50f, 0.65f},
-            {0.12f, 0.05f, 0.7f,  0.35f, 0.55f},
-        };
         int cloudColor = 0x001A0F08;
-        for (int i = 0; i < clouds.length; i++) {
-            int cy    = (int)(h * (clouds[i][0] + clouds[i][1] * 0.5f));
-            int xBase = (int)(w * clouds[i][2]) + (int)(CLOUD_OFFSETS[i]) - 100;
-            int cw    = (int)(w * clouds[i][3]);
-            int ch    = (int)(h * clouds[i][1]);
-            int radius = Math.max(8, ch);
-            float pulse = (float)(Math.sin(time * 0.3f + i * 1.3f) * 0.1f + clouds[i][4]);
+        for (int i = 0; i < CLOUDS.length; i++) {
+            int cy    = (int)(h * (CLOUDS[i][0] + CLOUDS[i][1] * 0.5f));
+            int cw    = Math.max(12, (int)(w * CLOUDS[i][3]));
+            int xBase = ProceduralClouds.origin(w, cw, CLOUDS[i][2], CLOUD_OFFSETS[i]);
+            int ch    = (int)(h * CLOUDS[i][1]);
+            float pulse = (float)(Math.sin(time * 0.3f + i * 1.3f) * 0.1f + CLOUDS[i][4]);
             int alpha = Math.max(0, Math.min(255, (int)(pulse * 180)));
-            int blobCount = 2;
-            int cappedRadius = Math.min(radius, 20);
-            for (int b = 0; b < blobCount; b++) {
-                float bt = (float) b / (float)(blobCount - 1);
-                int bx = xBase + (int)(cw * bt);
-                int br = cappedRadius + (int)(Math.sin(bt * 3.14159f) * cappedRadius * 0.3f);
-                drawSoftBlob(g, bx, cy, br, alpha, cloudColor);
+            // v0.192.0: dos masas de bandas en vez de dos blobs blandos. El blob
+            // pedia unos treinta rellenos por nube (mas de trescientos entre las
+            // cinco); esto son dieciseis por nube, y contra un cielo tan oscuro
+            // el contorno queda igual de blando.
+            int halfW = Math.max(6, cw / 2);
+            int halfH = Math.max(3, ch / 2);
+            ProceduralClouds.drawMass(g, xBase + halfW, cy, (int) (halfW * 0.95f), halfH,
+                alpha, cloudColor, w, h);
+            ProceduralClouds.drawMass(g, xBase + (int) (cw * 0.32f), cy - Math.max(1, halfH / 3),
+                (int) (halfW * 0.55f), (int) (halfH * 0.8f), (int) (alpha * 0.8f), cloudColor, w, h);
+
+            // v0.192.0: la luna platea el borde de las nubes que le pasan cerca.
+            int dist = Math.abs(xBase + halfW - moonCenterX(w));
+            if (dist < cw) {
+                int rimA = (int) (42f * (1f - dist / (float) cw) * moonIllumination());
+                if (rimA > 5) {
+                    int rimX = Math.max(0, xBase + halfW - (int) (halfW * 0.95f));
+                    int rimR = Math.min(w, xBase + halfW + (int) (halfW * 0.95f));
+                    if (rimR - rimX > 4) {
+                        g.fill(rimX, cy - halfH, rimR, cy - halfH + 1,
+                            withAlpha(0x00726042, rimA));
+                    }
+                }
             }
         }
     }
 
     public static void fillGradientV(GuiGraphics g, int x1, int y1, int x2, int y2,
                                       int colorTop, int colorBottom) {
-        Matrix4f matrix = g.pose().last().pose();
-        RenderSystem.enableBlend();
-        RenderSystem.defaultBlendFunc();
-        RenderSystem.setShader(net.minecraft.client.renderer.GameRenderer::getPositionColorShader);
-        BufferBuilder buf = Tesselator.getInstance().getBuilder();
-        buf.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
-        float aT = ((colorTop    >> 24) & 0xFF) / 255f;
-        float rT = ((colorTop    >> 16) & 0xFF) / 255f;
-        float gT = ((colorTop    >>  8) & 0xFF) / 255f;
-        float bT = ( colorTop          & 0xFF)  / 255f;
-        float aB = ((colorBottom >> 24) & 0xFF) / 255f;
-        float rB = ((colorBottom >> 16) & 0xFF) / 255f;
-        float gB = ((colorBottom >>  8) & 0xFF) / 255f;
-        float bB = ( colorBottom       & 0xFF)  / 255f;
-        buf.vertex(matrix, x1, y2, 0).color(rB, gB, bB, aB).endVertex();
-        buf.vertex(matrix, x2, y2, 0).color(rB, gB, bB, aB).endVertex();
-        buf.vertex(matrix, x2, y1, 0).color(rT, gT, bT, aT).endVertex();
-        buf.vertex(matrix, x1, y1, 0).color(rT, gT, bT, aT).endVertex();
-        Tesselator.getInstance().end();
-        RenderSystem.disableBlend();
+        if (g == null || x2 <= x1 || y2 <= y1) return;
+        // Use the GUI buffer/state owner instead of beginning/ending a separate
+        // Tesselator batch and disabling blending underneath queued GUI quads.
+        g.fillGradient(x1, y1, x2, y2, colorTop, colorBottom);
     }
 
     private static void drawMoonWisp(GuiGraphics g, int startX, int cy, int radius,
@@ -565,23 +606,68 @@ public class AtmosphereRenderer {
             drawSoftBlob(g, bx, by, br, ba, colorNoAlpha);
         }
     }
-    /** Blob suave: 6 anillos concentricos con alpha decreciente (optimizado). */
-    public static void drawSoftBlob(GuiGraphics g, int cx, int cy, int radius, int coreAlpha, int colorNoAlpha) {
-        if (radius <= 0 || coreAlpha <= 0) return;
-        int steps = radius < 6 ? radius : 6;
-        for (int s = steps; s >= 1; s--) {
-            int r = Math.max(1, radius * s / steps);
-            float t = (float) s / (float) steps;
-            int a = (int) (coreAlpha * (1f - t) * (1f - t) + coreAlpha * 0.15f * (1f - t));
-            if (a <= 0) continue;
-            fillCircle(g, cx, cy, r, withAlpha(colorNoAlpha, a));
+    /**
+     * Blob suave: anillos concentricos con alpha decreciente.
+     *
+     * v0.186.0: cuatro anillos (antes seis) y cada uno dibujado en franjas de dos
+     * pixeles. Era el gasto mas caro del menu —la luna sola pedia tres blobs de
+     * radio 44, casi mil fills por cuadro— y a estos alfas la diferencia no se
+     * ve, pero se ahorra un tercio del trabajo.
+     */
+    /**
+     * Un blob blando: anillos concentricos pintados en franjas horizontales.
+     *
+     * v0.190.0: los anillos y el alto de las franjas se adaptan al tamano, y el
+     * anillo exterior lleva alpha propio (antes le tocaba cero y no se veia, asi
+     * que habia que gastar un anillo de mas para que el blob tuviera su radio).
+     * La luna, las nubes y el humo de las chimeneas -los tres usan este pincel y
+     * sumaban mas de mil quinientos rellenos por cuadro- bajan a un tercio, y
+     * quedan igual de blandos, o mas.
+     */
+    /**
+     * v0.209.0: las franjas de cada anillo del pincel blando se resuelven una vez.
+     *
+     * Cada anillo recorria sus franjas horizontales pidiendo dos raices por
+     * franja -unas sesenta y seis por blob de radio 44-, y el mismo radio vuelve
+     * en cada cuadro: la luna, las nubes y cada penacho de humo. Ahora el ancho
+     * de cada franja se guarda por radio y alto de franja; del anillo solo queda
+     * el alfa, que si cambia.
+     */
+    // All supported radii have an independent, lazily built width profile.
+    // Sampling endpoints reproduces the old 2/3/4px bands without boxed map
+    // lookups or throwing away every profile when a map reaches its limit.
+    private static final int MAX_BLOB_RADIUS = 128;
+    private static final int[][] BLOB_WIDTHS = new int[MAX_BLOB_RADIUS + 1][];
+
+    private static int[] blobWidths(int radius) {
+        int[] cached = BLOB_WIDTHS[radius];
+        if (cached != null) return cached;
+        int[] widths = new int[radius * 2 + 1];
+        for (int y = -radius; y <= radius; y++) {
+            widths[y + radius] = (int) Math.sqrt(radius * radius - y * y);
         }
+        return BLOB_WIDTHS[radius] = widths;
     }
 
-    private static void fillCircle(GuiGraphics g, int cx, int cy, int r, int color) {
-        for (int dy = -r; dy <= r; dy++) {
-            int dx = (int) Math.sqrt((double)(r * r - dy * dy));
-            g.fill(cx - dx, cy + dy, cx + dx + 1, cy + dy + 1, color);
+    public static void drawSoftBlob(GuiGraphics g, int cx, int cy, int radius, int coreAlpha, int colorNoAlpha) {
+        if (g == null || radius <= 0 || coreAlpha < 4) return;
+        radius = Math.min(MAX_BLOB_RADIUS, radius);
+        int steps = radius >= 14 ? 3 : 2;
+        int rowStep = radius >= 24 ? 4 : radius >= 12 ? 3 : 2;
+        int span = Math.max(1, steps - 1);
+        for (int s = steps; s >= 1; s--) {
+            int r = Math.max(1, radius * s / steps);
+            // t va de 0 en el anillo de afuera a 1 en el nucleo.
+            float t = (steps - s) / (float) span;
+            int a = (int) (coreAlpha * (0.22f + 0.55f * t));
+            if (a <= 0) continue;
+            int col = withAlpha(colorNoAlpha, a);
+            int[] widths = blobWidths(r);
+            for (int low = -r; low <= r; low += rowStep) {
+                int high = Math.min(r, low + rowStep - 1);
+                int dx = Math.max(widths[low + r], widths[high + r]);
+                g.fill(cx - dx, cy + low, cx + dx + 1, cy + low + rowStep, col);
+            }
         }
     }
 

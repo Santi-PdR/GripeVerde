@@ -32,7 +32,9 @@ public final class QuarantineSceneRenderer {
 
     // ── Tick ──
     public static void tick(float delta) {
-        if (hasActiveWorld()) return;
+        if (hasActiveWorld() || !Float.isFinite(delta) || delta <= 0f) return;
+        // A resumed/minimized client must not fast-forward every particle/event.
+        delta = Math.min(delta, 0.1f);
         AtmosphereRenderer.tick(delta);
         VictorianSkyline.tick(delta);
         LivingAtmosphere.tick(delta);
@@ -45,12 +47,22 @@ public final class QuarantineSceneRenderer {
 
     // ── Full scene for Title ──
     public static void renderTitleScene(GuiGraphics g, int w, int h) {
-        if (w <= 0 || h <= 0) return;
+        if (g == null || w <= 0 || h <= 0) return;
         com.eternalcraft.gripeverde.client.audio.MenuAmbience.setPocketWatchVisible(h >= 290);
 
         AtmosphereRenderer.renderSky(g, w, h);
+        // Horizon illumination belongs behind the city, not over foreground/UI.
+        renderDistantFactoryGlow(g, w, h);
+        renderInfectedHorizon(g, w, h);
         VictorianSkyline.renderBackground(g, w, h);
+        AtmosphereRenderer.renderSearchlights(g, w, h);
+        VictorianSkyline.renderGhoulWatcher(g, w, h);
+        // v0.364.0: calima entre la ciudad y la niebla, para que la silueta no
+        // corte el cielo de golpe.
+        LivingAtmosphere.renderHorizonHaze(g, w, h);
         LivingAtmosphere.renderFogLow(g, w, h);
+        // v0.358.0: segunda niebla, mas alta y en sentido contrario: paralaje.
+        LivingAtmosphere.renderFogDrift(g, w, h);
         VictorianSkyline.renderForeground(g, w, h);
         LivingAtmosphere.renderStreetLevel(g, w, h);
         LivingAtmosphere.renderAir(g, w, h);
@@ -58,12 +70,11 @@ public final class QuarantineSceneRenderer {
         LivingAtmosphere.renderVignette(g, w, h);
         renderFilmGrain(g, w, h);
         renderAtmosphericDust(g, w, h);
-        renderDistantFactoryGlow(g, w, h);
     }
 
     // ── Light scene for Diary screens (parchment overlay, street only, no fog/air heavy) ──
     public static void renderDiaryBackground(GuiGraphics g, int w, int h) {
-        if (w <= 0 || h <= 0) return;
+        if (g == null || w <= 0 || h <= 0) return;
         if (hasActiveWorld()) {
             // Mientras la partida sigue viva, el diario solo aplica un velo fijo.
             // No dibuja cielo, tormenta, grano ni partículas sobre el mundo.
@@ -71,7 +82,8 @@ public final class QuarantineSceneRenderer {
             return;
         }
         g.fill(0, 0, w, h, 0xFF060401);
-        AtmosphereRenderer.renderSky(g, w, h);
+        // v0.364.0: cielo abreviado (sin estrellas ni pajaros) detras del velo.
+        AtmosphereRenderer.renderSkyLight(g, w, h);
         VictorianSkyline.renderBackground(g, w, h);
         VictorianSkyline.renderForeground(g, w, h);
         LivingAtmosphere.renderStreet(g, w, h);
@@ -79,6 +91,9 @@ public final class QuarantineSceneRenderer {
         LivingAtmosphere.renderVignette(g, w, h);
         // Overlay oscuro del gabinete
         g.fill(0, 0, w, h, DiaryChrome.OVERLAY_COL);
+        // v0.358.0: y encima el charco de luz de la lampara, para que la hoja
+        // no se lea contra un velo plano.
+        LivingAtmosphere.renderDeskGlow(g, w, h);
     }
 
     // ── Film grain subtle to add depth without texture ──
@@ -152,6 +167,20 @@ public final class QuarantineSceneRenderer {
             int sz = (i%3==0)?2:1;
             g.fill(dx,dy,dx+sz,dy+sz,col);
         }
+    }
+
+    /** Static, menu-only toxic haze behind the skyline; no gameplay or per-frame allocations. */
+    private static void renderInfectedHorizon(GuiGraphics g, int w, int h) {
+        if (h < 320 || w < 500) return;
+        int horizon = (int)(h * 0.67f);
+        int center = (int)(w * 0.77f);
+        int spread = Math.max(24, w / 12);
+        g.fill(center - spread * 2, horizon, center + spread * 2, horizon + Math.max(5, h / 32),
+            AtmosphereRenderer.withAlpha(0x003A5028, 7));
+        g.fill(center - spread, horizon + 2, center + spread, horizon + Math.max(7, h / 22),
+            AtmosphereRenderer.withAlpha(0x003A5028, 11));
+        g.fill(center - spread / 2, horizon + 4, center + spread / 2, horizon + Math.max(9, h / 18),
+            AtmosphereRenderer.withAlpha(0x004B6230, 13));
     }
 
     private static void renderDistantFactoryGlow(GuiGraphics g, int w, int h){

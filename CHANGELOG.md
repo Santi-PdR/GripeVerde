@@ -1,4 +1,2137 @@
+## En desarrollo — Gestos de mundos y servidores
+
+- Rueda de Mundos limitada al registro, con prioridad frente al arrastre y sin
+  atravesar widgets superpuestos. Captura obsoleta cancelada en listas sin scroll.
+- Multijugador conserva el ancho útil; entradas inválidas y doble despacho
+  rechazados. Audio de rueda no bloqueante en ambas pantallas.
+- Delta cero no cambia la lista ni el destino pendiente del scroll suave.
+- Suite local: 270 tests correctos, uno omitido; más 7 de publicación y 7 del
+  instalador. [Investigación, pruebas y límites](docs/LISTAS_GESTOS_Y_LIMITES.md).
+  Sin build Forge ni JAR nuevo.
+
+## En desarrollo — Botones y pulsaciones consistentes
+
+- Pulsación y sello de los tres tipos de botón medidos en milisegundos, no en
+  cuadros; cancelación con movimiento reducido o control deshabilitado.
+- Botones principales con diseño compacto, foco dentro del hitbox, desgaste
+  adaptable al resize y fallback ante fuente/contexto ausente.
+- Sonidos de feedback no bloqueantes; sin nuevos assets ni atajos.
+- Suite local: 268 tests correctos, uno omitido; más 7 de publicación y 7 del
+  instalador. [Pruebas y límites](docs/BOTONES_Y_PULSACIONES_CONSISTENTES.md).
+  Sin build Forge ni JAR nuevo.
+
+## En desarrollo — Lectura e interacción compartidas
+
+- Recorte común por grafemas: conserva acentos combinados, banderas y emojis
+  compuestos; reconoce espacios Unicode sin añadir puntos suspensivos.
+- Interruptores con foco estático de teclado, hover basado en tiempo real y
+  placa adaptable a estados traducidos y fuentes altas.
+- Rueda limitada al papel visible en Accesibilidad, Chat, Online y Sonido;
+  inválidos rechazados y sonido no bloqueante.
+- Suite local: 266 tests correctos, uno omitido; más 7 de publicación y 7 del
+  instalador. [Alcance transversal y límites](docs/MEJORAS_TRANSVERSALES_INTERFAZ.md).
+  Sin build Forge ni JAR nuevo.
+
+## En desarrollo — 30 cambios de Casa y Créditos
+
+- 16 cambios de Casa: perfiles de audio/comodidad reversibles, resumen,
+  muestras explícitas de interfaz y ayudas de audio/movimiento.
+- 14 de Créditos: índice por secciones, navegación pulsable, marcador de
+  lectura adaptado al tamaño/idioma y copia completa del documento.
+- Cabeceras con espacio reservado; sin fondo nuevo ni combinaciones añadidas.
+- [Inventario de 30, pruebas y límites](docs/TANDA_30_CASA_Y_CREDITOS.md).
+  Sin build Forge ni JAR nuevo.
+
+## En desarrollo — 50 cambios de herramientas y música
+
+- Búsqueda de herramientas por nombre, descripción y bloqueo, filtro de
+  disponibilidad y estados/resultados actualizados sin nuevos atajos.
+- Editor de títulos con restauración, espacios, original, selección y
+  portapapeles explícitos; borrador recuperable si falla el guardado.
+- Acciones por pista desde …: reproducir, renombrar, favorito, copiar,
+  encontrar y ficha informativa; botones obsoletos revalidados.
+- Primera/última página, copia del título actual y resumen de la vista.
+- [Inventario exacto de 50 y límites](docs/TANDA_50_MUSICA_Y_HERRAMIENTAS.md).
+  8243 aserciones nuevas; no se ha generado un nuevo JAR.
+
+## En desarrollo — Ficha de Mods con lectura completa
+
+- Descripciones completas con párrafos, rueda independiente, barra arrastrable
+  y rango de líneas; metadatos largos disponibles en el cuerpo de lectura.
+- Sin ficha obsoleta al filtrar: estado vacío y ausencia de descripción
+  explicados. Selección marcada con esquinas y hover limitado a su columna.
+- Respeto del pie y cancelación de arrastres al cambiar de mod o cerrar.
+- Suite local: 264 tests correctos, uno omitido; ficha en 36 diseños y
+  12 838 aserciones. [Alcance y límites](docs/FICHA_MODS_LECTURA_COMPLETA.md).
+  Sin nuevo build Forge ni JAR.
+
+## En desarrollo — Hojas informativas sin decisiones falsas
+
+- Ayuda musical y almacenamiento tienen una sola salida en lugar de dos
+  opciones equivalentes. Más espacio de lectura y contenido desplazable.
+- Apertura de papel sin aviso de confirmación; salida localizada, segura con
+  ratón/teclado y sin esperas ni callbacks de decisión.
+- Borrados y desconexión conservan sus confirmaciones. Se mantiene la importación
+  directa, sin ventanas adicionales.
+- Suite local: 262 tests correctos, uno omitido; 44 escenarios de confirmación.
+  [Alcance y pruebas](docs/AYUDA_SIN_CONFIRMACIONES.md). Sin nuevo JAR.
+
+## En desarrollo — Tanda de 30 cambios de lectura y herramientas
+
+- 12 ajustes del cuaderno: búsqueda sin depender de tildes, «Sin resultados»,
+  pista de consulta, últimas letras visibles y mejor aislamiento de gestos.
+- 8 ajustes de herramientas: primera/última página, rango de acciones, foco
+  conservado, preferencias sin salir y estados/explicaciones localizados.
+- 10 ajustes de Créditos: contenido completo multilínea, referencias agrupadas,
+  altura real, tinta más legible, porcentaje y anclaje al párrafo al resize.
+- Suite completa local: 262 tests correctos, uno omitido. Sin nuevo build Forge
+  ni publicación de JAR. [Lista exacta de 30 y pruebas](docs/TANDA_30_LECTURA_Y_HERRAMIENTAS.md).
+
+## En desarrollo — Herramientas musicales con motivos visibles
+
+- La hoja muestra por qué una acción no está disponible, siguiendo puntero o
+  foco y ofreciendo una explicación incluso sin seleccionar un control.
+- Motivos concretos para operación en curso, ninguna pista local, vista vacía,
+  modo musical y biblioteca llena o sin audios recuperables.
+- Tooltips completos y ayuda reservada sobre el pie; paginación adaptada sin
+  superponer mensajes y manteniendo el anclaje al redimensionar.
+- 1400 + 19 aserciones nuevas en los escenarios Java. Suite completa: 261 tests
+  correctos, uno omitido. [Alcance y límites](docs/HERRAMIENTAS_CON_MOTIVO.md).
+
+## En desarrollo — Inicio de revisión amplia de interfaz y sonido
+
+- Formularios de servidor: ejemplos en campos, errores diferenciados para URL,
+  espacios y datos faltantes; cabeceras y tooltips coherentes. Guardar no se
+  presenta como conexión y un formato válido no implica disponibilidad.
+- Nombres compuestos solo por espacios rechazados de forma consistente.
+- Herramientas/renombrado musical recuperan la apertura sonora; las páginas
+  tienen feedback sin repetir apertura al resize ni sonar en los límites.
+- Corregido falso positivo del espejo Java con `//` dentro de strings; se
+  conservan las guardas, con regresiones propias.
+- Suite completa: 261 tests correctos, uno omitido; 59 escenarios de formularios
+  y 101304 casos de geometría. No son 500 mejoras terminadas ni sustituyen una
+  prueba en Minecraft. [Investigación, alcance y siguientes pasos](docs/AUDITORIA_MEJORAS_NOTABLES.md).
+
+## En desarrollo — Créditos con desplazamiento directo
+
+- Pista de tinta visible e indicador más oscuro durante el arrastre.
+- Arrastrar el indicador o hacer clic en la pista permite recorrer el registro
+  sin depender de la rueda; la cabecera y el pie permanecen fijos.
+- Arrastre limitado al documento y cancelado al soltar, redimensionar o cerrar.
+  Los eventos no finitos no dañan el desplazamiento.
+- 772 aserciones nuevas de geometría/entrada y regresiones de la clase completa
+  en 36 tamaños. Suite local completa: 257 tests correctos, uno omitido; guarda
+  adicional de CI verificada por separado.
+  [Detalle y límites](docs/CREDITOS_DESPLAZAMIENTO_DIRECTO.md). Sin nuevo JAR.
+
+## En desarrollo — Editor de nombres más claro
+
+- Guardar nombre se distingue como acción primaria.
+- Avisos visibles bajo el botón: nombre vacío, caracteres sobrantes o listo
+  para guardar; no hace falta buscar el tooltip del botón deshabilitado.
+- Aclaración de que solo cambia el título local; sin descargas ni confirmaciones
+  nuevas. Se mantiene el límite de 120 puntos de código y el borrador al resize.
+- 6300 aserciones nuevas de contenido/geometría; suite completa: 255 tests
+  correctos, uno omitido. [Detalle](docs/EDITOR_DE_NOMBRES_VISIBLE.md).
+
+## En desarrollo — Confirmaciones con intención
+
+- Botón de peligro para eliminar servidores guardados o audio local.
+- Ayuda, almacenamiento y salida del servidor ya no cuentan como destrucción
+  ni reproducen su efecto o sus recuerdos al aceptar.
+- Cancelar sigue disponible durante la espera de seguridad. El botón de aceptar
+  muestra un filete de tinta que avanza hasta habilitarse y conserva su estado
+  al redimensionar; no se agregan esperas nuevas.
+- 255 tests locales correctos, uno omitido; 37 escenarios Java de confirmación.
+  [Alcance y límites](docs/CONFIRMACIONES_CON_INTENCION.md). Sin publicación de JAR.
+
+## En desarrollo — Registros y estados de red
+
+- Mundos y servidores elegidos con esquinas de tinta, distintas del hover.
+- Hover de servidores más legible, sin activarse sobre los márgenes externos.
+- Indicadores de consulta, sin conexión, incompatibilidad y latencia; la fila
+  reserva su columna y conserva etiquetas de texto junto a los símbolos.
+- Estados compactos que priorizan el resultado de conexión sobre el recuento de
+  jugadores. Apertura sonora de Multijugador sin repetirse al redimensionar.
+- 254 tests locales correctos, uno omitido. El JAR compartido anteriormente
+  permanece intacto; esta tanda no publica ni reemplaza una release.
+  [Alcance y pruebas](docs/REGISTROS_Y_ESTADOS_DE_RED.md).
+
+## En desarrollo — Campos legibles y pegado con ratón
+
+- Foco con línea de tinta, prompts visibles incluso al entrar en un campo vacío,
+  selección más distinguible y sin cursor de escritura en campos de solo lectura.
+- Botón Pegar en la biblioteca cuando hay espacio: valida el enlace sin descargar,
+  conserva borrador/selección al fallar y explica el resultado con un aviso breve.
+- No inspecciona el portapapeles al abrir o dibujar; no añade atajos ni modales.
+- 253 tests locales correctos, uno omitido; compilación y Windows aprobados.
+  74 escenarios de campos y 24 aserciones nuevas del pegado; sin cambios de
+  empaquetado, música ni fondo. JAR de esta candidata verificado, sin publicar release.
+  [Alcance y pruebas](docs/CAMPOS_Y_PEGADO_VISIBLE.md).
+
+## En desarrollo — Pulido visual y sonoro del gabinete
+
+- Faroles con haces cálidos sobre la bruma y pequeños reflejos en el cristal,
+  conservando la ciudad procedural, lluvia y composición existentes.
+- Hover suave en los tres estilos de botón y subrayado que se escribe con tinta.
+- Disco grabado junto al reproductor: gira al sonar, se detiene en pausa y
+  distingue pausa/detención; respeta Movimiento reducido.
+- Biblioteca con bandas de resultado, marcas de éxito/error y avisos sonoros
+  de finalización sin repetirse al redimensionar. Éxito ya no suena como clic.
+- 253 tests locales correctos, uno omitido por falta de PowerShell; compilación
+  y CI/Windows aprobadas, sin publicar release. Sin cambios de empaquetado,
+  canciones, confirmaciones de importación ni nuevos atajos.
+  [Alcance y pruebas](docs/PULIDO_VISUAL_Y_SONORO.md).
+
+## En desarrollo — Historial compacto y preparación musical visible
+
+- El JAR omite historiales regionales solo cuando son byte-idénticos al común;
+  mantiene traducciones distintas, los 25 idiomas y overrides de resource packs.
+- Preparación musical con progreso real por fase: comprobar, extraer y verificar.
+- Cancelar también detiene la preparación; limpia staging y permite importar de
+  nuevo sin heredar la interrupción anterior.
+- 253 tests locales OK, uno omitido; CI y Windows correctos. JAR real:
+  **120,2 → 118,6 MB**, otros 1.595.665 bytes menos; ahorro acumulado de 24,65 %.
+  No cambia el fondo procedural ni la calidad de audio. Sin publicar una release.
+  [Alcance y pruebas](docs/HISTORIAL_COMPACTO_Y_PREPARACION.md).
+
+## En desarrollo — Compresión del mod sin quitar funciones
+
+- FFmpeg y Deno reempaquetados con compresión sólida XZ/BCJ, conservando todos
+  sus archivos y licencias, sin modificar EXE/DLL ni quitar las cuatro canciones.
+- Decoder pequeño y verificado dentro del JAR, cargado aisladamente solo para
+  extraer el motor; no exige instalaciones ni descargas de herramientas al jugar.
+- Reutiliza la caché nativa verificada y retira ZIP obsoletos del build incremental.
+- CI mide el JAR real, detecta payload duplicado y mantiene la prueba Windows de
+  ejecutables y conversión Vorbis. JAR verificado: **157,4 → 120,2 MB (-23,64 %)**,
+  sin quitar funciones; 252 tests locales OK, uno omitido, y CI/Windows correctos.
+  [Alcance, comparación y pruebas](docs/COMPRESION_DEL_MOD.md).
+
+## En desarrollo — Luna y halos procedurales
+
+- Luna con radio limitado también por la altura: conserva su escala normal y
+  evita inflarse en ventanas ultrapanorámicas o bajas.
+- Cráteres proporcionales al disco, con detalle según tamaño y recorte a la zona
+  iluminada en todas las fases; los dos cuartos son ahora espejos exactos.
+- Geometría lunar reutilizada en ocho fases por radio, sin superficies externas.
+- Halos y humo con perfiles directos por radio, sin boxing ni vaciados completos
+  del mapa; se preservan exactamente las franjas anteriores del pincel blando.
+- 247 tests locales OK, uno omitido; 768 geometrías lunares, 56 estados del
+  renderer completo y 512 casos de halo nuevos. No se afirma una mejora de FPS.
+  [Alcance, coste y pruebas](docs/LUNA_PROCEDURAL_Y_HALO.md).
+
+## En desarrollo — Idiomas compactos y filas legibles
+
+- Selector de idioma compacto: más espacio para filas sin reducir su altura,
+  cabecera abreviada y estado de búsqueda/fallo sin superponer el subtítulo.
+- Nombres largos dentro de su columna y ayuda con nombre completo al pasar el
+  ratón; código regional sin pisar el nombre centrado ni la marca de aplicado.
+- Fuente Unicode con rótulo corto y ayuda completa en ventanas estrechas.
+- Lengua de la niebla respetando Movimiento reducido; aviso de aplicación con
+  ancho limitado a la ventana.
+- 244 tests locales OK, uno omitido; 162 viewports y 420 estados de filas nuevos.
+  [Alcance y pruebas](docs/IDIOMAS_COMPACTOS_Y_FILAS.md).
+
+## En desarrollo — Herramientas y nombres Unicode
+
+- Las herramientas conservan la acción visible al cambiar de tamaño, no solo
+  el número de página; indicador actual/total separado del título.
+- Renombrado con selección y borrador conservados al redimensionar y contador
+  visible. Límite coherente de 120 puntos de código Unicode, sin cortar nombres
+  válidos con emojis por el límite UTF-16 del campo.
+- Guardar y Enter rechazan nombres demasiado largos con aviso visible; el
+  borrador no se recorta al enviarlo. Se mantiene Volver sin guardar.
+- Rótulos/ayudas de herramientas reutilizados si no cambian; disponibilidad
+  comprobada cada tick y al clicar. Estado vacío y ayudas de página más claros.
+- 243 tests locales OK, uno omitido; cinco escenarios ejecutables nuevos.
+  [Alcance y pruebas](docs/HERRAMIENTAS_Y_NOMBRES_UNICODE.md).
+
+## En desarrollo — Biblioteca clara y porcentajes legibles
+
+- Número de página visible con espacio reservado en la cabecera de música.
+- Botón para limpiar filtros en búsquedas vacías; una biblioteca sin pistas
+  ofrece enfocar el enlace sin iniciar descargas por sí sola.
+- Ayudas de fuente, orden y reproducción describen el estado/acción actuales.
+- Barra de descarga indeterminada estática con Movimiento reducido, conservando
+  los porcentajes reales de descarga.
+- Sliders: al abreviar un nombre se conserva el porcentaje completo y la
+  narración original; nunca se presenta un número parcial como otro valor.
+- 243 tests locales OK, uno omitido. [Alcance y pruebas](docs/BIBLIOTECA_ESTADOS_Y_PORCENTAJES.md).
+
+## En desarrollo — Configuración, reflectores y reproducción
+
+- La casa: una columna con botones visibles Audio/Pantalla en ventanas estrechas;
+  cabecera abreviada y sliders de al menos 16 px en las geometrías probadas.
+  Se conservan página, preajustes y reset solo de audio al reconstruir/resize.
+- Reflectores sin huecos verticales entre sus 22 tramos; caché exacta de 256
+  buffers reutilizables, sin boxing ni vaciados completos al llenarse.
+- La música integrada evita repetir inmediatamente la última pista al iniciar
+  otro ciclo aleatorio, conservando las cuatro una vez por vuelta.
+- Sin canciones externas, IA ni atajos nuevos. 242 tests locales OK, uno omitido;
+  comprobación visual/escucha/FPS dentro del modpack pendiente.
+- [Alcance, costes y pruebas](docs/CASA_REFLECTORES_Y_MUSICA.md).
+
+## En desarrollo — Lluvia e impactos en la calle
+
+- Tres planos de lluvia con diferente longitud, intensidad y velocidad; estelas
+  conectadas incluso con viento y recortadas a su línea de suelo.
+- Salpicaduras al impactar las gotas en la calle, no regeneradas al azar, con
+  reserva fija de 14 posiciones y desvanecimiento de nacimiento/final.
+- Ondas de charcos en forma de elipse aplanada, con tamaño según profundidad.
+- Tormenta con segunda pasada separada espacialmente; dibujo e interacción
+  comparten posición envuelta y descartan las gotas que ya no son visibles.
+- Mismas 40 gotas simuladas, sin imágenes ni atajos. Las estelas siguen usando
+  como máximo 80/160 rellenos; la superficie gana forma con coste explícito.
+- Suite local: 239 tests OK, uno omitido. Sin compilación Forge nueva ni prueba
+  visual/FPS en Minecraft. [Alcance y pruebas](docs/FONDO_LLUVIA_Y_CHARCOS.md).
+
+## En desarrollo — Humo, nubes y faroles del fondo existente
+
+- Humo con ascenso de varios segundos, expansión y desvanecimiento, en lugar
+  de reciclarse casi cada tick por una velocidad normalizada multiplicada por 60.
+- 45 partículas de humo simuladas en lugar de 120, manteniendo tres penachos
+  por chimenea; descarte lateral antes de dibujar.
+- Nubes con recorrido normalizado y reinicio fuera de pantalla. Perfiles de
+  bandas precalculados, sin raíces cuadradas durante el dibujo.
+- Halo del farol detrás del cabezal y reflejo fragmentado/ensanchado en el suelo.
+  El borde lunar de las nubes respeta la fase de la luna.
+- Suite local: 237 tests OK, uno omitido. Sin imágenes nuevas, compilación Forge
+  nueva ni medición de FPS en Minecraft.
+- [Cambios, costes y evidencia](docs/FONDO_HUMO_NUBES_Y_FAROLES.md).
+
+## En desarrollo — Generación y optimización del fondo procedural
+
+- Tejados deterministas con parapetos, mansardas y hastiales escalonados;
+  geometría reutilizada hasta cambiar de tamaño, sin almenas por cada 4/5 px.
+- Cielo estable al redimensionar, adoquines con profundidad cuadrática, niebla
+  de bordes suaves y deriva visible. Reflejo de luna acorde a su fase.
+- Resplandor industrial/calima detrás de los edificios y gradientes mediante
+  GuiGraphics, sin begin/end propio ni cambios manuales de blending.
+- Detalle de tejados a 854 px GUI: 433 → 88 rellenos por cuadro, no un benchmark
+  de FPS global. La niebla usa dos gradientes por banco en lugar de un quad plano.
+- Sin imágenes nuevas ni dependencias de ejecución. Suite local: 235 tests OK,
+  uno omitido; sin compilación Forge ni verificación visual nueva en Minecraft.
+- [Implementación, mediciones y límites](docs/MEJORA_FONDO_PROCEDURAL.md).
+
+## En desarrollo — Fondo original conservado y controles sin combinaciones
+
+- Retirada la imagen generada por IA y su renderizador. Portada y hojas vuelven
+  exactamente al fondo procedural anterior, con sus edificios, luces, niebla,
+  lluvia y calle originales. No se sustituye por una ilustración.
+- Se conserva la retirada de Ctrl+F, Ctrl+L, Alt+flechas y acciones especiales de
+  teclado de biblioteca. Botones, rueda y edición de texto normal permanecen.
+- Mundos tiene un botón visible en portada en lugar de la combinación Ctrl+S.
+- [Alcance y límites](docs/FONDO_VISIBLE_Y_SIN_ATAJOS.md).
+
+## En desarrollo — Mejoras visibles de biblioteca
+
+- Franja de reproducción separada y clic para localizar la pista local, con
+  fallback de información en ventanas bajas y estado de pausa explícito.
+- Búsqueda por palabras en cualquier orden, sin distinguir acentos/mayúsculas;
+  X limpia búsqueda y favoritos sin perder el enlace pendiente.
+- Resize conserva selección y la pista de referencia de la página, aunque cambie
+  el número de filas. Los atajos de esta tanda fueron retirados posteriormente.
+- Transporte de Mezcla habilitado también sin pistas locales si hay cola del mod.
+  Etiquetas Pausa/Reanudar y ayudas de favoritos y paginación mejoradas.
+- 80 geometrías y seis flujos nuevos de uso comprobados con dobles de GUI/audio.
+  Forge, instalador PowerShell y runtime Windows aprobados en CI 46346924967.
+  Sin nueva release; prueba visual/escucha dentro del modpack pendiente.
+  [Detalle, pruebas y límites](docs/MEJORAS_VISIBLES_BIBLIOTECA.md).
+
+## En desarrollo — Botones compactos y ajuste de texto
+
+- drawFitted/drawFittedLeft respetan el ancho incluso al alcanzar la escala
+  mínima; recortan primero y restauran la pose aunque falle el dibujo.
+- SlimButton limita iconos/adornos al espacio real, normaliza etiquetas nulas,
+  atenúa el estado desactivado y mantiene el foco dentro del botón.
+- GreenFluButton tiene modo compacto, filas adaptadas a lineHeight y guardas de
+  fuente/cliente/etiquetas; al desactivarse cancela pulsación y sello pendientes.
+- Suite nueva con clases completas: 6.552 combinaciones de botón y 112 de ajuste
+  de texto. Suite local: 233 tests, uno omitido, Java 17/ECJ.
+- Forge/Java 17, regresiones reales de sliders, instalador PowerShell y runtime
+  embebido Windows aprobados en CI 46343895102, incluyendo las dos tandas
+  anteriores de controles/scroll y render. Sin nueva release ni prueba visual.
+- [Alcance, evidencia y límites](docs/CONTINUACION_BOTONES_Y_TIPOGRAFIA.md).
+
+## En desarrollo — Etiquetas y render común de sliders
+
+- Los tres sliders comparten geometría acotada: etiqueta arriba y carril/mando
+  debajo, reservando la altura real de fuente. La etiqueta genérica ya no se
+  parte ni pierde una mitad por cruzarse con la aguja.
+- Render seguro con dimensiones diminutas, contexto/fuente/cliente ausentes y
+  llamadas directas a controles ocultos; narración y persistencia intactas.
+- Suite nueva de clases completas y borde real: 10.584 combinaciones de render
+  con dobles de GUI. Suite local completa: 226 tests, uno omitido, Java 17/ECJ.
+  Compilación Forge y comprobación visual en Minecraft pendientes.
+- [Alcance, evidencia y límites](docs/CONTINUACION_RENDER_SLIDERS.md).
+
+## En desarrollo — Continuación de gestos y scroll
+
+- Sliders: llamadas directas respetan estado/gesto propio, controles colapsados
+  cancelan la edición y sueltas no finitas no confirman ni suenan.
+- Scroll: recuperación de posición NaN, saturación correcta de deltas enormes
+  y destino reajustado antes de interpolar cuando se reduce el contenido.
+- 27 escenarios nuevos de sliders y cuatro de scroll; contraprueba sobre las
+  fuentes anteriores detecta los fallos. Suite local: 222 tests, uno omitido,
+  con Java 17/ECJ; nueva compilación Forge y escucha pendientes.
+- [Detalle de cambios, herramientas y límites](docs/CONTINUACION_CONTROLES_Y_SCROLL.md).
+
+## En desarrollo — Reparación de feedback de interfaz y tanda de 50 intervenciones
+
+- [Cuenta explícita y evidencia](docs/TANDA_AUDIO_50.md): 28 cambios de
+  comportamiento/robustez y 22 muestras UI corregidas, no 50 funciones nuevas.
+- Sonidos demasiado bajos y con overshoot equilibrados; fallback vanilla si
+  faltan eventos/registro, reintento sin consumir cooldowns durante fallo de
+  recursos/motor, separación de cooldowns de toggle y escritura.
+- Probar muestra diagnóstico ES/EN reactivo: Interfaz/Maestro silenciado,
+  recursos, motor o solicitud enviada. Nunca se fuerzan volúmenes ni se afirma
+  que play() equivalga a sonido audible en el dispositivo.
+- Botones: acciones directas y hover protegidos, feedback de teclado y fallos
+  de audio aislados. Sliders: valores/coordenadas no finitos, etiquetas nulas,
+  render diminuto y release de propietario ausente. Vista/exportación robustas.
+- Decodificación real de 22 Ogg, suites Java/Forge, instalador PowerShell y
+  runtime nativo Windows aprobados en CI 46320970882. Falta prueba de escucha
+  en el modpack real.
+
+## En desarrollo — Sin reloj de partida y diez mejoras de La casa
+
+Reloj eliminado: sin overlay, clase de dibujo, configuración enabled/corner ni
+controles de reloj/esquina. Los coleccionables del reloj de la portada no se
+borran: son independientes del HUD. Avisos de descubrimiento y mapa conservados;
+los avisos ya no reservan espacio para un reloj inexistente.
+
+1. Hoja más compacta (máximo 260 px), sin el hueco de la esquina retirada.
+2. Tres volúmenes disponibles también en ventanas bajas, con alturas adaptadas.
+3. Interruptor Portada propia para la preferencia de integración ya existente.
+4. Sin destellos expresa correctamente que «sí» reduce los relámpagos.
+5. Menos movimiento reemplaza la abreviatura ambigua Mov. corto.
+6. Restaurar audio solo restaura audio: conserva accesibilidad, integración,
+   biblioteca, favoritos y fuentes; sigue sin pedir confirmación.
+7. Tooltip completo en cada control, incluidos Biblioteca, Restaurar y Volver.
+8. Franja de ayuda también para controles enfocados desde el teclado.
+9. Volúmenes pendientes guardados al redimensionar/cerrar/sustituir la pantalla,
+   sin repetir escrituras de previews sin cambios; UI también marca cambios.
+10. Porcentajes no finitos se presentan como 0%, sin etiquetas Infinity/NaN.
+
+Registro independiente de capas de avisos/mapa: un fallo de registro no impide
+intentar registrar la otra capa. Regresiones ampliadas de 66 tamaños, tooltips,
+foco, tres sliders, reset limitado, persistencia interrumpida y ausencia del
+reloj. CI 46315703190 (87f1d97) aprobó Java/Forge, instalador PowerShell y
+motor integrado Windows. Helper fijado a artefacto 15331953056 y hash nativo.
+No se cambia versión ni se sobrescribe release existente. Distribución a
+jugadores: mod de cliente, no instalación en el servidor dedicado. Falta revisión
+visual y escucha con el modpack antes de dar por cerrada la publicación.
+
+## En desarrollo — Navegación de despachos y búsqueda de idiomas
+
+- Despachos: Tab vuelve al recorrido normal de widgets (permite llegar a Volver
+  y a las flechas); Enter numérico también pasa al siguiente campo. RePag/AvPag
+  sin modificadores y rueda solo en la zona de filas, nunca sobre el pie/fondo.
+  Deltas cero/no finitos y bordes externos de fila no activan acciones.
+- Asignar una tecla quita el foco del editor: la pulsación y su evento de texto
+  no contaminan el mensaje. Editar otra fila, borrar una asignación o reconstruir
+  la pantalla cancela la captura pendiente. Botones laterales no pasan páginas.
+- Redimensionar conserva la ranura lógica que se estaba editando, borrador,
+  cursor y selección, ajustando la página al nuevo número de filas. La hoja ya
+  no exige un mínimo mayor que la ventana en tamaños compactos soportados.
+- Idiomas: búsqueda rápida con reloj monotónico, límite de 64 unidades UTF-16,
+  atajos con modificadores no usados como texto y Backspace actualiza la
+  selección sin revivir consultas expiradas ni cortar pares Unicode. Filas
+  sintéticas sin idioma se omiten de forma segura. Rueda limitada a la lista.
+- Doble clic de idioma con estado explícito de primer clic y ventana 0..419 ms;
+  no aplica con el primer clic si el reloj tiene origen negativo o vuelve atrás.
+- Regresiones ejecutables de métodos reales con dobles: 60 combinaciones de
+  ventana/puente opcional, selección al redimensionar, captura/foco, bordes y
+  búsqueda. CI 46310733860 (b42efb4) aprobó las nuevas pruebas Java, Forge,
+  instalador PowerShell y ejecutables Windows integrados. Helper fijado al
+  artefacto 15329663471 verificado. Sin bump ni release; prueba visual/nativa
+  dentro de Minecraft pendiente.
+
+## En desarrollo — Controles, HUD y estados de sesión
+
+- Toggles: estado externo actualizado al dibujar y narrar; nulos controlados,
+  controles ocultos/inactivos no ejecutan acciones directas y valores largos
+  recortados dentro de la placa. Geometrías diminutas evitan texto y rectángulos
+  invertidos; se conserva la etiqueta completa para el narrador.
+- Barras: progreso no finito se trata como cero, estilo nulo seguro, geometrías
+  vacías/diminutas acotadas, etiqueta ajustada y marca del 100% dentro del área
+  interior. Pulso de alerta con reloj monotónico y respeto a movimiento reducido.
+- HUD: sesión, caché y aparición usan reloj monotónico, sin depender de ajustes
+  de fecha del SO. Caché sensible al idioma, lectura única del tiempo del mundo
+  y división coherente para días negativos. La hora civil sigue siendo real.
+- Desconexión: reinicia sesión del reloj y borra avisos activos/pendientes sin
+  tocar descubrimientos persistentes. Evita avisos heredados en otra partida.
+- Sonidos UI: volumen/pitch no finitos y negativos no llegan al motor; ganancia
+  acotada. Silencio no crea sonidos ni consume cooldowns al hacer clic/hover;
+  volver a activar volumen permite la primera respuesta inmediatamente.
+- Despachos: rechaza índices y comandos vacíos, no corta pares UTF-16 en su
+  límite defensivo y devuelve fallo ante desconexión en vez de abortar el tick.
+- Nuevas regresiones con clases reales y dobles GUI/red/reloj: 28 tamaños de
+  toggle y 245 combinaciones de barra, temporizadores, sesión y envío. CI
+  46309145500 (74a411e) aprobó Java/Forge, PowerShell y motor Windows real.
+  Helper fijado al nuevo artefacto verificado. Sin bump ni release; no sustituye
+  una prueba de píxeles, escucha o servidor en Minecraft.
+
+## En desarrollo — Recuperación no destructiva de la biblioteca
+
+- Se conservan los Ogg sin registrar incluso cuando falta el índice, está vacío,
+  incompleto o dañado. El arranque limpia temporales de importación, no canciones.
+- Más → Recuperar audios: N agrega archivos UUID/Ogg regulares sin enlaces,
+  conserva títulos/favoritos existentes, limita a 40 y no cambia el modo musical.
+  Reparación idempotente sin red; títulos perdidos reciben un nombre genérico.
+- Copias rotatorias exactas del índice antes de reemplazar: previous para estado
+  normal y damaged para índice dañado, sin pisar previous con bytes dañados.
+  Si falla archivar o el índice supera 64 KiB, la operación no sustituye el índice.
+- Índices vacíos o sin count se tratan como dañados en vez de biblioteca vacía
+  válida. Avisos diferenciados para lista parcial, candidatos y recuperación.
+- La importación usa la misma comprobación de cabecera/tamaño mínimo que la
+  carga y abre audio sin seguir enlaces. Metadatos leídos con límite estricto.
+- Regresiones de índice perdido/roto/vacío/sin contador, mezcla con metadatos,
+  límite de pistas, backup bloqueado/excesivo, idempotencia y salida vacía/truncada.
+- CI 46303960873 aprobada: Java/Forge, biblioteca y GUI en 80 tamaños, PowerShell
+  y ejecutables Windows incluidos. Sin bump ni release; escucha/proveedores y
+  píxeles en el modpack real siguen pendientes.
+
+## En desarrollo — Herramientas musicales reactivas
+
+- Más actualiza etiquetas y disponibilidad al terminar una operación o cambiar
+  la biblioteca, sin reconstruir widgets ni perder el foco cada tick. Revalida
+  cada acción al pulsar para evitar usar un permiso obsoleto entre dos ticks.
+- Navegación de herramientas con rueda acotada al listado, Page Up/Page Down y
+  Home/End; ignora deltas no finitos y combinaciones con modificadores. Etiquetas
+  recortadas accesibles mediante tooltip completo.
+- Editor de títulos: Guardar se desactiva con texto vacío, conserva cursor y
+  borrador al redimensionar, y una pulsación/Enter repetidos no guardan dos veces.
+- Confirmaciones de borrado obsoletas no paran la pista si ya no existe o si hay
+  otra operación en curso. Ir a pista actual se desactiva si ya fue retirada.
+- Cola Local/Mezcla inmutable reutilizada mientras no cambien biblioteca, modo,
+  aleatorio o ciclo; evita reconstruirla en cada consulta de la interfaz.
+- Volumen maestro NaN/infinito no inicia audio ni deja pasar ganancia inválida.
+- Regresiones de estado en vivo, acciones tardías, paginación, editor y borrado
+  en 80 tamaños; identidad/inmutabilidad e invalidación de caché en el propietario
+  real. CI 46296833259 aprobó Forge/Java, PowerShell y ejecutables Windows reales.
+  Sin bump ni release; la validación visual/escucha del modpack sigue pendiente.
+
+## En desarrollo — Tanda de 20 correcciones + 20 mejoras
+
+- [Registro completo numerado y evidencia](docs/TANDA_20_20.md).
+- Biblioteca: búsqueda sin tildes/mayúsculas, orden, favoritos, filtro, rename
+  transaccional, tooltips, resultados/rangos, ir a la canción y exportar títulos.
+- Audio: preferencias durables de aleatorio/repetición para Local/Mezcla,
+  reintento explícito, origen/título/tiempo y atajos que respetan los editores.
+- Herramientas: hoja Más paginada, consumo de audio cacheado y diagnósticos
+  sanitizados de proveedor. Sin cuentas ni enlaces guardados.
+- Seguridad/robustez: enlaces y archivos inválidos, manifiesto nativo,
+  DLLs no listadas, progreso sin newline, cierre con trabajo encolado,
+  ganancias no finitas y animación/scroll ante datos inválidos.
+- CI 46291038769 aprobada: Forge, Java, 80 tamaños GUI (biblioteca/herramientas/
+  rename), PowerShell y ejecutables nativos Windows extraídos del JAR.
+- Sin bump ni nueva release. Proveedores, escucha y revisión visual en el
+  modpack real siguen pendientes.
+
+## En desarrollo — Recuperación de biblioteca y reproducción
+
+- Un error de decodificación asíncrono ya no bloquea la cola mientras Minecraft
+  mantiene el canal como activo: se retira la pista y se intenta la siguiente.
+- Retirada de pistas borradas/cambio de lista también con el volumen maestro o
+  el del mod a cero, sin esperar a que el usuario quite el silencio.
+- Un valor `mode` inválido no descarta las pistas válidas ni las elimina como
+  huérfanas: usa la preferencia anterior `enabled`, avisa del error y no reescribe
+  el índice durante la carga.
+- Un archivo huérfano que no puede limpiarse deja un aviso, sin ocultar el resto
+  de la biblioteca. Mensaje de limpieza válido tanto al iniciar como al borrar.
+- Mantener/repetir Enter sobre el enlace no cancela la descarga recién iniciada.
+  Cancelar sigue disponible con el botón explícito; Añadir/Enter no abre modal.
+- Regresiones para canales activos fallidos, borrado silenciado, índice con modo
+  inválido, huérfano no eliminable y repetición de Enter en los 80 tamaños GUI.
+- Sin cambio de versión ni publicación de release.
+
+## En desarrollo — Progreso visible y modos Mod / Local / Mezcla
+
+- Importación con porcentaje real de yt-dlp y fases de preparación, conexión,
+  conversión a Ogg y guardado. Barra indeterminada si no existe un total; no se
+  inventa un porcentaje ni se confunde descargar al 100% con terminar de importar.
+- Selector persistente de tres modos: originales del mod, solo locales o una
+  cola mixta con ambas bibliotecas. Cada canción aparece una vez por ciclo,
+  sin dos reproductores sonando a la vez. Mod conserva su shuffle/crossfade.
+- Migración del índice anterior enabled→Mod/Local; Mezcla se conserva al importar,
+  eliminar y reiniciar. Local vacío queda en silencio; Mezcla vacía usa Mod.
+- Regresiones de progreso fragmentado, fases, porcentajes inválidos, persistencia,
+  cola mixta con los dos propietarios reales y barra sin solapamientos en 80 tamaños.
+- Sin cambio de versión ni nueva release; descargas y escucha en Minecraft siguen
+  pendientes con el modpack real.
+
+## En desarrollo — Tipografía limpia, diálogos sin solapamientos e importación directa
+
+- Eliminada la sombra implícita de los párrafos de confirmación y de las
+  descripciones de packs: glifos de una sola pasada, sin el efecto de negrita
+  duplicada sobre el papel. Los párrafos propios usan texto sin estilos heredados.
+- Diálogos con regiones separadas para título, cuerpo, nota y decisiones. La
+  nota del gabinete ya no invade los botones; se omite cuando falta espacio.
+  Mensajes largos con recorte, barra y desplazamiento por rueda/teclas, sin
+  invadir los controles ni perder las últimas líneas.
+- Música: Añadir/Enter importa directamente, sin ventana Sí/No adicional.
+  La confirmación de borrado se conserva y la ayuda recuerda usar contenido
+  autorizado. Pegar texto o renderizar no inicia descargas.
+- Sin bump de versión ni nueva release; revisión visual en Minecraft pendiente.
+
+## En desarrollo — Biblioteca: navegación y reproducción más fiables
+
+- Rueda sobre la lista, Page Up/Page Down y Home/End fuera del campo de enlace.
+  Botones de paginación desactivados en los extremos; las acciones sin cambio
+  de página no reconstruyen widgets ni pierden el foco/cursor.
+- Clics rápidos de anterior/siguiente acumulados sobre la selección pendiente;
+  anterior sin reproducción selecciona la última pista. Parar no pisa una
+  selección pendiente y Repetir permite recuperarse tras fallar todas las pistas.
+- Los clics a pistas inexistentes o durante el guardado no interrumpen el audio.
+  Los avisos antiguos de importación no tapan fallos de reproducción; los errores
+  de almacenamiento conservan prioridad y una pista sana limpia el aviso antiguo.
+- Más escenarios de regresión de transporte y 80 tamaños de biblioteca, incluidos
+  paneles compactos. Sin bump de versión ni publicación de release.
+
+## En desarrollo — Instalación verificada y cancelación temprana
+
+- Instalador específico de candidata para `test-1`: verifica la build, artefacto,
+  tamaño y SHA-256; admite ZIP manual sin red ni GitHub CLI. No sustituye una
+  descarga fallida por una release antigua. Guía: `docs/INSTALAR_CANDIDATA.md`.
+- La limpieza solo retira nombres versionados de GripeVerde; conserva también
+  archivos como `gripeverde-backup.jar`, además de todos los demás mods. Tanto
+  candidatas como releases comparan nombres dentro de la carpeta para no borrar
+  el JAR instalado al recibir una ruta abreviada Windows (alias 8.3).
+- Cancelar antes de comenzar no prepara el motor. Cerrar durante la extracción
+  informa cancelación, no motor dañado. Los procesos trabajan en su temporal
+  y Deno no consulta actualizaciones de forma implícita.
+- Regresiones nativas de PowerShell en CI Windows con fixtures offline y casos
+  de rechazo. Sin nueva release ni cambio de versión.
+
+## En desarrollo — Motor musical incluido y botón opcional de Sonidos
+
+- Windows x64: el JAR incluye yt-dlp, FFmpeg/ffprobe y Deno; no hay que instalar
+  programas aparte. Extracción offline verificada y prueba nativa de ejecutables
+  y conversión Vorbis. Distribuciones, hashes, licencias y procedencia conservados.
+- Darkest Hours opcional: se recoloca su botón original Volumenes Eternal en una
+  fila propia de Sonidos, sin duplicar dibujo/acción ni fijar versión del mod.
+  Ausente, no se crea botón ni se reserva espacio. No se incrusta ese mod externo.
+- Sin nueva release ni cambio de versión. Prueba Minecraft real pendiente.
+
+## En desarrollo — Biblioteca musical local (sin nueva release)
+
+- La casa → Biblioteca: importación optativa desde enlaces autorizados de YouTube,
+  SoundCloud y Bandcamp mediante yt-dlp + FFmpeg/ffprobe locales. Selección,
+  anterior/siguiente, parar/repetir, borrado confirmado y reproducción Ogg dentro
+  del mezclador de Minecraft, solo en menús. Descarga cancelable y límites de
+  tiempo/espacio; no guarda cuentas ni enlaces de origen. Spotify muestra su
+  limitación de descarga, no se ofrece soporte ficticio ni elusión de DRM.
+- Guía y límites: `docs/MUSICA_LOCAL.md`. Pendiente prueba de proveedores/audio
+  en Minecraft; sin bump de versión ni publicación automática.
+
+## v0.401.0 - Mundos conserva el redondeo nativo al buscar una fila
+
+- Mundos: el respaldo para localizar una fila ahora replica el orden vanilla: redondea Y, trunca el scroll fraccional, resta los 4 px de margen y divide por el alto. Evita que el fallback identifique otra fila cerca de un borde o tras arrastrar el scroll. No cambia la apariencia y no confirma por sí solo que el reporte general de clics fantasma esté resuelto; la prueba en Minecraft sigue pendiente.
+
+**English**
+## Version 0.401.0 - World row lookup follows vanilla rounding
+
+- Worlds: fallback row lookup now follows vanilla’s operation order: floor Y, truncate fractional scroll, subtract the 4 px inset, then divide by row height. This prevents the fallback from choosing a different row near a boundary or after fractional scrolling. No visual change; it does not by itself resolve the general ghost-click report, and Minecraft validation remains pending.
+
+## v0.400.0 - La portada no activa el emblema sobre un botón
+
+- Portada: el punto invisible del emblema deja de disparar su hallazgo si coincide con un botón real, algo posible en ventanas muy bajas. El clic del botón sigue su ruta normal. Es una protección puntual: los clics fantasma generales, Paquetes y Un Jugador siguen pendientes de validar en Minecraft; esta entrega no cambia la apariencia de la pantalla.
+
+**English**
+## Version 0.400.0 - The title emblem hotspot no longer overlaps buttons
+- Title screen: the invisible emblem hotspot no longer fires its discovery when it overlaps a real button, which can happen in very short windows. The button still follows its normal input path. This is a narrow guard only: general ghost clicks, Resource Packs, and Single Player still need Minecraft validation; this release does not change the screen’s appearance.
+
+## v0.399.0 - Mundos protege el hitbox nativo de las filas
+
+- Mundos: el guard ahora cubre los 2 px que el hit-test vanilla añade a la izquierda de la fila dibujada; antes ese borde estrecho podía llegar sin protección al icono de entrada inmediata. El clic de selección se limita además al hitbox horizontal nativo, y el freno de 650 ms usa reloj monotónico. Son protecciones acotadas: los clics fantasma generales y la apariencia de Un Jugador siguen pendientes de validar en Minecraft; esta entrega no cambia el diseño visual.
+
+**English**
+- Worlds: the guard now covers the 2 px that vanilla's hit-test adds to the left of the drawn row; previously that narrow edge could reach the immediate-join icon unguarded. The selection click is also clamped to the native horizontal hitbox, and the 650 ms guard uses a monotonic timer. These are narrow input hardenings: general ghost clicks and the Single Player appearance still need Minecraft validation; this release does not change the visual design.
+
+## v0.398.0 - Paquetes vuelve a localizar sus listas al redimensionar
+
+- Paquetes: cada inicialización borra las referencias antiguas y vuelve a encontrar las listas disponibles y aplicadas entre los controles actuales, ordenadas por su posición horizontal. Se conserva la lógica vanilla y se deja de depender de la reflexión sobre campos. La apariencia y los clics siguen pendientes de confirmación dentro de Minecraft. Instalador: valida tamaño, SHA-256 e identidad/versión interna del JAR antes de instalar; después quita los JAR antiguos de GripeVerde y la carpeta heredada de respaldos, sin crear copias.
+
+**English**
+- Resource packs: each screen initialization clears stale references and rediscovers the available and selected lists among current widgets, ordered by horizontal position. Vanilla selection logic is unchanged, and field reflection is no longer used. Appearance and clicks still need confirmation in Minecraft. The installer checks the download size, SHA-256, and JAR identity/version before installing, then removes older GripeVerde JARs and the legacy backup folder without creating backups.
+
+## v0.397.0 - Packs sin doble trazo y clics de Mundos acotados
+
+- Recursos: se elimina el primer render vanilla que dejaba texto fantasma bajo el papel; listas y controles se pintan una sola vez y sin marcos duplicados. Mundos: se cubre la tinta nativa antes de repintar, se conserva visible el aviso experimental de Forge y los clics en márgenes del papel ya no seleccionan filas.
+
+**English**
+- Resource packs no longer render the vanilla screen underneath the paper: lists and controls are drawn once, without duplicate frames or ghost text. Worlds covers vanilla text before repainting, preserves Forge's experimental warning, and no longer turns clicks on paper margins into row selections.
+
+## v0.396.0 - Seleccionar un mundo ya no lo abre por accidente
+
+- Mundos: el clic de selección se dirige fuera de la zona de 32 px donde vanilla abre un mundo de inmediato al tocar su icono. Los clics derecho y central sobre la lista tampoco se transforman en clics sobre una fila. Se elimina la franja heurística de 64 px que podía saltarse la protección del doble clic, incluso sobre el aviso experimental de Forge.
+
+**English**
+- Worlds: selection clicks are routed outside vanilla’s 32 px hit area, where clicking the world icon opens it immediately. Right- and middle-clicks on the list are no longer remapped to a row either. The 64 px heuristic that could bypass double-click protection is removed, including around Forge’s experimental warning badge.
+
+## v0.395.0 - Clics fiables y direcciones recientes completas
+
+- Multijugador conserva el despacho nativo de los clics en servidores y LAN, sin un segundo handler que pueda intentar entrar dos veces. Mundos devuelve el foco a la lista tras consumir un doble clic; la inspección del reloj de la portada cierra y consume la entrada pendiente, sin activar controles ocultos.
+
+Unirse directamente devuelve el foco al campo al elegir una dirección reciente. Las direcciones largas se acortan solo en la etiqueta visible: al seleccionarlas se conserva y copia la dirección completa.
+
+Los iconos de servidores y mundos se refrescan cuando cambia su archivo, se limitan antes de decodificarse, se muestran sin recorte y liberan sus texturas cuando corresponde. Los escaneos antiguos del tamaño del archivo ya no pisan resultados nuevos.
+
+**English**
+- Multiplayer keeps native click dispatch for server and LAN rows, without a parallel handler that could attempt to join twice. Worlds restores list focus after consuming a double-click; watch inspection closes while consuming pending input, so hidden controls are not activated.
+
+Direct Join returns keyboard focus to the address field when a recent address is selected. Long addresses are shortened only in the visible label; selecting one still copies the complete address.
+
+Server and world icons refresh when their files change, are bounded before decoding, fit without cropping, and release cached textures when appropriate. Stale world-archive size scans no longer overwrite newer results.
+
+## v0.394.0 - El buscador de Mundos se queda con Enter y Supr
+
+- Mundos guardados: si el campo de búsqueda tiene el foco, Enter y Supr se entregan al buscador antes que a los atajos del mundo seleccionado. Se puede editar o borrar la consulta sin abrir el mundo ni sacar por accidente la confirmación de borrado.
+- Al salir del campo, las flechas siguen recorriendo la lista y Enter/Supr conservan sus acciones sobre el mundo elegido.
+
+**English**
+- Saved Worlds: while the search field is focused, Enter and Delete go to the field before the selected-world shortcuts. Editing or clearing a query can no longer open a world or unexpectedly show its delete confirmation.
+- Once focus leaves the field, arrow navigation and the Enter/Delete world actions remain available.
+
+## v0.393.0 - Capas visuales, clics seguros y JourneyMap limitado al minimapa
+
+- Multijugador: el favicon se ajusta desde la textura completa y las filas se asientan antes de cubrirlas, evitando recortes y colores del MOTD vanilla por encima del papel.
+- Un jugador: se eliminan los clics sintéticos de la navegación por teclado y el freno global de clics. La lista recibe el foco nativo; el segundo clic sobre una fila no entra al mundo, mientras Editar/Borrar, la barra y los botones vestidos conservan sus eventos.
+- JourneyMap: se deja intacto el tema completo, la pantalla de mapa, las barras, los botones, las fuentes y las etiquetas ajenas. Solo se visten el canto del minimapa y el fondo/tinta de las coordenadas inferiores.
+- Inventario: los tooltips vuelven a renderizarse con los componentes nativos en la capa superior, conservando texto, color, formato, fuentes especiales y elementos gráficos originales. Se mantiene únicamente el fondo de pergamino.
+- Paquetes de recursos: se vacían los buffers diferidos antes de tapar y reescribir las listas, para que sus nombres y descripciones no aparezcan duplicados.
+
+## v0.368.0 - Portada con paralaje, anillo del mapa en dos envíos y arsenal de dos renglones
+
+- Portada: la niebla baja y la alta se corren con el puntero, en sentidos contrarios, para separar los planos (con movimiento reducido queda quieta). JourneyMap: la geometria del anillo se calcula solo al cambiar tamano o posicion y se dibuja en dos tandas, en vez de cuatrocientas llamadas de relleno y sus senos por cuadro. Arsenal: la descripcion del mod bajo la mano se dobla en dos renglones. Revision: se repasaron todas las busquedas por nombre de clase, campo o metodo del juego y no queda ninguna en las pantallas.
+
+## v0.367.0 - JourneyMap con canto de hoja y los botones de Multijugador encendidos
+
+- JourneyMap 5.10.3: capa propia encima del HUD que dibuja el canto de hoja alrededor del minimapa circular (y marco de papel si es cuadrado), y tema del mapa copiado en memoria con fondo de papel y tinta para las coordenadas, el bioma y la hora. Multijugador: Editar y Borrar se deciden por la ficha del servidor y no por el nombre de la clase (que va ofuscado), la cabecera de red local se reconoce igual, y el nombre, la dirección y el MOTD se leen de frente. Mundos: el modo de juego ya no se busca por nombre de metodo.
+
+## v0.366.0 - Mundos con fichas de verdad y el parte de defunción sin letra del juego
+
+- Mundos: la ficha de cada mundo se busca por TIPO (LevelSummary) y no por nombre de clase, que en produccion va ofuscado y nunca coincidia: de ahi las filas en blanco con la letra del juego encima. La hoja de la lista es opaca (sin fantasma), los numeros de orden van sobre el papel y la hoja baja hasta la segunda fila de botones. Muerte: los rotulos del juego (titulo, causa y puntaje) se apagan por tipo de campo, sin depender de nombres; la causa se guarda antes de apagarla y el parte queda centrado.
+
+## v0.365.0 - Mundos como Multijugador, parte de defunción centrado y packs sin solape
+
+- Mundos: hoja a lo ancho con 32 px de margen, hoja de registro pegada sobre el fondo de tierra de la lista y fichas de la casa encima (número de orden, nombre, modo y fecha); buscador dentro de la hoja; el pie de botones queda sobre el mismo papel; alto de renglón con respaldo si el juego no lo deja leer. Muerte: el lienzo se vuelca antes de pegar el parte, que ahora se centra en el hueco y siempre tapa rótulo, causa y puntaje. Packs: franja de cabecera opaca que cubre el título y el subtítulo del juego y los escribe en tinta. Lenguas: fuera la cuenta de lenguas y el «ahora: …» del margen.
+
+## v0.364.0 - Hojas más juntas y mandos que se leen
+
+- Hojas: Créditos sube sus dos fichas y las centra sobre el papel, con el filete del pie por encima; Mundos guardados ciñe la hoja a la lista y a sus botones, con numero de orden en el margen; el Arsenal clava la descripcion al canto derecho en 210 px y la dobla por palabras hasta llenar la hoja. Mandos: Musica y Sonido pasan a etiqueta arriba y carril abajo con mando chico, y el volumen de interfaz se mueve al arrastrar. Muerte: el parte se asienta sobre fondo opaco y ya no se transparenta el rotulo del juego. Fondo y optimizacion: calima de horizonte en la portada y cielo abreviado en las hojas del diario, sin estrellas ni pajaros por cuadro.
+
+## v0.363.0 - Fuera la opción de coordenadas del reloj; las escribe el mapa
+
+- HUD: se retira la opcion watchCoords y el papelito de coordenadas; el reloj queda con hora, dia, clima y rato dentro. La casa gana el pestillo de la pausa propia en el sitio que dejo libre. Sonido: el volumen de interfaz se mueve mientras arrastras.
+
+## v0.362.0 - El buscador del arsenal también va sobre papel
+
+- Arsenal (XVII): el buscador de Forge pierde el borde y el fondo, con papelito de la casa por detras, letra en tinta y filete de foco, igual que el de Mundos guardados.
+
+## v0.361.0 - Mundos guardados con fichas sobre el papel, como Multijugador
+
+- Mundos: fuera la banda oscura de cada mundo; ahora filete fino entre fichas y velo tibio bajo la mano, igual que Multijugador. HUD: el ancho de la tira se mide con cache y, con minimapa, ni se calculan las coordenadas ni el bioma.
+
+## v0.360.0 - Reloj y fechas con un solo calendario, y la hoja de mundos ya no se monta sobre la cabecera
+
+- Optimizacion: el reloj de la portada ya no arma cuatro Calendar y tres arrays por cuadro; fecha del parte, del registro de mundos y del pie de Multijugador cacheadas por minuto. Mundos: la hoja empieza donde termina la cabecera, sin canto desgarrado cruzado. Mandos bajos: sin muescas cuando no cabe la etiqueta.
+
+## v0.359.0 - Mandos legibles en ventanas bajas y teclas Inicio/Fin
+
+- Mandos: con menos de 18 px de alto el carril se pega al borde, las muescas bajan y la etiqueta sube (antes la letra caia sobre el carril). Inicio y Fin llevan el mando a 0 % y 100 % de un golpe en los tres deslizadores.
+
+## v0.358.0 - Mandos sin tirones, niebla con paralaje y mundo guardado con fecha en columna
+
+- Mandos: applyValue ya no se llama dos veces por cuadro y el JSON de config se guarda al soltar (Sonido, La casa). Portada: segunda niebla mas alta que corre al reves, con paralaje. Hojas: charco de luz de la lampara para que el papel tenga contraste. Mundos: el modo a la izquierda y la fecha pegada al margen derecho; el parte de defuncion cachea lugar y momento.
+
+## v0.357.0 - La pantalla de muerte se queda con el parte en el centro y sin el rótulo del juego
+
+- Muerte: el papel pasa al centro y tapa el rotulo «Estas muerto», la causa y el puntaje; el parte es lo unico que se lee y las fichas quedan debajo con su aire.
+
+## v0.356.0 - El buscador de Mundos guardados deja la caja negra y pasa a papel
+
+- Mundos guardados: el campo de busqueda ya no es una caja negra vanilla; papel de la casa, letra en tinta y filete de foco. Chat: la lista garantiza un renglon en ventanas muy bajas.
+
+## v0.355.0 - Ventanas bajas: la hoja de Accesibilidad se comprime y su pie deja de pisar la lista
+
+- Accesibilidad: por debajo de ~210 px de panel la cabecera baja a 34 y el pie a 80; se calla la frase rotativa y el recuento del margen deja de pisar el título. Chat: la lista garantiza siempre un renglón aunque la ventana sea muy baja.
+
+## v0.354.0 - El reloj deja las coordenadas al mapa, la hoja de mundos llega a los botones y las columnas de packs se visten de papel
+
+- Reloj/HUD: con JourneyMap (o Xaero) el reloj ya no repite las coordenadas en un papelito aparte; el parte del mapa es el único.\n- Mundos guardados: la hoja baja hasta el grupo de botones y se va el papel pegado del pie.\n- Packs: las dos columnas llevan velo tibio y marco de papel, sin tocar su letra ni sus mandos.
+
+## v0.353.0 - Sombras que ya no se transparentan bajo la hoja y cabecera limpia en Packs
+
+- Sombras: se dibujan solo por fuera del panel, en dos bandas con caída suave; dejan de verse como un manchón bajo el papel.\n- Packs: la franja de cabecera se limpia de borde a borde y el título va en tinta, como en Multijugador.
+
+## v0.352.0 - Portada sin ficha de jugador, hoja de mundos a lo ancho y listas que no se salen del papel
+
+- Portada: fuera las tres fichas «Un jugador»; el cuaderno se abre con Ctrl+S.\n- Mundos guardados: la hoja ocupa el ancho y reintenta sus medidas, para que las filas caigan dentro del papel.\n- Sonido, Accesibilidad y Chat: la lista se recorta al papel.\n- Deslizadores de Sonido: rótulo medido y partido si el mando lo cruza.\n- Idioma: la cuenta de lenguas y el «ahora:» ya no se enciman con el subtítulo.
+
+## v0.351.0 - El reloj del HUD deja de recortar el clima
+
+- HUD: la tira del reloj se mide con su texto (hasta 200 px) y el clima ya no sale recortado; el lacre sigue en su esquina.
+
+## v0.350.0 - El pie de Sonido sube del canto
+
+- Sonido: el resumen y el folio del pie suben seis píxeles y dejan el canto roto libre.
+
+## v0.349.0 - Los pies de teclas dejan el canto roto
+
+- Conexión rápida y Editar servidor: el pie de teclas sube sobre las fichas y se calla si no hay hueco.
+
+## v0.348.0 - La ficha del proyecto se pone al dia
+
+- Documentación: CONTRIBUTING con la versión publicada, KNOWN_ISSUES en 0.348.0 con lo cerrado y lo abierto, y CONTEXTO con la tanda 0.336.0–0.347.0.
+
+## v0.347.0 - El arsenal de mods deja de repetir tiras y de pisar el pie
+
+- Lista de mods: la tira de papel de cada renglón ya no se encima con la siguiente.
+- Aviso «Esc vuelve»: sube del canto del pie y exige ancho mínimo.
+- Limpieza: fuera el fichero auxiliar que se coló en 0.346.0.
+
+## v0.346.0 - El archivador de paquetes se acompasa al papel
+
+- Paquetes de recursos: velo cálido y filetes de tinta sobre las dos listas, sin tocar su letra.
+
+## v0.345.0 - El parte de defunción deja de repetir la causa del juego
+
+- Muerte: la causa se lee una vez y se calla la del juego; el rótulo grande y el puntaje no se tocan.
+
+## v0.344.0 - Las fichas del juego se vuelven fichas de registro
+
+- Sonido, Chat y Accesibilidad: fichas de registro (banda, filete y etiqueta en tinta clara) sobre las filas del juego.
+- Los deslizadores recuperan carril y aguja con su valor real.
+
+## v0.343.0 - Las cajas grises del juego se acompasan al papel
+
+- Sonido, Chat y Accesibilidad: velo cálido y filetes de tinta sobre las fichas vanilla, sin tocar su letra ni sus mandos.
+
+## v0.342.0 - La firma de la portada y el grabado del reloj se leen enteros
+
+- Portada: margen derecho y separación entre la firma vigente y la tachada; si no caben, solo la vigente.
+- Inspección del reloj: el grabado de la tapa sube de contraste y se calla cuando no hay alto.
+
+## v0.341.0 - El papel de las coordenadas adopta el parte del mapa
+
+- HUD: con minimapa, el papel de coordenadas muestra x · z · y y el bioma, en nuestro papel y nuestra letra.
+- El minimapa no se modifica.
+
+## v0.340.0 - La pausa se queda sin parte de campaña y el parte de defunción se aparta del rótulo
+
+- Pausa: fuera la franja de día, hora, clima y coordenadas, y sus solapes con el filete.
+- Muerte: el papel se queda en su columna y el pie reparte registro, fecha y sello.
+
+## v0.339.0 - La hoja de Mundos guardados deja de estar partida en vertical
+
+- Mundos guardados: el canal y el tirador del juego se repintan en papel y aguja de tinta; la hoja ya no queda partida.
+- Cabecera: recuento, peso y fecha en una sola línea, dentro del papel.
+- El folio pasa al margen izquierdo de la cabecera.
+
+## v0.338.0 - El expediente de Multijugador deja libre el pie
+
+- Multijugador: folio y peso del archivo al margen de la cabecera, medidos contra las fichas del pie.
+- Opciones: la frase del cronista y su corrección solo se escriben si caben sobre la grilla.
+
+## v0.337.0 - La hoja de Accesibilidad deja de cortar la lista
+
+- Accesibilidad: la línea del margen ya no pisa el ojo; la lista termina en renglones enteros.
+
+## v0.336.0 - La aguja de los mandos deja de comerse la etiqueta
+
+- `DiarySlider`: etiqueta partida en dos cuando la aguja la cruza.
+- Sonido: el disco suelto solo si el flavor no cabe; pie a los lados de Volver.
+
+## v0.335.0 - La puerta de un jugador tambien en ventanas bajas y apretadas
+
+- Portada: ficha «Un jugador» en el modo baja (sobre Ajustes) y en el carril compacto.
+
+## v0.334.0 - La puerta de un jugador vuelve a la portada
+
+- Portada: boton angosto «Un jugador» sobre Ajustes/Salir (con guarda de alto).
+- Portada: avisos de los dos botones grandes.
+
+## v0.333.0 - La documentacion dice la verdad de hoy
+
+- `CONTRIBUTING.md`: estado vigente, baseline medida y flujo de publicacion.
+- `CONTEXTO.md`: addendum de hoy; el anterior queda marcado historico.
+- `REVISION_MOD.md`: marcado como documento historico de la v0.22.0.
+- `KNOWN_ISSUES.md`: ESTADO a 0.333.0 con lo cerrado en la ronda.
+
+## v0.332.0 - El pie de Sonido no se sienta sobre Volver
+
+- Sonido: resumen y folio solo con `!compactLayout()`.
+
+## v0.331.0 - El mod ya tiene su sello
+
+- `logoFile="logo.png"` en `mods.toml` y `src/main/resources/logo.png` (256x256).
+
+## v0.330.0 - Las rejillas se anclan al pie
+
+- Aspecto: `gridTop` acotado por `footerTop - 4 - used`.
+- Accesibilidad: `listBottom` con minimo `listTop + 20`.
+
+## v0.329.0 - El aviso se aparta del emblema en portadas bajas
+
+- Portada: el aviso va a `height-34` cuando la ventana tiene 260 de alto o mas.
+
+## v0.328.0 - Los textos medidos se vuelven a medir al cambiar la ventana
+
+- Multijugador: `countLimit` en la clave de cache del recuento.
+- Diario: `cachedFolioPanelW` en la clave de cache del folio.
+
+## v0.327.0 - El estado del proyecto, al dia
+
+- `KNOWN_ISSUES.md`: seccion ESTADO reescrita para la ronda actual.
+
+## v0.326.0 - El aviso de ficha nueva no tapa las lentes
+
+- Portada: el aviso baja a `y=40`, debajo de la fila de lentes.
+
+## v0.325.0 - La casa se abre en plena partida
+
+- Ajustes de campo: ficha `La casa` al lado de Volver, si hay ancho.
+
+## v0.324.0 - Las fichas del diario no se meten bajo Volver
+
+- Bitacora: `beside` decide si Versiones/Indice van al costado o un renglon arriba.
+
+## v0.323.0 - La cabecera de la red local, en tinta
+
+- Multijugador: `paintLanHeaderInk` cubre y reescribe la cabecera LAN cuando la lista esta vacia.
+
+## v0.322.0 - Los puestos de la red local se leen
+
+- Multijugador: las filas LAN llevan recorte oscuro detrás.
+- README: seccion de licencia y permisos, sin cambiar `mods.toml`.
+
+## v0.321.0 - El estado de la partida pasa al lado de la vela
+
+- Pausa: el bloque de estado arranca en `px+46` cuando hay vela.
+
+## v0.320.0 - El reloj no se sienta sobre el chat
+
+- HUD: con minimapa, el reloj pasa a la columna derecha, sobre las coordenadas.
+
+## v0.319.0 - Las puertas recientes caben en la hoja
+
+- Conexion directa: la fila de recientes se corta al ancho del papel y no se sale.
+
+## v0.318.0 - El recuento no se sube al titulo
+
+- Multijugador: el recuento se mide contra el hueco real y cede el añadido antes que pisar el titulo.
+
+## v0.317.0 - La portada tiene imagen
+
+- `docs/banner.jpg`: lamina de la mesa de trabajo, declarada como ilustracion.
+- README: la imagen abre la portada y deja hueco a las capturas.
+
+## v0.316.0 - La casa entra en ventanas bajas
+
+- La casa: paso entre renglones adaptativo y pestillo sujeto al pie.
+- La casa: una sola franja sobre los botones (ayuda o folio+registro, no las dos).
+
+## v0.315.0 - El mod se puede pasar de mano
+
+- `README.md` abre con que es, requisitos, instalacion y enlaces; el historial queda abajo.
+
+## v0.314.0 - La hoja de video, vestida
+
+- `VideoSettingsScreen` entra en `isHouseRawScreen`: escena, botones de papel y canto.
+
+## v0.313.0 - El pie de los puestos, ordenado
+
+- Multijugador: folio, peso y elegido en tres sitios distintos del pie.
+- Multijugador: el recuento suma las puertas conocidas.
+
+## v0.312.0 - El reloj de la partida dice la fecha
+
+- HUD: fecha en numeral romano tras el dia de la semana.
+- HUD: la tira pasa de 96 a 116 px para que quepa todo sin recortes.
+
+## v0.311.0 - El archivador, vestido como la casa
+
+- Paquetes: titulo reescrito en tinta sobre su recorte (el blanco no se leia).
+- Paquetes: botones del pie vestidos con `PaperButtons.dressAll`.
+- Paquetes: folio y aviso de salida se omiten si chocan con los botones.
+
+## v0.310.0 - El estado sube a la cabecera
+
+- Chat y En línea: el resumen de ajustes pasa de la cabecera al pie del titulo (sin pisar Volver).
+
+## v0.309.0 - La ficha del mod, en papel
+
+- Arsenal: `drawInfoPage` cubre el panel negro de Forge con papel y la ficha en tinta.
+- Parte de CEDA: subtitulo acotado antes de la chapa.
+
+## v0.308.0 - Las coordenadas, en su papelito
+
+- Reloj en partida: tercera linea = rato dentro.
+- Papelito de coordenadas aparte, abajo a la derecha, siempre visible.
+
+## v0.307.0 - La casa se abre desde la portada
+
+- Portada: tercera lente (casa) junto al diario y al parte, con su descripcion.
+- La casa sigue accesible desde Creditos.
+
+## v0.306.0 - Fuera los folios que estorbaban
+
+- Aspecto, Créditos, Controles e Idioma: se retira el folio del pie que pisaba Volver.
+- Arsenal: identificador del mod bajo la version.
+
+## v0.305.0 - El pie de la pausa dice donde estas
+
+- Pausa: tercera linea con el dia de la partida y el lugar, en el pie.
+- Casa: la esquina del reloj avisa «con mapa» si hay un minimapa cargado.
+
+## v0.304.0 - Los mundos guardados, en tinta
+
+- Mundos: nombre, modo y ultima partida reescritos en tinta sobre su franja.
+- Chat y En línea: subtitulos acotados antes de la chapa del registro.
+
+## v0.303.0 - Los puestos se leen
+
+- Multijugador: nombre y cartel de cada servidor reescritos en tinta sobre su franja.
+- Marca «puerta conocida» cuando la direccion esta en el registro reciente.
+- El icono del puesto y el lacre de canto se conservan.
+
+## v0.302.0 - El arsenal dice lo que lleva y los mundos se leen
+
+- Arsenal: descripcion del mod bajo la mano, en una linea sobre el papel de los botones.
+- Arsenal: el folio se sube al filo del papel (ya no pisa el boton de la carpeta).
+- Mundos: tira con nombre, modo y ultima partida del mundo elegido.
+
+## v0.301.0 - Menos cosas encima de otras
+
+- Reloj: fuera la ventanilla de luna (parecia un espejo) y la frase al pasar la mano.
+- Estrella fugaz: su nota va al pie izquierdo, lejos del emblema.
+- Multijugador: subtitulo acotado, peso del archivo al pie, sin aviso flotante duplicado.
+- Sonido: disco sonando al margen, linea de tres capas al pie.
+- Opciones: la cita del cronista tiene su renglon y no pisa la grilla.
+- Pausa: el estado de la partida baja al pie; fuera la semilla al pasar la mano.
+- Muerte: el parte se recorta al aire sobre el aviso y omite filas sin sitio.
+- Mundos: banda oscura por fila y peso/fecha debajo del subtitulo.
+- Casa: nombres enteros, linea de ayuda al pasar la mano, sin «El cuadro».
+- Arsenal: chapa y aviso de salida fuera de los botones.
+- Accesibilidad: el recuento de ajustes al margen izquierdo.
+
+## v0.300.0 - Trescientas versiones y una cola en el bolsillo
+
+- `Discoveries`: cola de hasta cuatro avisos en partida (`enqueueGameToast`).
+- Cada aviso dura 2,8 s y el siguiente entra solo, sin pisarse.
+- Cierre de la tercera pasada (reloj en partida, la casa, el cuadro, la ficha).
+
+## v0.299.0 - El cuadro de la casa
+
+- Nueva hoja `DiaryHouseLedgerScreen` (REG. XX) con seis cifras del archivo.
+- Boton «Copiar el cuadro» (portapapeles) y aviso «copiado».
+- `DiaryHouseScreen`: fila inferior de tres botones que se encoge en ventanas estrechas.
+
+## v0.298.0 - La ficha nueva avisa tambien dentro de la partida
+
+- `Discoveries.drawGameToast`: recorte de papel abajo a la derecha en partida.
+- `Discoveries.paintSlip`: el dibujo del aviso, compartido con `drawToast`.
+- Registro del segundo overlay (`gripeverde_ficha`) en `WatchHudEvents`.
+- Guardas: menus, F3, ventanas menores de 220x160.
+
+## v0.297.0 - Los volumenes de la casa y el boton de volver todo a su sitio
+
+- `DiaryHouseScreen`: ruedas de musica, ambiente e interfaz + boton «Todo a su sitio».
+- La hoja se adapta a ventanas bajas (pestillos y esquina sin solaparse).
+- Valores de fabrica: musica 0.4, ambiente 1.0, interfaz 1.0, esquina 0.
+
+## v0.296.0 - La casa tiene su hoja
+
+- Nueva hoja `DiaryHouseScreen` (REG. XIX) con seis pestillos y la esquina del reloj.
+- Se abre desde Créditos con un botón de engranaje; cada pestillo guarda al instante.
+- El lacre del reloj deja de latir con movimiento reducido.
+- Guardas de tamaño y folio en la hoja nueva.
+
+## v0.295.0 - El reloj tambien esta en la partida
+
+- Nuevos `client/hud/WatchHud` y `client/hud/WatchHudEvents` (`RegisterGuiOverlaysEvent`, bus de MOD).
+- Tira de papel con hora real + dia, dia/hora del mundo + clima, coordenadas y tiempo dentro.
+- No dibuja en menus, con F3, sin mundo ni en ventanas menores de 200x120.
+- `ClientConfig`: `watchEnabled`, `watchCoords`, `watchCorner` (0-2).
+- Entrada suave de 0,5 s; de golpe con movimiento reducido.
+
+## v0.294.0 - Cierre de la segunda vuelta
+
+- Tabla de tandas hasta la 28 y tabla de folios revisada.
+- `verify_mirrors` y `lint_java` limpios sobre 68 clases y 25 lenguas.
+
+## v0.293.0 - Reparaciones de la casa
+
+- Portada: `sigX/musicBadgeX` se olvidan en cada cuadro (zonas fantasma en inspeccion y modo cine).
+- `docs/CONTEXTO_MODMENU.md`: la version de la rama decia 0.247.0.
+- Registro de cambios: entradas de la segunda vuelta completadas.
+
+## v0.292.0 - El sello cuenta por donde va el archivo
+
+- `Discoveries.drawToast`: la cabecera suma `discoveredCount()`.
+- `DiaryCreditsScreen`: "fichas leidas" y "objetos del cajon" antes de la version.
+
+## v0.291.0 - La pausa dice donde estas y deja copiar la semilla
+
+- Estado de la partida: coordenadas en la primera linea y fps en la segunda.
+- Clic sobre el bloque de estado: copia la semilla (`setClipboard`) y avisa 2,2 s.
+
+## v0.290.0 - El cuaderno cuenta lo que lleva escrito
+
+- `wordCount()` con `groupNumber` (1.284 / 1,284) junto al porcentaje del filete.
+- `seenDays`: punto en el indice para los dias leidos y "N leidos" en la cabecera.
+
+## v0.289.0 - Repaso de la segunda vuelta
+
+- Guardas: elegido de puestos (>=360 px), elegido de mundos (>=220 px de alto), resumen de sonido solo en hoja amplia.
+- Docs: tabla de la segunda vuelta (16-23) y tabla de folios I-XVIII.
+
+## v0.288.0 - El reloj de bolsillo se parece a un reloj de verdad
+
+- Esfera grande: marcas de minuto, firma del relojero y "cuerda: llena".
+- Reloj pequeno: muesca de las 11:52 (consistencia con la inspeccion).
+- Fuera la leyenda de version bajo el bisel de la portada; subrayado del distintivo de musica.
+
+## v0.287.0 - Las listas dicen cual se lleva
+
+- Mundos: `selectedWorldName` en la cabecera (por reflexion sobre `LevelSummary`), oculto si hay filtro.
+- Puestos: direccion elegida en la franja del pie + "puerta conocida" via `RecentAddresses`.
+
+## v0.286.0 - El cuaderno y el parte afinan la mano
+
+- Diario: fuera la pista "ctrl+f"; "pulsa /" en su lugar; "recuerda: ..." con la lupa cerrada; contador en rojo sin hallazgos.
+- Parte: "N sin tecla" en el pie y nombre de ranura junto al numero (`DispatchLibrary.name`).
+
+## v0.285.0 - Remate de las hojas: cada una dice lo que tiene y como se sale
+
+- Sonido: resumen de musica, ambiente e interfaz; aviso de silencio total; folio II.
+- Aspecto: aviso cuando no hay prendas puestas; folio VIII.
+- Idioma IV, controles III y creditos IX con folio y salida al pie.
+
+## v0.284.0 - La entrada directa recuerda las ultimas puertas
+
+- Nueva clase `RecentAddresses` (config/gripeverde-recents.txt, 3 direcciones).
+- Entrada directa: fichas "recientes:" con su raya, clic que rellena el campo.
+- Se anota al entrar, solo si la direccion tiene forma de direccion.
+
+## v0.283.0 - La portada responde a la mano
+
+- Firma: `sigX/sigY/sigW` + subrayado al pasar + clic que abre `DiaryCreditsScreen`.
+- Distintivo de musica: `musicBadgeX/Y/W` + clic que abre `DiarySoundOptionsScreen`.
+- Geometria tomada de lo dibujado, tambien en la firma compacta.
+
+## v0.282.0 - Las hojas de ajustes dicen lo que tienen puesto
+
+- Chat: `chatSummaryLine` con opacidad, ancho y escala.
+- Online: `onlineSummaryLine` con avisos de realms y listado publico.
+- Accesibilidad: recuento de ajustes y "Esc vuelve" en el margen.
+
+## v0.281.0 - Repaso de la casa
+
+- Muerte: el renglon de cortesia solo si cabe antes del pie.
+- `docs/CONTEXTO_MODMENU.md`: tabla de las 15 tandas y nota del revisor `tools/lint_java.py`.
+- Cierre del ciclo de 15 tandas.
+
+## v0.280.0 - La lupa devuelve el lector donde estaba y el cajon dice su folio
+
+- Diario: `scrollBeforeSearch` / `searchWasOpen` devuelven el punto de lectura al cerrar la busqueda.
+- Packs: folio "hoja 1" y "Esc vuelve" en el pie, con guarda de ancho (360 px).
+
+## v0.279.0 - El telegrama de deceso dice mas y la ropa suena
+
+- Muerte: causa (`deathCause`), lugar + coordenadas (`deathWhere`), dia, hora y nivel (`deathWhen`); papel de 72 a 92 px.
+- Aspecto: `UiSounds.toggle()` al cambiar prenda o mano; `skinModelLine` con brazos finos o anchos.
+- CI: `tools/lint_java.py` antes de Gradle (anotaciones huerfanas, variables repetidas, sentencias cortadas).
+
+## v0.278.0 - El arsenal dice sobre que esta montado
+
+- Arsenal: `forgeLine()` bajo el recuento, chapa `REG. XVII`, folio y pista de salida.
+- Fix: sentencia suelta en el pie del parte (`count = count + ...`).
+
+## v0.277.0 - El parte se ordena solo y el cuaderno marca el paso
+
+- Parte: foco en la primera ranura vacia al abrir y al cambiar de hoja.
+- Parte: contador "quedan N" de la ranura activa en el pie; "faltan N" y aviso de hoja vacia.
+- Diario: muesca de ultima lectura, filete de progreso con porcentaje, "fin del cuaderno" con golpe de tapa.
+- Fix: `tw`/`tx` duplicados en `ChangelogScreen.render`.
+
+## v0.276.0 - El cuaderno recuerda donde lo dejaste
+
+- Muesca de "aqui lo dejaste" en la barra (`openedAtScrollY`), con etiqueta al pasar.
+- Filete de progreso al pie + porcentaje al acercarse (`% leido`).
+- "fin del cuaderno" centrado y golpe de tapa una vez por llegada (`endKnocked`).
+- Fix de compilacion: `getSeed()` no existe en `ClientLevel`; se usa `getSingleplayerServer()`.
+
+## v0.275.0 - La pausa dice en que esta la partida
+
+- `drawWorldStatus`: hora del mundo, clima, modo, dificultad, almas conectadas y "sin retorno" en hardcore.
+- `drawSeedOnHover`: la semilla aparece al acercar la mano a esos renglones.
+- Guarda de altura para no pisar los botones en paneles bajos.
+
+## v0.274.0 - El reloj de bolsillo dice mas
+
+- Segundero real en la vista del reloj.
+- Muesca roja a las 11:52 en el bisel.
+- Columna derecha: hora escrita, dia de la semana y "atrasa 3 min".
+- Fix: `@Override` mal puesto en `DiaryControlsScreen.auditKeys` (no compilaba).
+
+## v0.273.0 - La hoja de controles vigila las teclas
+
+- `auditKeys()`: choques y teclas sin asignar, recalculados 20 veces por segundo.
+- Aviso en el margen izquierdo, en rojo si hay choques; "sin choques" en tinta suave si no.
+- Al pasar el raton, nombre de una tecla en conflicto.
+- Clic en el aviso abre `KeyBindsScreen`.
+
+## v0.272.0 - Todas las hojas suenan igual
+
+- `paperSoundDone` + `UiSounds.open()` en 17 hojas (una vez por apertura, no al redimensionar).
+- `onClose()` con puerta en `DiaryPauseScreen` y `DiaryPackSelectionScreen`.
+- Chapas unicas: aspecto VIII, confirmacion XIV, packs XVI, mundos XVIII, sonido solo II.
+- Fix de compilacion: `@Override` duplicado en `DiaryMultiplayerScreen.charTyped`.
+
+## v0.271.0 - La hoja de puestos tambien lleva cuenta
+
+- `serversFileLine`: peso de `servers.dat` y fecha en romanos bajo el recuento.
+- `drawEmptyNote` cuando no hay puestos anotados.
+- Folio "hoja 1" en la esquina del panel.
+- `UiSounds.open()` al abrir y pluma al escribir (`charTyped`).
+
+## v0.270.0 - El archivo dice lo que pesa
+
+- `measureArchiveAsync` + `formatBytes`: peso real de `saves/` en la cabecera.
+- `todayStamp`: fecha en romanos junto al peso.
+- Filtro activo: "se ven N" y linea "busca: ...".
+- `UiSounds.open()` al abrir y `onClose()` con puerta.
+- Rueda (`mouseScrolled`), pluma (`charTyped`) y golpe al elegir fila (`mouseClicked`).
+- Folio "hoja 1" en el pie.
+
+## v0.269.0 - Menos llaves, mas papel
+
+- Fuera `Ctrl+N`/`Ctrl+E` en puestos, `Ctrl+N`/`Ctrl+S` en mundos, `Ctrl+1..0` en el parte, `Ctrl+F` en el diario y la pista de `Ctrl+V`.
+- `Ctrl+S` en la portada sigue abriendo los mundos propios y no se anuncia en ningun sitio.
+- Fuera el modo cine con `F1`.
+- Reloj: bajo la hora, el dia y si es de dia o de noche (`dayLine()`).
+- Mundos propios: `drawEmptyNote` cuando el archivo esta vacio.
+
+## v0.268.0 - Teclas de lista y cabeceras que informan
+
+- Puestos: `Ctrl+N` anade, `Ctrl+E` edita, recordatorio bajo el recuento.
+- Mundos: `Ctrl+N` crea y `Ctrl+S` juega (`pressVanilla`), pie nuevo.
+- Arsenal: `onClose` con puerta. Diario: la lupa recuerda la ultima busqueda (`lastQuery`).
+- Idioma: `currentLanguageName` bajo el recuento.
+- Creditos: linea de Minecraft/Forge y la hora del brote.
+- Sonido: "suena: N/M" bajo el titulo.
+- Portada: `F1` alterna el modo cine.
+
+## v0.267.0 - El sonido y el parte, a mano
+
+- `DiaryMusicSlider` / `DiaryAmbienceSlider`: flechas y RePag/AvPag, aviso de hover, golpe al soltar, etiqueta "en silencio" a cero.
+- Hoja de sonido: chapa `REG. VI` y `onClose` con puerta.
+- Parte: clic derecho vacia el mensaje (`fieldRowAt`, clave nueva `dispatch.slot.emptied`), "sin tecla" en ranuras libres y pie con el gesto.
+
+## v0.266.0 - Fichas que caben y teclas que faltaban
+
+- Aspecto: rejilla medida contra la hoja, recuento `drawWornCount` y avisos por prenda.
+- Pausa: `VOLVER · Esc` en la etiqueta y el aviso.
+- Parte de CEDA: chapa `REG. XIII`.
+- Arsenal: `setSuggestion` en el buscador y recuento de modificaciones arriba a la derecha.
+- Confirmacion: `Enter` firma el si, `Esc` se va.
+
+## v0.265.0 - Lo que tapaba y lo que faltaba
+
+- Multijugador: fuera `drawFooterNotes` y el divisor inferior que pisaban los botones.
+- Portada: fuera `drawBottomMarks` (fecha/version al pie); se cruzaba con la firma.
+- Arsenal: `paintRowsInk` cubre la fila de Forge y reescribe nombre/version en tinta.
+- Portada: `Ctrl+S` vuelve a abrir `DiarySelectWorldScreen` (sin anuncio).
+
+## v0.264.0 - Teclado y puertas
+
+- `UiSounds.back()` con freno de 140 ms y sonido de puerta en 12 hojas que cerraban mudas.
+- `DiarySlider.keyPressed`: flechas y RePag/AvPag mueven el valor con el foco encima.
+- Controles: rejilla medida contra el panel (no desborda) y avisos de raton/atajos.
+- Archivador de paquetes: recuento de materiales al pie.
+
+## v0.263.0 - Los puestos de la lista
+
+- `DiaryChrome.addressReadout` / `looksLikeAddress`: anfitrion y puerto a la vista, forma minima validada.
+- Conexion directa: lectura bajo el campo, aviso en rojo, `Entrar` apagado si la direccion no vale, pie de teclas.
+- Ficha de servidor: `Tab`/`Enter` entre campos, aviso de lo que falta, pie de teclas.
+- Lista de puestos: doble clic entra, aviso del boton con el nombre, `Esc` con sonido de puerta, `F5` relee.
+
+## v0.262.0 - Ocho remates de papel
+
+- Diario: el indice dice cuantos dias hay; el folio del pie vuelve al principio al tocarlo.
+- Diario: `Esc` cierra el indice antes que la hoja.
+- Difuntos: fecha del deceso, firma `por la casa, S.P.` y mancha de tinta junto al sello.
+- Mundos: `setHint` propio del buscador.
+- Audio: `playHover` limitado a uno cada 55 ms.
+- Portada: `drawMusicBadge` con la pieza actual y el total.
+
+## v0.261.0 - Doce cosas que se ven
+
+- Portada: `drawBottomMarks` (fecha real + version al pie derecho) y hora escrita al pasar el puntero por el reloj.
+- Reloj: marca del taller `S.P.` grabada en el bisel.
+- Pausa: chapa `REG. VII` y `drawVoicesLine` (voces del parte).
+- Parte: recordatorio de teclas al pie y raton dibujado en ranuras con `isMouse`.
+- Mundos: contador en la cabecera, `drawKeysHint`, y `Supr` que dispara el borrado del juego.
+- Multijugador: `drawFooterNotes` con teclas y direccion del puesto elegido.
+
+## v0.260.0 - El reloj dice la fecha
+
+- `PocketWatchRenderer`: cuarta linea de la tapa con `hoy: <dia> · <mes romano>` (`ROMAN_MONTHS`), apareciendo con la misma tinta progresiva.
+
+## v0.259.0 - Las fuentes, a la vista
+
+- `DiaryCreditsScreen.drawSources`: bloque de fuentes reales del diario, con `DiaryChrome.fitText` contra `panelW - 48`.
+
+## v0.258.0 - Cuaderno que suena y botones que avisan
+
+- `ChangelogScreen.toggleIndex`: sonido `UI_PAPER_FALL` al abrir/cerrar el indice.
+- `DiaryMultiplayerScreen.withEnter`: el aviso de los dos botones de entrar menciona `Enter`.
+
+## v0.257.0 - Las dos ventanillas del reloj
+
+- `PocketWatchRenderer.drawDateAperture`: ventanilla de fecha a las tres con `Calendar.DAY_OF_MONTH`; el `III` se omite cuando hay ventanilla.
+- `ScreenEventHandler`: canto gastado (`drawWornBorder`) en las pantallas vestidas por evento.
+
+## v0.256.0 - Las pantallas que quedaban crudas
+
+- `ScreenEventHandler.isHouseRawScreen`: crear/editar mundo, LAN, desconexion, avisos, confirmaciones y enlaces.
+- `PaperButtons.dressPlain`: viste solo `Button` exactos, para no romper pestanas ni selectores ciclicos.
+- `ScreenEvent.BackgroundRendered`: la escena de la noche tapa el fondo de tierra de esas pantallas.
+
+## v0.255.0 - La lista de mods tambien lleva fichas
+
+- `DiaryModListScreen`: `findList()` sobre `AbstractSelectionList`, `setRenderBackground(false)` + `setRenderTopAndBottom(false)`, `itemHeight` por reflexion.
+- `drawRowSlips`: recorte de papel por mod con hover; guardas de geometria.
+
+## v0.254.0 - La lista de mundos dejo de taparse
+
+- `DiarySelectWorldScreen.init`: `setRenderBackground(false)` + `setRenderTopAndBottom(false)` sobre `WorldSelectionList` (el fondo crudo que tapaba cabecera y pie).
+- `layoutAroundPaper`: caja de busqueda a `HEADER_H + 3`, lista de `HEADER_H + 24` hasta los botones vestidos.
+
+## v0.253.0 - El boton vestido sabe si esta apagado
+
+- `PaperButtons`: mapa `ORIGINALS` (WeakHashMap), accion protegida por `origin.active`, `syncStates()` llamado desde `ScreenEvent.Render.Post`.
+- `DiarySlider.mouseReleased`: sonido de clic al soltar.
+- `ChangelogScreen`: fecha de la entrada leida al pie, antes del folio, con guarda de ancho.
+
+## v0.252.0 - El reloj da la hora
+
+- `PocketWatchRenderer.getCurrentHour()` devuelve la hora local real; se borra la lista de horas inventadas y `isNearNoon()` pasa a depender de la hora.
+- `DiaryPauseScreen.drawWorldLine`: dia de la partida y dimension bajo el sello de fecha, recortado al panel.
+
+## v0.251.0 - El diario, escrito de nuevo
+
+- `diary/bitacora_es.md` y `bitacora_en.md` reescritos: 13 entradas, sin referencias a juegos, con origen real de cada cosa (etimologia ghul/Nights, jockey, cuirassier napoleonico; Danzig, Ragusa 1377, Filadelfia 1793, Hamburgo 1892, Oporto 1899).
+- `DiaryMultiplayerScreen`: hover por fila, lacre del puesto oficial, `Enter` entra y `Supr` borra.
+- `DiarySelectWorldScreen`: hover por fila y `Enter` abre el mundo elegido.
+
+## v0.250.0 - La luna del reloj
+
+- `PocketWatchRenderer`: ventanilla de luna a las seis con fase real (`moonPhase`, epoca 2000-01-06), aro de laton, `VI` reemplazado cuando corresponde y linea de fase en la tapa.
+- `PocketWatchRenderer`: la punta del segundero lleva punto.
+- `DiaryConfirmScreen.render`: sombra, hoja, adornos y widgets en bloques `try` separados; la confirmacion no puede quedar cruda.
+
+## v0.249.0 - El parte se ata al raton y al numpad
+
+- `DiaryDispatchScreen`: clic 4/5 (y el medio) atan la ranura a ese boton del raton; clic izquierdo escucha una tecla, derecho borra.
+- `DispatchLibrary.keyNameOf`: los laterales se rotulan `Lateral 4/5` y el numpad `NUM 1..0`, distinto del `1` de la fila.
+- `keyPressed`: Shift, Ctrl y Alt sueltos ya no se pueden atar; suena el sello al guardar.
+- `UiSounds.hoverMain`: capa de hoja bajo el tic (cooldown propio) y `playDownSound` por variante (principal/peligro/secundario).
+- `DiarySelectWorldScreen`: `renderBackground` pinta la escena y la pagina de registro lleva `drawWornRim`.
+
+## v0.248.0 - Se fue la puerta de servicio
+
+- Se borra el registro de fichas: `DiaryArchiveScreen`, `DiaryAdvancementsScreen` y `DiaryStatsScreen` salen del mod.
+- La pausa pierde PARTES y REGISTRO; quedan VOLVER, GABINETE, Parte de CEDA y RETIRARSE.
+- Fuera la puerta de servicio: cerradura de la portada, `Ctrl+S`, tres golpes y `KNOCK_BACK`. Un jugador entra por la puerta de siempre.
+- Fuera las fichas sin disparador que dependian de esas pantallas (`DRAWER_OPEN`, `DRAWER_COMPLETE`); la tapa del reloj cuenta noches en vez de fichas.
+- La pantalla de muerte se rehace: el telegrama pasa a 296x64 en la esquina superior izquierda y deja libre el titulo y el puntaje.
+
+## v0.247.0 - Avances y estadísticas en la casa
+
+- `DiaryAdvancementsScreen extends AdvancementsScreen` y `DiaryStatsScreen extends StatsScreen`: escena de fondo, cabecera de
+  40 px con chapa REG. XI / REG. XII, pie de papel bajo el grupo de botones (vestidos con `PaperButtons`).
+- Pausa: `openRecords` / `openStats` usan las pantallas nuevas.
+- Sala de consulta: ficha no conseguida → `MENU_WOOD_CREAK` y `N_DRAWER_HINT` una sola vez.
+
+## v0.246.0 - Tapa del reloj, mancha de la pausa y mandos
+
+- `PocketWatchRenderer.drawInspection`: tercera linea con `discoveredCount()/ALL.length` y versión al pie; el parámetro `version`
+  deja de estar sin uso.
+- `DiaryPauseScreen`: clic en cualquiera de las dos manchas (`bloodSpotAt`, radio 12 px) dispara `N_DOCTOR` una sola vez.
+- `DiarySlider`: sonido de paso del mouse con memoria de estado.
+
+## v0.245.0 - Las ocho fichas sin disparador
+
+- Restaurados los disparadores de `AVENUE_DARK` (portada inactiva 40 s), `DRAWER_OPEN` / `DRAWER_COMPLETE` (fichas abiertas
+  en la sala de consulta), `LETTERS` (primera voz escrita en el parte), `GUESTBOOK` (entrar al multijugador), `BROKEN_SEAL`
+  (folio prohibido), `SEAL_BREAKER` (telegrama) y `KNOCK_BACK` (tres aperturas de la puerta de servicio).
+- `DiaryTitleScreen.drawPocketWatch` recibe el mouse y dibuja la ayuda del reloj al pasar por encima.
+- Verificación: `Discoveries.ALL` (45) sin fichas inalcanzables.
+
+## v0.244.0 - Sello de pulsación y lista de mods
+
+- `PaperTexture.drawSealRing(g,x,y,w,h,k)`: anillo de lacre que se abre 1-5 px y se apaga en 9 ticks (α150→0).
+- `DiaryButton`, `SlimButton`, `GreenFluButton`: `sealTicks` por pulsación; se anula con Movimiento reducido (y en partida, `DiaryButton`).
+- `DiaryModListScreen extends ModListScreen`: escena de fondo, botones vestidos con `PaperButtons` y hoja calculada bajo el grupo;
+  `onMods()` de la portada pasa a usarla.
+
+## v0.243.0 - Registro de mundos y una sola llave
+
+- Portada: `Ctrl+S` otra vez es la única llave; la cerradura solo aparece con Ctrl sostenido.
+- `DiarySelectWorldScreen`: página de registro (`drawTornSheet`) bajo la lista y banda oscura `0x6E2A1C10` por mundo con filete
+  de cierre; medidas (`itemHeight` por reflexión, márgenes, topes) cacheadas en `init`.
+
+## v0.242.0 - Mundos guardados con tinta de la casa
+
+- `DiarySelectWorldScreen extends SelectWorldScreen`: escena de fondo, cabecera de papel (46 px) y papel calculado bajo el grupo
+  de botones; lista y busqueda del juego renderizadas tal cual (sin `super.render` para no duplicar el titulo vanilla).
+- `PaperButtons` (nuevo, `client/render`): alta de widgets por reflexion y vestido de botones vanilla reutilizable; `DeathPaper`
+  pasa a usarlo.
+- Portada: `Ctrl+S` o `Shift+S` abren los mundos; cerradura visible mientras se sostiene la tecla (clicable), sonido de cadena
+  al entrar y hoja que cae en las tres lentes.
+
+## v0.241.0 - Registro, multijugador y descripción
+
+- `SlimButton.Icon.FILING` con `drawFileDrawer`; la portada gana el botón de registro (`DiaryArchiveScreen`) a
+  `width-100` cuando el ancho lo permite.
+- Pausa: la hoja pasa de `PAPER_LIGHT` opaco a α238.
+- `DiaryMultiplayerScreen`: cada puesto sobre `drawTornSlip` (210), renglones de registro detrás de la lista y recuento
+  movido a `panelW-74`.
+- `mods.toml`: descripción nueva con lo que trae el mod.
+
+## v0.240.0 - Ficha de aspecto, parte de CEDA y muerte
+
+- `DiarySkinCustomizationScreen`: fuera el espejo (`drawMirror`, silueta de niebla y clic); `Discoveries.MIRROR` sale de `ALL`
+  para que el archivo pueda completarse.
+- `DiaryFieldGuideScreen` borrado y su botón retirado de la pausa (la rejilla pasa a 6 botones, 3 filas en compacto).
+- `DiaryDispatchScreen`: pie en tres bandası (ayuda, recuento, botones), botones `<` `>` de 26×20 y rótulo de página al
+  final de la línea de ayuda; el área de voces termina 8 px sobre el divisor del pie.
+- `DeathPaper`: aviso único de 340×78 centrado arriba; `onInit` viste los botones de la pantalla de muerte con `DiaryButton`
+  (el original se oculta sólo si el sustituto quedó registrado) sin duplicar su lógica.
+
+## v0.239.0 - Aviso de ficha sobre recorte
+
+- `PaperTexture.drawTornSlip(g,x,y,w,h,paperRgb,inkRgb,alpha)`: cuerpo, dientes y pelusa con el alfa escalado (cuerpo α, dientes
+  α×236/255, pelusa α×90/255, sombra α/4); mismas medidas de desgarro que `drawTornSheet`.
+- `Discoveries.drawToast`: sustituye el relleno recto y los cuatro filetes bronce por `drawTornSlip`; se conservan el fundido
+  (que respeta Movimiento reducido), el sello y los dos rótulos.
+
+## v0.238.0 - Campos de texto sin caja
+
+- `DiaryTextField`: el borde de 1 px (sepia, o lacre con foco) pasa a `PaperTexture.drawWornBorder`; se mantienen el brillo
+  superior y los tres filetes de relieve.
+- `ChangelogScreen.drawSearchBox`: el marco bronce del buscador pasa a `drawWornBorder`, dibujado después del relleno de papel
+  para que el canto no quede tapado.
+
+## v0.237.0 - Parte de defunción
+
+- `DeathPaper` (nuevo, `client/render`): franjas `drawTornSheet` OFFICIAL arriba (42 px, entra desde el borde) y al pie
+  (38 px, sólo si `h >= 300`); encabezado con raya a lápiz, registro `EC-QV/1897` y sello de lacre (`REDCOAT` α190/210).
+- `ScreenEventHandler.onScreenRenderPost`: dibuja `DeathPaper` antes del corte por partida, que es donde ocurre la muerte.
+- No se sustituye `DeathScreen`: sus textos, su causa y sus botones de reaparecer/volver al título quedan intactos.
+
+## v0.236.0 - Los mandos pierden el marco
+
+- `DiarySlider` (0x88422810), `DiaryMusicSlider` y `DiaryAmbienceSlider` (0x60422810) y `DiaryProgressBar` (0xB0422810) cambian
+  su rectángulo de 1 px por `PaperTexture.drawWornBorder`.
+- Sin cambios de comportamiento: mismos valores, mismos tiempos, misma marca de umbral.
+
+## v0.235.0 - Los botones dejan de ser cajas
+
+- `PaperTexture.drawWornBorder(g,x,y,w,h,color,seed)`: filete a mano — tramos de 5 px en adelante con jitter de 1 px arriba,
+  abajo y en los laterales; determinista por geometría.
+- `DiaryButton`: usa `drawWornBorder` y se elimina `drawBorder`. `SlimButton` y `DiaryToggle`: mismo filete a mano.
+- El anillo de foco de teclado queda igual (aviso, no papel).
+
+## v0.234.0 - Indice por meses, pelusa y cantos de contenedores
+
+- `ChangelogScreen`: `buildIndexRows` agrupa las fechas por mes (`MONTH_NAMES`, `monthOf`); las cabeceras de mes no son
+  pulsables (`indexRowAt` devuelve la sección), llevan raya a lápiz y `toggleIndex` centra por fila. Con 3 meses + 11 fechas
+  el tope de 12 renglones y el desplazamiento de 0.231.0 entran en juego.
+- `PaperTexture.drawTornEdge`: pelusa (`0x005A4526`, α70-119) dentro del mordisco cada 3 tramos y fibra (`0x00806A44`, α110)
+  que sobresale cada 7; se aplica a todas las hojas rasgadas.
+- `PaperTexture.drawWornRim` + `ScreenEventHandler.onContainerRenderPost`: canto gastado (1 px, tinta α125/80 y sombra α34)
+  en `AbstractContainerScreen` — inventario, cofres, hornos y demás contenedores.
+
+## v0.233.0 - La pausa termina rasgada
+
+- `PaperTexture.drawTornRim`: canto rasgado para hojas pintadas a mano — dientes de 1–3 px hacia afuera (papel α242) y sombra de 1–2 px
+  hacia adentro, más un diente suelto en los laterales; determinista por geometría, sin RNG por cuadro ni animación.
+- `DiaryPauseScreen`: `drawPanel` y `renderWorldSafe` sustituyen el doble filete sepia/bronce y los esquineros de oro por `drawTornRim`;
+  se eliminan `drawDoubleBorder`, `drawRect` y `drawCornerOrnaments`.
+
+## v0.232.0 - Se va el ultimo rectangulo
+
+- `ChangelogScreen`: el registro técnico (modo no diario) pasa de `drawSheet` + cuatro filetes `BRONZE` a `drawTornSheet`
+  ARCHIVE; se eliminan los filetes rectos de ambos modos.
+- `DiaryLanguageScreen`: el marco de tinta de 1 px de la lista se sustituye por `drawTornSheet` CORRESPONDENCE con sombra corta.
+- `DiaryPackSelectionScreen`: la hoja grande bajo las dos listas pasa a `drawTornSheet` ARCHIVE.
+- `DiaryChrome`: se eliminan `drawPanelScaffold` y `renderPanelBase` (sin uso).
+
+## v0.231.0 - Recortes al pie e indice con tope
+
+- `DiaryArchiveScreen.drawPaperDoc`: los tres papeles recuperados pasan de recuadro recto a `drawTornSheet` CORRESPONDENCE
+  (124×20, sombra corta); el hover aclara el cuerpo del recorte y subraya el rótulo con `drawPencilRule`; el área de clic
+  sube a 20 px.
+- `ChangelogScreen` modo diario: el índice topa en `INDEX_MAX_ROWS = 12` renglones (`indexHeight`, `indexVisibleRows`),
+  con desplazamiento propio (`indexScroll`, rueda dentro de la hoja, marca al costado) y centrado en la entrada actual al
+  abrirlo (`toggleIndex`); la hoja abierta se queda clics y rueda (`overIndex`).
+
+## v0.230.0 - Documentos sobre recorte
+
+- `DiaryArchiveScreen.renderDocument`: cada documento se apoya en un `drawTornSheet` LEDGER con sombra corta
+  (márgenes 24 px, alto `panelH-78`).
+
+## v0.229.0 - Indice con marca de lectura y firma sobre papel
+
+- `ChangelogScreen`: `currentDiarySection(probeY)` marca la entrada en curso; realce del renglón bajo el puntero.
+- `DiaryTitleScreen.drawSignature`: la firma va sobre una tira rasgada (`drawTornSheet`, 16 px) con subrayado a lápiz
+  y, sobre papel, en tinta oscura; el nombre viejo pasa a `SEPIA_MID` α170.
+
+## v0.228.0 - Notas al margen y luz de lampara
+
+- `ChangelogScreen` modo diario: la viñeta se cambia por dos trazos de pluma; el borde superior e inferior del
+  área de lectura recibe un degradado tenue (`fillGradient`, α24).
+
+## v0.227.0 - El diario tiene indice
+
+- `ChangelogScreen` modo diario: `buildDiarySections`, hoja de índice (`drawIndexOverlay`, LEDGER rasgada),
+  `indexRowAt`/`jumpToDiarySection` y botón «Índice» al pie.
+- `Marginalia.drawHorizontal`: borde superior e inferior rasgado en vez de recto.
+
+## v0.226.0 - Cada entrada es su propia hoja
+
+- `ChangelogScreen` modo diario: `drawDiaryScraps` dibuja un fragmento rasgado (LEDGER, sombra corta) por sección,
+  con recorte derivado del índice de la sección.
+
+## v0.225.0 - Los filetes llevan repaso a lapiz
+
+- `DiaryChrome.drawInkDivider`: hasta cinco tramos de lápiz (α55) bajo el filete, deterministas por posición y ancho.
+  Afecta a las 14 pantallas que usan el divisor común.
+
+## v0.224.0 - Todas las hojas del gabinete llegan rasgadas
+
+- `drawTornSheet` en accesibilidad, chat, confirmación, controles, unión directa, edición de servidor, guía,
+  idioma, multijugador, opciones en línea, personalización, sonido, despacho y la nota de la portada.
+
+## v0.223.0 - Las fechas se escriben enteras
+
+- `ChangelogScreen` (modo diario): las entradas H1 se dibujan sin capitular, en `INK_TITLE`, con subrayado a lápiz
+  y mancha de tinta al margen.
+
+## v0.222.0 - Todas las hojas envejecen igual
+
+- `PaperTexture.drawWear` público (para hojas pintadas a mano) y `drawTornSheet` en archivo, créditos y ajustes.
+- `DiaryPauseScreen`: el panel recibe `PaperTexture.drawWear` además de sus manchas de sangre.
+
+## v0.221.0 - Portada limpia, bitacora convertida en diario y papel envejecido
+
+- `DiaryTitleScreen`: fuera `drawGlassPatina`, el huevo del emblema (`handleLogoClick`/`breakWaxSeal`,
+  mensajes, esquirlas, particulas, relampago) y el boton de manual de campo; el diario ocupa su sitio.
+- `ChangelogScreen(parent, diaryMode)`: carga `diary/bitacora_es|en.md`, hoja rasgada, tachaduras (`LT.STRIKE`),
+  subrayado a lapiz y mancha de tinta en las fechas, boton "Versiones".
+- `PaperTexture`: `drawAge` (humedad, suciedad, bordes gastados) en toda hoja, `drawTornSheet`/`drawTornSeam`.
+- `DiaryChrome`: `drawInkBlot`, `drawPencilRule`, `drawStrike`.
+- Nuevo `assets/gripeverde/diary/bitacora_{es,en}.md`: el diario de supervivencia con todo el lore del servidor.
+
+## v0.220.0 - El archivo muestra su avance
+
+- `DiaryArchiveScreen`: barra de avance de 1 px bajo el recuento (ocre `0xFF8A6A2D`, marca verde al completar);
+  la pista de teclado solo se dibuja si queda hueco bajo los papeles sueltos.
+
+## v0.219.0 - La cronica se apoya como las demas hojas
+
+- `ChangelogScreen`: `drawPanelShadow` + `drawCornerOrnaments` y `drawRegistryTag` ("REG. XV") cuando el título deja hueco.
+
+## v0.218.0 - La sala de consulta se recorre con el teclado
+
+- `DiaryArchiveScreen`: `focusCard` con esquinas de foco (`drawFocusCorners`), flechas + Enter (`keyPressed`),
+  `cardAt(...)`/`openCard(...)`/`docForCard(...)` para abrir la ficha pulsada y pista de teclado al pie.
+
+## v0.217.0 - Dos luces que ahora se ven
+
+- `AtmosphereRenderer.renderSearchlights`: halo de radio 8 sobre la lámpara de cada torre (`drawSoftBlob`).
+- `VictorianSkyline.renderGhoulWatcher`: halo de radio 4 tras los ojos del ghoul.
+
+## v0.216.0 - La ciudad lejana se mide una vez
+
+- `VictorianSkyline`: `ensureFarLayout(w,h)` resuelve `farRects`/`farWindows` por resolución para `renderFarSkyline`;
+  `renderGhoulWatcher` guarda `ghoulWx/Wy/Ew/Eh` en vez de recalcular la ventana.
+
+## v0.215.0 - Los campos de texto dejan de repetir su recorte
+
+- `DiaryTextField`: el recorte visible se guarda (`lastVisibleValue/DisplayPos/InnerW/Text`) y `formatSafe`
+  tiene dos casillas (`fmtSeqA/B`) para los tramos previo y posterior al cursor.
+
+## v0.214.0 - La hora y la niebla dejan de preguntarse
+
+- `LivingAtmosphere.renderVignette`: la hora real se cachea un minuto (`realHour()`), en vez de `LocalTime.now()` por cuadro.
+- `LivingAtmosphere.renderFogLow`: franjas en `FOG_LOW_BANDS` (constante) y una sola pasada por franja en vez de dos mitades.
+
+## v0.213.0 - Medir la letra una sola vez
+
+- `DiaryTypography.width(font, String|Component)` pasa por `widthMemo`, ahora atado a la fuente (`widthMemoFont`):
+  la clave es el texto pelado y la memoria se tira al cambiar tipografía o idioma.
+- `ChangelogScreen`: titulo, sello y prefijo de viñeta miden con `DiaryChrome.widthCached`.
+
+## v0.212.0 - La geometria de los haces de las torres
+
+- `AtmosphereRenderer.drawBeam`: `beamSegments(angleBucket, ...)` con `BEAM_MEMO` (ángulo en pasos de 1/1024 rad,
+  tope 256) memoriza los tramos relativos al origen; el vaivén ya no recalcula la haces.
+
+## v0.211.0 - El sello de descubrimiento y la nota al margen
+
+- `Discoveries.drawToast`: recorte de cabecera/nombre y ancho de la placa memorizados (`memToast*`, `memVisible*`).
+- `Marginalia.layoutLines`: guarda `cachedLayoutLinesWidth`; `drawHorizontal` ya no remide cada línea.
+
+## v0.210.0 - Las ultimas traducciones y el ancho de los rotulos
+
+- Las 11 últimas llamadas a `Component.translatable(...).getString()` pasan por `DiaryChrome.tr(...)`
+  (CEDA, guía de campo, multijugador, portada): ninguna traducción se resuelve a mano.
+- `DiaryTypography.drawFitted`/`drawFittedLeft` usan `widthMemo` (`WIDTH_MEMO`, tope 512).
+
+## v0.209.0 - El pincel blando y la cuenta del idioma
+
+- `AtmosphereRenderer.drawSoftBlob`: `blobBands(r, rowStep)` con `BLOB_BANDS` memoriza el ancho de cada franja
+  por radio; sólo el alfa del anillo se calcula por cuadro.
+- `DiaryChrome.trFit` usa `fitCached`.
+
+## v0.208.0 - La luna guarda su forma
+
+- `AtmosphereRenderer`: `moonSpans(radius, shape)` memoriza los tramos de la luna por radio y fase;
+  `drawMoonSpans` los pinta. `renderMoonPhase` sólo elige la forma y `renderMoonPhaseDifference` desaparece.
+
+## v0.207.0 - La calle recuerda sus adoquines
+
+- `LivingAtmosphere`: `ensureStreetLayout(w,h)` resuelve por resolución hileras, columnas, juntas, acera, cunetas,
+  reflejo y banda del pie (`stTop`, `stRowY1/Y2/Offset/Step`, `stSheen*`, `stGutterW`, ...); `renderStreet` los usa.
+
+## v0.206.0 - Fachadas y banderas
+
+- `VictorianSkyline`: `ensureFacadeLayout(w,h)` cachea rectángulos de fachada de fondo y frente (`bgX1..`, `fgX1..`,
+  `fgScaledW/H`); `renderBackground` y `renderForeground` los recorren.
+- `FlagRenderer`: `runsOf(grid)` con `FLAG_RUNS` (IdentityHashMap) precalcula los tramos de color de cada bandera;
+  los tonos del marco pasan a constantes.
+
+## v0.205.0 - Las listas largas y las chimeneas
+
+- `DiaryLanguageScreen`: nombre de la lengua de la niebla, rótulo de cada fila y código medidos con
+  `DiaryChrome.widthCached`; `DiaryArchiveScreen`: sellos, firma del lacre y leyenda de vuelta también.
+- `VictorianSkyline`: `ensureChimneyLayout`/`fillChimneyRects` cachean el cuerpo de cada chimenea por resolución.
+
+## v0.204.0 - Los botones, las palancas y las placas tambien miden una vez
+
+- `DiaryChrome.drawCenteredString` usa `widthCached`.
+- `DiaryToggle`, `DiarySlider`, `SlimButton`, `DiaryProgressBar`, `DiaryAmbienceSlider` y `DiaryMusicSlider`
+  miden sus rótulos por `DiaryChrome.widthCached` (y toman la fuente una vez).
+
+## v0.203.0 - Barrido general: todas las pantallas miden una vez
+
+- `DiaryChrome`: `fitCached`, `widthCached` y `trFitCached` con `FIT_CACHE`/`WIDTH_CACHE` (tope 256, vaciado
+  al cambiar de idioma). Sustituyen las llamadas por cuadro en 15 pantallas.
+- `DiaryTitleScreen`: la firma compacta (`fitString`) y los anchos de firma quedan memorizados.
+
+## v0.202.0 - Los creditos y la sala de consulta miden su cabecera una vez
+
+- `DiaryCreditsScreen`: `refreshTextCache()` memoriza título/subtítulo/sentencia, versión y nota del pie;
+  `drawSection` cachea el ancho de cada etiqueta (`labelWidths`).
+- `DiaryArchiveScreen`: `refreshHeaderCache(en, found, total)` memoriza título, subtítulo, recuento y sello.
+
+## v0.201.0 - El multijugador y la pausa dibujan su titulo una vez
+
+- `DiaryMultiplayerScreen`: `refreshHeaderCache(maxWidth)` memoriza título/subtítulo recortados y su X;
+  `drawServerCount` cachea frase y ancho.
+- `DiaryPauseScreen`: `drawPanelTitle` guarda ancho del título, escala y subtítulo recortado por panel/idioma.
+
+## v0.200.0 - La ventana de idioma memoriza su cabecera
+
+- `DiaryLanguageScreen`: `refreshHeaderCache()` guarda título/subtítulo/sentencia ya ajustados y centrados
+  (`headerTitle*`, `headerSub*`, `headerFlavor*`); la cuenta de lenguas cachea su frase y su ancho.
+- `ChangelogScreen`: el contador de la lupa (`countSearchText`/`countSearchW`) sólo se rehace al cambiar la
+  búsqueda, la aparición actual o la fuente.
+
+## v0.199.0 - La cronica deja de partir sus renglones en cada cuadro
+
+- `ChangelogScreen`: `WrapCache` dentro de `Row` (`whole`/`body`) memoriza las líneas de cada renglón por ancho;
+  `rowHeight` y `renderRow` comparten el mismo corte.
+- El folio del pie se guarda (`cachedFolio*`) y sólo se rehace al cambiar de página o de fuente.
+
+## v0.198.0 - El humo de las chimeneas tiene sus bocas fijas
+
+- `VictorianSkyline`: `ensureSmokeAnchors`/`fillSmokeAnchors` cachean por resolución la boca de cada chimenea
+  (`smokeBg*`/`smokeFg*`, centinela `NO_ANCHOR`); `renderSmokeGroup` recibe los arrays ya resueltos.
+- `renderSmokeGroup`: la deriva por chimenea (`windDeep`) sale del bucle de partículas, y los puffs fuera de
+  pantalla o con alpha < 6 no llegan a `drawSoftBlob`.
+
+## v0.197.0 - La ciudad y la guia dejan de medir
+
+- `VictorianSkyline`: el trazado de las ventanas (posicion, tamano, suerte y color) se resuelve una vez por
+  resolucion (`ensureWindowLayout`/`collectWindows`) y se reutiliza; en el fondo el color va precalculado.
+- `DiaryFieldGuideScreen`: la pista del pie se centra al construir la cabecera (`headerHintX`), no por cuadro.
+
+## v0.196.0 - El parte de CEDA deja de armar sus renglones
+
+- `DiaryDispatchScreen`: `SLOT_NUMBERS` (20 cadenas "01".."20") en lugar de `String.format("%02d", ...)` por fila y cuadro;
+  `keyLabel(slot)` cachea el nombre de la tecla junto al binding que lo produjo (`DispatchLibrary.key`).
+
+## v0.195.0 - Las pantallas dejan de traducir sesenta veces por segundo
+
+- **`DiaryChrome.tr(key)`**: memoria de traducciones invalidada por `LanguageManager.getSelected()`; `trFit(key, font, maxW)`
+  para las cabeceras recortadas. Reemplaza 34 `Component.translatable(...).getString()` por cuadro en 20 pantallas y widgets
+  (títulos, subtítulos, sabores, pistas y mensajes de forma fija).
+- `DiaryLanguageScreen.drawLanguageCount`: "25 lenguas"/"25 languages" en el margen izquierdo del título si `panelW >= 300`
+  y no choca con la placa REG. IV.
+
+## v0.194.0 - Opciones que no traducen en cada cuadro
+
+- `DiaryOptionsScreen`: cabecera (título + subtítulo) memorizada por fuente y ancho (`headerTitleFitted`/`headerSubtitleFitted`),
+  sin `translatable(...).getString()` por cuadro.
+- `DiaryToggle`: `baseLabelStr` traducido en el constructor; valor cacheado por `Component` (`cachedValLabel`/`cachedValStr`).
+- `DiarySlider`: `cachedMessage()` y una sola llamada a `Minecraft.getInstance().font` por cuadro.
+- `LivingAtmosphere.renderStreet`: juntas de adoquines cada dos columnas en las hileras del medio (la última las conserva todas).
+- `renderSearchlights`: derrame de luz de 1 px en el suelo bajo cada torre.
+
+## v0.193.0 - Menos cuentas por cuadro en las pantallas de texto
+
+- `DiaryFieldGuideScreen`: **culling** de filas fuera del viewport (arriba no se mide ni se dibuja, abajo corta) +
+  `GuideRow.cachedWidth` + cabecera (`title`/`subtitle`/`hint`) memorizada por fuente y ancho (`refreshHeaderCache`).
+- `DiaryArchiveScreen`: `ensureCardLabels(cw, found)` cachea los 46 rótulos (y el ancho de `?`); `drawWrapped` cachea
+  `font.split` por texto y ancho.
+- `DiaryTypography.fitString`: **memo** de recortes con dos niveles (ancho+modo → texto), 48/256 topes y limpieza al
+  cambiar la fuente. Beneficia botones, toggles, sliders y cabeceras.
+- `DiaryButton`: `cachedFit`/`cachedWidth` por texto, fuente y ancho.
+
+## v0.192.0 - Las nubes, de blob a masa
+
+- `AtmosphereRenderer.renderClouds`: dos `drawSoftBlob` por nube (~30 fills cada uno, ~310 por cuadro) → dos **masas de bandas**
+  (`drawCloudMass`, 16 fills por nube, ~80 por cuadro).
+- `drawCloudMass(g, cx, cy, halfW, halfH, alpha, color)`: bandas 3-8 siguiendo la elipse, alpha `0.45 + 0.55·(1-edge)`.
+- **Borde de luna**: las nubes a menos de su ancho de la luna reciben una línea de 1 px (`0x00726042`) con alpha por distancia.
+
+## v0.191.0 - La ciudad enciende otras luces
+
+- `VictorianSkyline.renderWindowsOnBuildings`: LOD `lodSkip` 2 → **3** a partir de 1600 px; fachadas de primer plano con divisores 14/16 → **16/18**; ventana encendida de primer plano 5 → **4 fills** (sin travesaño horizontal). Las ventanas quedan en ~la mitad.
+- Ventanas encendidas del fondo con **tres tonos** (`0x00C8B060` gas frío, `0x00E0A83C` ámbar pleno, `0x008A6A20` vela vieja) elegidos por sitio (`floorMod(row*7 + col*13 + bi*5, 6)`).
+- `renderSmokeGroup`: 4 → **3 puffs** por chimenea, `sz` ×1.2 → **×1.35**.
+- `LivingAtmosphere.renderStreet`: la hilera más lejana no dibuja juntas y cada hilera lleva un filo de agua (`0x007C6740`, α `seamAlpha/4`).
+
+## v0.190.0 - El cielo cuesta un tercio
+
+- `AtmosphereRenderer.drawSoftBlob` (halo de la luna, nubes y humo de chimeneas): anillos 4 → **3/2** y franjas de 2 px → **2-4 px según radio**, con el anillo exterior a alpha propio (antes le tocaba 0 y no se veía). Los tres usos bajan de ~1.500 a ~500 rellenos por cuadro.
+- `renderStars`: estrella brillante 5 fills en cruz → **2** (halo + núcleo).
+- `renderSkyGradient`: franja fría `0x00182A38` sobre el resplandor ámbar + línea de horizonte (`0x001A1208`, α40).
+- `renderSearchlights`: lámpara de cada torre (2 fills por torre).
+- `AtmosphereRenderer.moonCenterX(w)` público; `LivingAtmosphere.renderStreet` dibuja el **reflejo de la luna** en el asfalto (un `fillGradientV` + 3 destellos).
+
+## v0.189.0 - La pausa que ya no reza trescientas veces
+
+- `DiaryPauseScreen.drawPanel`: el brillo del panel era un `fill` por fila (~300/cuadro) → **2 `fillGradient`** (sube hasta el 40 % de la altura y baja).
+- `DiaryPauseScreen.drawVignette`: 40 pasos de 1 px por lado (160 fills) → **10 bandas de 4 px** (40 fills).
+- `DiaryPauseScreen.drawBloodSpotWithSplatter`: círculo píxel por píxel (113 fills × 2 manchas) → **un tramo por fila** (≈22 + núcleo + salpicadura).
+  Total de la pausa: ~650 → ~85 llamadas de relleno por cuadro.
+- `DiaryChrome.drawRegistryTagAt`: 13 fills de una fila para el acero cepillado → **3** (base + 2 líneas de brillo).
+- `DiaryLanguageScreen`: hebra tenue al pie de cada renglón (1 fill, sólo si no está elegido ni bajo el puntero).
+
+## v0.188.0 - La ciudad sin periódicos y con reflectores
+
+- **Fuera los periódicos de la portada**: se borran `PosterRenderer` (943 líneas) y `OrnamentRenderer` (156), junto con `drawPosterLeft`, `drawPosterRight`, `overQuarantinePoster`, `wantedPosterRect`, el estado de pulsación y las dos apariciones que sólo se desbloqueaban ahí (`WANTED_EYES`, `POSTER_PEEL`). Los nombres quedan prohibidos en el verificador.
+- `DiaryTitleScreen`: layout recalculado sin `POSTER_*` → `LEFT_COLUMN_W = 180`, `WATCH_COLUMN_W = WATCH_RADIUS * 2 + 20` (la x de los botones y del reloj no se mueve).
+- **Fondo nuevo**: `VictorianSkyline.renderFarSkyline` (tercera capa de tejados, 14 rectángulos + 6 ventanas fijas) y `AtmosphereRenderer.renderSearchlights` (dos haces cruzados, 18 tramos cada uno, quietos con movimiento reducido).
+- **Optimización**: `FlagRenderer.drawGrid` pinta por tramos RLE (~100 → ~25 rellenos por bandera); `DiaryLanguageScreen` memoriza etiqueta y ancho por entrada; la grieta de `VictorianSkyline.renderCrack` pasa de ~100 fills de 1 px a 3 rectángulos.
+- **Multijugador**: botones de 20 → 22 px, más aire entre filas y contador de servidores anotados arriba a la derecha.
+- **Pausa**: botón nuevo `gripeverde.pause.btn.ceda` que abre `DiaryDispatchScreen` sin salir de la partida (7 filas / 4×2 en ventanas bajas); clave 190 en las 25 lenguas.
+
+## v0.187.0 - Vuelven las hojas del diario
+
+- `PaperTexture.drawSheet(x, y, w, h[, PaperKind])`: hoja opaca (`SHEET_ALPHA = 243`) con filete interior, tres manchas y dos fibras **deterministas** (derivadas del panel, sin RNG por cuadro); unas once llamadas de relleno por panel.
+- Las 21 pantallas y `DiaryChrome.drawPanel` vuelven a la hoja: `drawVeil` deja de usarse (queda disponible).
+- Los periódicos de la portada (`PosterRenderer`) siguen intactos.
+
+## v0.186.0 - Botones que respiran y un menú más liviano
+
+- Portada: `BTN_W 264`, `BTN_H 34`, `BTN_SLIM_W 126`, `BTN_SLIM_H 28`.
+- `DiaryTypography.drawFitted` / `drawFittedLeft`: la etiqueta se encoge (hasta 0.62) antes que recortarse; `SlimButton` y `DiaryButton` la usan.
+- Subrayado de `DiaryButton` en tramos de tres píxeles (antes un `fill` por píxel y por cuadro).
+- `AtmosphereRenderer.drawSoftBlob`: cuatro anillos y franjas de dos píxeles (antes seis anillos por scanline); el halo de la luna pasa de tres blobs a dos. Afecta también al humo de las chimeneas y a las nubes.
+
+## v0.185.0 - Veinte voces y un papel limpio de verdad
+
+- `DispatchLibrary.SLOT_COUNT` 16→20 (el formato del archivo no cambia; las ranuras viejas conservan su sitio).
+- `DiaryDispatchScreen`: paginación con rueda, RePag/AvPag y clic derecho en el rótulo; hasta doce renglones por página; `Ctrl`+`1..9/0` manda la voz y con `Shift` las 11..20; `Enter` pasa al campo siguiente; números en tinta fuerte cuando la voz tiene mensaje y conteo de voces con texto en el pie.
+- `PaperTexture` reducido a `drawVeil` + paleta: se borran 23 métodos de adornos que ya no se llamaban (marca de agua, sello, gotas, fibras, manchas, arrugas, muescas, tea, borde quemado) y se retira `incrementOpenCount`.
+- `DiaryPauseScreen`: fuera el sello de cera del panel (dos bucles píxel por píxel, más de mil fills por cuadro).
+- `DiaryTypography.fitString`: búsqueda binaria por puntos de código en vez de armar la cadena carácter por carácter.
+- `verify_mirrors.py`: prohibidos los nombres de los adornos retirados.
+
+## v0.184.2 - Dieciséis voces en el parte
+
+- `DispatchLibrary.SLOT_COUNT` 10→16: el formato del archivo no cambia, las ranuras viejas conservan su sitio y las nuevas entran vacías.
+- `DiaryDispatchScreen`: hasta doce renglones por página antes de paginar (antes diez), y el comentario de cabecera al día.
+
+## v0.184.1 - El velo se aclara y el campo vacío se explica
+
+- `PaperTexture.VEIL_ALPHA` 196→172 (67 %): la tinta se lee, el fondo se adivina; ya no parece una hoja tapando la escena.
+- `DiaryDispatchScreen`: los campos vacíos muestran la pista `gripeverde.dispatch.slot.empty` (clave nueva en los 25 idiomas, 187 en total) y se retira un campo sin uso.
+
+## v0.184.0 - El diario se saca la hoja de encima
+
+- `DiaryDispatchScreen` rehecha: lista de diez mensajes con campo y tecla; sin ENVIAR ni ENVIAR TODO (el mensaje sale con su tecla), autoguardado a los 700 ms y al cerrar, paginación `▸ n/total`. Clic en la tecla escucha, Esc cancela, Supr o clic derecho borra.
+- `DiarySoundOptionsScreen`: fuera `Niveles: …` y `Niveles de Minecraft: …`; quedan el título y el disco sonando, y se retiran las tres claves de idioma.
+- Música y ambiente del mod al canal `MASTER` (`FadingMusicInstance`, `LoopingAmbienceInstance`, `MenuAmbience.ambientOneShot`): el slider de música de vanilla ya no los apaga.
+- `PaperTexture.drawVeil` (velo `VEIL_ALPHA = 196` + filete) en 21 pantallas: se ve el fondo, sin marca de agua, sello de cera ni gotas.
+- `drawFreshStamp`: el sello NUEVO se mide entero y se mete dentro del área visible, o no se dibuja; nunca aparece cortado.
+- Portada: `BTN_W 248`, `BTN_H 32`, `BTN_SLIM_W 112`, `BTN_SLIM_H 26` (antes 300×40 y 130×32).
+- Huevos: `HiddenCipher` eliminado con `code_1152`, `code_pereira` y `code_doctor`, y fuera las marcas del encuadernador y el folio escondido. Quedan sólo los del fondo.
+- Velocidad: `ChangelogScreen` memoriza el alto de cada renglón (`ensureRowHeights`/`heightAt`) en vez de volver a cortar toda la crónica por cuadro.
+- `verify_mirrors.py`: identificadores prohibidos nuevos (`HiddenCipher`, `onCharTyped`, `isChiming`, `asteriskRects`, `hiddenFolioRect`, `BINDER_MARKS`, `drawNewSeal`).
+
+## v0.183.0 - Ningún adorno contesta antes que los botones
+
+- `DiaryChrome.overAnyWidget(screen, x, y)`: un solo ayudante (usa `this.children()` y `isActive()`) para que los adornos con clic pregunten primero por los widgets.
+- `DiaryFieldGuideScreen`: guarda de widgets antes de `headingAt()`; aire con `LINE_HEIGHT` 11→12, `PARAGRAPH_GAP` 4→7 y `SECTION_GAP` 6→10.
+- `DiaryArchiveScreen`: los botones se consultan antes que los papeles sueltos y que la banda de cierre (`panelH - 56`), que se quedaba clics de widgets; `CARD_GAP` 5→7.
+- `ChangelogScreen`: pasa a usar el ayudante compartido (se borra la copia local de 0.182.0).
+- `DiaryDispatchScreen`: `Ctrl`+`1`..`9`/`0` (y teclado numérico) manda la ranura de ese número; la ayuda de la ranura lo dice en los 25 idiomas.
+
+## v0.182.0 - La crónica respira
+
+`ChangelogScreen` era la hoja más apretada del diario y la única sin auditar (22 `return true`). Ritmo nuevo: `LINE_H` 11→12, `H1_LINE_H` 16→18, `H2`/`BOLD` 13→14, `GAP_H` 10→13, `SEP_H` 12→16, `PAD_Y` 26→30. El margen lateral pasa de 56 fijo a `clamp(12, width/8, 56)`, así que a 320 px el panel crece de 208 a 240. El botón Cerrar se mide contra el panel (`min(130, panelW-24)`, mínimo 84) y ya no sobresale en ventanas mínimas. Las marcas del encuadernador y el folio escondido ahora preguntan primero por los widgets (`overAnyWidget`, con `this.children()`), como la portada desde 0.178.0. La rueda no suena ni se queda el gesto cuando `maxScroll == 0`. El CI además compila `arena/**`.
+
+## v0.181.0 - Los mensajes viejos se vienen con nosotros
+
+`DispatchLibrary` lee `config/copyl-messages.json` (nombres, textos y teclas de las diez ranuras) y `copyl.json`/`lclient.json` (tecla de apertura) una sola vez, y guarda la copia propia en `config/gripeverde-dispatch.json`. `DispatchHotkeys` honra esas teclas cuando CopyL no está instalado (chat, o comando si el texto empieza con `/`), con guarda de flanco para que mantener apretado no dispare tanda. La ficha muestra las ranuras en columna (≥420 px de ancho) o como tira de chips: clic envía, Shift carga, Ctrl guarda la línea, clic derecho fija tecla. 9 claves nuevas × 25 idiomas (200 en el espejo).
+
+## v0.180.0 - El parte tiene su propia mesa
+
+El parte de CEDA era un puente por reflexión: solo aparecía con CopyL instalado y abría su pantalla. Ahora es una página del diario (`DiaryDispatchScreen`): ocho renglones numerados, 12 px de aire entre ellos, carril de 34 px para los números y dos filas de botones. Enter envía el renglón actual, Tab baja, el borrador sobrevive al cerrar y el envío en tanda espera 10 ticks entre mensajes. El acceso de la portada está siempre (ya no depende de CopyL) y el panel de CopyL, si está, se abre desde la ficha. 14 claves nuevas × 25 idiomas (191 en el espejo).
+
+## v0.179.0 - El cronista habla en toda ventana
+
+La ficha de saludo pide 180 px de carril y 44 px de alto, así que en ventanas de menos de ~620 px de ancho (y en las anchas de menos de ~330 px de alto) el cronista se quedaba callado. Ahora, cuando la ficha no cabe, la misma frase sale como una línea centrada en la cabecera, entre el control de música y los iconos, recortada a `width - 160`. Si la ficha cabe, nada cambia.
+
+## v0.178.0 - Ningún adorno roba un clic
+
+Los adornos con clic de la portada (rata, gato, ventana del ático, cartel del buscado) se comprobaban antes que los widgets y varios devolvían `true`, así que el clic no llegaba al botón: a 427x240 la ventana del ático cae 12 px dentro de Multijugador, y por encima de ~300 px de alto la rata cruza la mesa y Ajustes/Salir. Ahora todos preguntan primero por los botones reales. La pausa tenía el mismo problema: su vela tapaba el último botón de la izquierda en ventanas de 235 a 260 px de alto.
+
+## v0.177.0 - El susurro encuentra su banda
+
+El susurro de la vigilia nacía a un tercio de la altura de la ventana, dentro del emblema en cualquier ventana de menos de ~410 px de alto: a 427x240 cruzaba el filete de la fecha y a 700x400 se posaba sobre el renglón del día. Ahora busca la banda libre entre el emblema y la mesa de botones, y si no cabe ni una línea baja al pie sobre la firma. La mesa de botones se mide con una sola fórmula, compartida con el emblema.
+
+## v0.176.0 - Ajustes y Salir se apartan
+
+En ventanas de menos de 620 px de ancho, Ajustes y Salir colgaban de una fila fija en y=36, encima del emblema, que empieza en y=30. A 427x240 —el tamaño de una ventana de 854x480 con escala GUI 2— tapaban 32 px del escudo. Ahora van en un carril propio a la derecha de Multijugador y Mods, dentro de la banda de la mesa de botones, y el grupo se centra sobre el eje del emblema. Sin cambios durante la partida.
+
+## v0.175.0 - El emblema cede ante los botones
+
+En ventanas bajas el emblema de la portada deja de crecer hacia la mesa de botones: se encoge entero y baja su ancla si hace falta. A 427x240, el tamaño que da una ventana de 854x480 con escala GUI 2, el bloque completo tapaba 45 px del botón de multijugador. La ficha del cronista sigue la misma regla y se coloca debajo del emblema, o espera si no hay banda libre. La cadena del reloj de bolsillo arranca por debajo de los iconos de acceso y el clic del emblema ya no dispara su sello sobre un botón.
+
+## v0.174.0 - Los carteles vuelven a respirar
+
+Los cuatro bandos rotativos de la portada se componen como un bloque centrado: nota de rescate, se busca, decreto real y etiqueta del elixir. En carteles altos el texto deja de colgar del borde superior; en los más bajos los pasos se ajustan para que la última línea no toque el filete. El precio del elixir mantiene un renglón de aire sobre el borde inferior.
+
+## v0.173.0 - El aviso tiene un rostro
+
+El bando de cuarentena de la portada abre con un grabado mayor del infectado, enmarcado como placa de imprenta, con ojos azules y rótulo de nota de campo. La orden legal y el sello CEDA ocupan zonas distintas, así que no se superponen en carteles bajos ni estrechos. La nota de campo CEDA reutiliza la misma placa, sustituye el ojo suelto por un sello CEDA y omite el retrato cuando no hay altura. Sin animaciones nuevas fuera de la portada.
+
+## v0.172.0 - Rostro para el aviso de cuarentena
+
+El bando de la portada incorpora un retrato estático de un Ghoul de ojos azules, colocado en el margen inferior para no cubrir el texto. Se declaran en Minecraft las 25 variantes regionales del mod, incluido `es_uy`, y las verificaciones exigen metadatos seleccionables para todas.
+
+## v0.169.0 - Variantes regionales para elegir
+
+Se declaran ante Minecraft las variantes regionales adicionales del español para que aparezcan en la lista de idiomas. La validación también exige sus metadatos y mantiene comprobados los 25 archivos de traducción y sus crónicas.
+
+## v0.168.0 - Inglés y español en todas sus regiones
+
+Se completan los 25 códigos regionales declarados: cada uno tiene su archivo de traducción y su crónica. La compilación ahora verifica el conjunto completo, la paridad de claves y la versión vigente de cada crónica.
+
+## v0.167.0 - Más aire en la nota de rescate
+
+La nota de rescate de la portada deja un renglón completo entre cada instrucción, incluso en el cartel compacto. La última frase ya no se pega al divisor y el cartel no añade movimiento ni trabajo durante la partida. Se añaden los códigos regionales de inglés y español de Minecraft 1.20.1, incluido el español uruguayo.
+
+## v0.166.0 - Una prueba para el sonido de la calle
+
+El control de ambiente ahora reproduce un crujido breve por el mismo canal de Minecraft que usan la lluvia y el viento. Sirve para comprobar el volumen del mod y los niveles Ambiente y Maestro; el botón queda inactivo durante una partida.
+
+## v0.165.0 - La portada recuerda sin consultar cada fotograma
+
+La luz de la ventana y las cortinas del edificio conservan su estado en memoria durante la sesion. El dibujo de la portada ya no crea un arreglo ni consulta los recuerdos guardados a cada fotograma.
+
+## v0.162.0 - Foco visible en los iconos
+
+Los botones pequeños de la portada ahora muestran un contorno ámbar al recibir el foco del teclado. El indicador es estático para no añadir movimiento al juego.
+
+## v0.161.0 - Rótulos más legibles
+
+La segunda línea de los botones principales conserva suficiente contraste sobre el fondo oscuro, incluso al pasar el cursor. El tono sigue dentro de la paleta de latón envejecido.
+
+## v0.160.0 - Ajustes más claros
+
+Se simplificaron los nombres de las secciones de ajustes en inglés y español. Los avisos de sonido explican qué controles revisar sin fórmulas, y la nota de rescate distingue con claridad el inventario y el cuerpo del compañero.
+
+## v0.159.0 - Letras sin cuadros
+
+Los rótulos del diario ahora se dibujan como texto normal de Minecraft, sin estilos de fuente heredados. Se refuerza la comprobación de compilación para detectar si alguien vuelve a introducir un estilo de fuente personalizado en esos textos.
+
+## v0.158.0 - La crónica vuelve a poner las tildes
+
+Las notas de la estrella fugaz y del telegrama sellado recuperaron las tildes y la ñ que se habían perdido. Sus frases en español ahora se leen como fueron escritas.
+
+## v0.157.0 - Un telegrama que deja respirar la portada
+
+La nota que aparece al tocar el sello ahora es más angosta y dura menos. El secreto permanece, pero el papel vuelve a dejar ver el cielo y las hojas de la portada.
+
+## v0.156.0 - El cielo guarda la nota
+
+La frase que acompaña a la estrella fugaz conserva sus renglones mientras no cambien el mensaje, la letra o el espacio disponible. La nota se ve igual, pero la portada deja de volver a partir y medir lo mismo en cada frame.
+
+## v0.155.0 - Letras legibles
+
+La letra personalizada había dejado cuadros vacíos en la portada. El diario vuelve a la letra normal de Minecraft, y las crónicas mantienen su voz natural. También cambié la pista del pequeño ojo para que suene como una nota encontrada, no como una explicación del menú.
+
+## Version 0.154.0 - Notes from the living
+
+The field guide now reads like a survivor's account instead of a system briefing. Its English and Spanish notes explain how Ghouls change, what to do when a teammate is pinned or downed, and what each difficulty brings, while preserving the server's mechanics.
+
+## Version 0.153.0 - Clearer letters in the diary
+
+The title screen, options, field guide, and shared controls now use Atkinson Hyperlegible with consistent text measurements. Button labels no longer draw a second dark copy, so they stay crisp against the paper. The font is bundled with its license and adds no animation or rendering work in worlds or inventories.
+
+## Version 0.152.0 - Ink that stays put
+
+The menu buttons' tiny paper-wear marks are laid out once and reused on every draw. The paper keeps its same look without reseeding and sampling a random generator every frame.
+
+## Version 0.151.0 - A signal without blinking
+
+When Reduced Motion is on, the attic signal window stays steady instead of flashing its answer. The clue remains available, and the menu atmosphere stays still.
+
 # Eternal Craft: Gripe Verde
+
+## Version 0.150.0 - The field guide fits the page
+
+The field guide now fits short windows and high GUI scales, wraps its notes to the paper width, and keeps the return button visible. In compact layouts, the reading hint moves into the heading so it does not compete with the page controls.
+
+## Version 0.149.0 - Columns that hold their place
+
+The title-screen column layout and left notice bounds are reused until the window size changes. Redraws no longer recreate those layout regions each frame, while paper placement, resize behavior, and poster interaction remain the same.
+
+## Version 0.148.0 - Still paper, lighter frames
+
+The title-screen notices now reuse their translated copy keys and paper-cut details instead of building temporary arrays on every draw. Seeded blood flecks use allocation-free arithmetic in place of a fresh random generator each frame. The marks remain fixed to the menu and never render over the world or inventory.
+
+## Version 0.147.0 - CEDA dispatch at hand
+
+A small CEDA note on the title screen opens the optional CEDA Dispatch settings when that mod is installed. Both screens now share quiet parchment and sepia styling. Ink stamps stay in the lower paper margin and skip short sheets; their fixed design avoids a random allocation each menu frame. The shortcut adds no gameplay or inventory effects.
+
+## Version 0.146.0 - Room for the reward
+
+The wanted poster now keeps its portrait and wax seal clear of the reward lines on shorter windows. The drawing stays fixed to the title screen.
+
+## Version 0.145.0 - The right address keeps its place
+
+When both an official Outbreak address and a renamed saved entry exist, the multiplayer page now pins the matching address first. If only the renamed entry remains, its custom address and label stay intact.
+
+## Version 0.144.0 - The cry that brought us back
+
+Reaching the teamwork chapter can leave one last recollection from the chronicler: a cry carried across the town, and strangers running back for one another. It appears once, in the chosen language.
+
+## Version 0.143.0 - The fever still had a pulse
+
+A witness's recollection now accompanies the infection chapter. It tells of the moment the survivors understood that the fever had not killed its victims. The note appears once, in English or Spanish.
+
+## Version 0.142.0 - The note waits at the right page
+
+The rescue recollection now appears whichever way the reader reaches that section: by turning to its mark, scrolling through the pages, or using the keyboard. It remains a one-time note.
+
+## Version 0.141.0 - The way back through the mud
+
+Reading the rescue protocol leaves a new note from the chronicler. It is a one-time recollection of a frightened group turning back for one of their own, written in the chosen language and shown on a later page.
+
+## Version 0.140.0 - The address through the fog
+
+The official Outbreak server is now recognized even if its saved address uses different capitalization or has stray spaces. Older addresses are migrated the same way, so the field guide won't add a second copy of the server.
+
+## Version 0.139.0 - The Outbreak keeps its name
+
+The pinned Ghoul Outbreak server now appears in the selected language. Returning players keep their own server name, while an old saved Outbreak address is updated even if it was renamed.
+
+## Version 0.138.0 - The pen waits for the reader
+
+The chronicle now writes only while its next line is visible. Scrolling away pauses the ink, long frame delays cannot make it jump ahead, and the quiet scratch follows visible writing less often.
+
+## Version 0.137.0 - The doctor's mark finds its place
+
+The elixir's fraud mark now sits in a dedicated space below the bottle copy and disappears when a short poster has no room for it. English readers see “FRAUD”; Spanish readers see “FRAUDE.”
+
+## Version 0.136.0 - A light crossing the language barrier
+
+The shooting-star note now follows the chosen English or Spanish language while it is visible and wraps inside the screen on small windows.
+
+## Version 0.135.0 - A note that crosses the language barrier
+
+The hidden message behind the ministry seal now changes with the selected English or Spanish language, even while the note is still on screen.
+
+## Version 0.134.0 - The chronicler keeps your tongue
+
+The title greeting, its paper label, and the quiet vigil line now follow the selected English or Spanish language. Their wrapped text is also reused until the words, window width, or font changes.
+
+## Version 0.131.0 - Ambient controls reach every layer
+
+Menu ambience one-shots now use Minecraft's Ambient sound category, matching the looping beds and the Ambient slider. Music remains in Music, and button effects remain in the UI/Effects path.
+
+## Version 0.132.0 - The gramophone keeps its note
+
+The title-screen music button now rebuilds its tooltip only when the music state or language changes, instead of recreating it every tick.
+
+## Version 0.133.0 - The notice keeps its lines
+
+The title-screen typewriter notice now reuses its wrapped lines and cursor width until the visible text, window size, or font changes. This avoids repeating the same text layout work between frames.
+
+
+## Version 0.130.0 - A note in the margins
+
+Rewrite the smuggler's hint in the chronicler's natural voice in English and Spanish, removing control-like wording while keeping its in-world clue.
+
+
+## Version 0.129.0 - Words from the watch
+
+Polish the English and Spanish title-screen lines so they sound natural aloud, keep the period tone, and use correct Spanish accents. The button subtitles remain static text and still rotate only in the title screen.
+
+
+## Version 0.128.0 - Sickly glow on the horizon
+
+The title-screen city gains a faint, fixed green haze behind the skyline, hinting at the outbreak. It is menu-only, uses a few translucent fills, and adds no animation or world rendering.
+
+
+## Version 0.127.0 - Worn paper, clear notice
+
+The elixir notice now keeps its fraud stamp below the copy, with a safe margin from the price and bottle line. Notice sheets gain subtle paper depth, a fine inner rule, and uneven cut edges. All details stay still and only render on menu papers.
+
+
+## Version 0.126.0 - Words stay on the paper
+
+Every translated line on the quarantine, elixir, reward, and royal decree notices now fits inside the inner paper edge. Scaled titles use the available width too, so Spanish copy cannot spill beyond the border or into the folded corner.
+
+## Version 0.125.0 - The empty desk
+
+The long-idle discovery now reads like a story in the chronicler's room: its name and clue speak of an empty desk and the ghosts who gather there, not the controls used to uncover it. The secret itself and when it appears are unchanged.
+
+## Version 0.124.0 - A note from the night watch
+
+The four title greetings now sound like the chronicler speaking to someone beside him, in short, everyday English and Spanish. They keep their Ghoul-era setting without mentioning menus, controls, or machinery.
+
+## Version 0.123.0 - Clouds without frame waste
+
+The title sky keeps its cloud shapes ready instead of rebuilding them on every frame. Their movement and appearance are unchanged, with fewer short-lived allocations while the menu is open.
+
+## Version 0.122.0 - A stamp with room to breathe
+
+The elixir's FRAUDE mark now follows the bottle line instead of being pushed up from the card's bottom edge, so it no longer lands over the words on short sheets. On unusually small layouts it stays off the copy. The title notices also have more clearly cut corners, with the ink border following the same paper edge. These are still marks on a still title screen.
+
+## Version 0.121.0 - Sections you can spot
+
+The field manual now prints a small number beside each section. The numbers match the 1–7 shortcuts shown at the bottom, so readers can see where each jump will take them. The marks are still ink on paper; nothing moves during play.
+
+## Version 0.120.0 - Rescue advice that fits
+
+The rescue notice now keeps every instruction on the page at narrow sizes. It tells the crew how to free a PIN, lift a fallen survivor, avoid interrupting the rescue, and find a defibrillator.
+
+## Version 0.119.0 - No one left behind
+
+The daily CEDA papers now include a short rescue notice: a teammate must free anyone caught in a PIN, lift a fallen survivor without taking a hit, and find a defibrillator in the loot if someone dies. It stays on the title screen and never moves during an expedition.
+
+## Version 0.118.0 - Hojas con bordes de otra época
+
+Las esquinas de los avisos ya no parecen cortadas por una máquina: cada hoja tiene un perfil apenas irregular, con pliegues y fibras gastadas que se quedan quietos mientras juegas. El sello rojo del elixir ocupa su propio margen, debajo del precio y sin tapar las letras. En la pantalla principal, la hoja de cuarentena sigue abriendo el manual al tocarla. Las crónicas del narrador cuentan lo que ocurre con palabras de todos los días, tanto en español como en inglés.
+
+## Version 0.117.0 - Lighter return dust
+
+- Cache the fixed specks shown on the title screen after a long absence.
+- Reuse their coordinates and opacity on each frame, recalculating only after a window resize.
+- Keep the same still effect and its title-screen-only behavior.
+
+## Version 0.116.0 - Keyboard-ready multiplayer hints
+
+- Show full action tooltips when a custom multiplayer button receives keyboard focus, as well as on hover.
+- Keep the familiar 500 ms delay and anchor focused hints to the button.
+- Preserve still gameplay screens and the existing mouse layout.
+
+
+## Version 0.115.0 - Full multiplayer action hints
+
+- Restore the full localized action tooltips on the custom multiplayer buttons, with Minecraft's familiar delay and edge-aware placement.
+- Keep the server list and its artwork in the same layout; tooltip work only runs for a hovered action button.
+- Do not add animation or sound to live gameplay.
+
+## Version 0.114.0 - Lighter server list rendering
+
+- Read vanilla server-list row dimensions after layout and on resize instead of searching private fields for every rendered card.
+- Keep the official server address and all player-edited entries untouched.
+- Preserve the same list layout, artwork, ping, and LAN behavior.
+
+## Version 0.113.0 - A book instead of a letter
+
+- Replace the language-dependent single-letter guide shortcut with a small engraved open-ledger icon.
+- Keep the button's full localized field-guide name available to keyboard and screen-reader users.
+- Preserve the existing tooltip, sound behavior, title-screen layout, and still gameplay interfaces.
+
+## Version 0.112.0 - Clean field guide headings
+
+- Keep clickable section names as plain printed headings rather than drawing small button panels over the text.
+- Clip all section navigation to the guide viewport so off-screen headings cannot cover the footer or close control.
+- Preserve keyboard and screen-reader navigation with descriptive, silent heading targets; add no gameplay animation.
+
+## Version 0.111.0 - Field guide at a glance
+
+- Add a small, labeled field-guide button beside the title-screen chronicle control.
+- Keep it available in compact layouts and route it to the same bilingual guide used by the quarantine poster and pause menu.
+- Use the existing translated guide hint; no new notice, gameplay animation, tick, or world effect.
+
+## Version 0.110.0 - Clearer button ink
+
+- Keep disabled button labels in dark sepia ink so their muted paper state remains readable.
+- Preserve the single, unshadowed text pass and measure clipped labels only once.
+
+## Version 0.109.0 - Notes worth reading
+
+- Wrap the chronicler's notes into a small paper card so longer bilingual lines remain readable instead of being cut off at the screen edge.
+- Keep the note card above its panel, with a quiet CEDA wax mark and no new world or inventory animation.
+- Leave notes queued in the archive when a small viewport has no room for a readable margin.
+
+## Version 0.108.0 - Music on command
+
+- Add a saved pause and resume control to the sound panel without changing the chosen music level.
+- Keep custom and vanilla menu music suppressed when the user pauses the soundtrack.
+- Disable menu track controls during live gameplay; no new world or inventory animations.
+
+## Version 0.107.0 - Eyes in the quarantine
+
+- Add a tiny, fixed pair of blue Ghoul eyes to one distant title-screen window.
+- Place it behind the city fog and keep it out of diary overlays and live worlds.
+- Use fixed pixels only: no new ticks, particles, sound, or gameplay effects.
+
+## Version 0.106.0 - Steadier paper
+
+- Cache each deterministic paper-stain pattern so repeated menu renders reuse it instead of creating a random generator each frame.
+- Draw the Ghoul report's three body lines directly, avoiding a temporary array on the title-screen render path.
+- Preserve the paper appearance and static menu-only rendering.
+
+## Version 0.105.0 - Quiet notes
+
+- Respect Reduced motion across marginal notes, discovery notices, and the sound-panel tuning fork.
+- Show notes immediately and keep the discovery seal steady when reduced motion is enabled.
+- Keep the same behavior for users who leave the preference off; live-session interfaces stay still.
+
+## Version 0.104.0 - The field report
+
+- Add a fourth daily title-screen document with CEDA guidance on living Ghouls, mutations, PINs, and staying together.
+- Give the notice a weathered-paper treatment and a fixed blue-eye ink mark.
+- Keep the poster bilingual and static; it adds no animation to worlds, servers, or inventory screens.
 
 ## Version 0.103.0 - CEDA's cover story
 

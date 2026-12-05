@@ -2,6 +2,8 @@ package com.eternalcraft.gripeverde.client.widgets;
 
 import com.eternalcraft.gripeverde.client.audio.UiSounds;
 import com.eternalcraft.gripeverde.client.render.DiaryTheme;
+import com.eternalcraft.gripeverde.client.render.PaperTexture;
+import com.eternalcraft.gripeverde.client.render.DiaryTypography;
 import com.eternalcraft.gripeverde.client.util.EasedValue;
 import com.eternalcraft.gripeverde.client.util.MotionPolicy;
 import net.minecraft.client.Minecraft;
@@ -33,59 +35,86 @@ public class DiaryButton extends AbstractButton {
     private boolean allowEllipsis = true;
     private final EasedValue hoverAnim = new EasedValue(4.5f);
     private boolean wasHovered = false;
-    private int pressAnimTicks = 0;
+    // v0.244.0: sello de lacre que se abre al apretar.
+    private final com.eternalcraft.gripeverde.client.util.ButtonPressFeedback pressFeedback =
+        new com.eternalcraft.gripeverde.client.util.ButtonPressFeedback();
     private final int wearSeed;
-    private final java.util.Random wearRng;
+    private final int wearX1, wearY1, wearX2, wearY2;
+    private final boolean wearVisible1, wearVisible2;
 
     public DiaryButton(int x, int y, int w, int h, Component label, Icon icon, Variant variant, Runnable onClick) {
         this(x,y,w,h,label,icon,variant,SoundProfile.DEFAULT,onClick);
     }
     public DiaryButton(int x, int y, int w, int h, Component label, Icon icon, Variant variant, SoundProfile sp, Runnable onClick) {
-        super(x,y,w,h,label);
+        super(x,y,w,h,label == null ? Component.empty() : label);
         this.icon = icon!=null?icon:Icon.NONE;
         this.variant = variant!=null?variant:Variant.SECONDARY;
         this.soundProfile = sp!=null?sp:SoundProfile.DEFAULT;
         this.onClick = onClick;
-        this.wearSeed = (x*31 + y*17 + w*13 + h*7) ^ label.getString().hashCode();
-        this.wearRng = new java.util.Random(wearSeed);
+        this.wearSeed = (x*31 + y*17 + w*13 + h*7) ^ this.getMessage().getString().hashCode();
+        java.util.Random wearPattern = new java.util.Random(wearSeed);
+        int wearRangeX = Math.max(1, w - 12);
+        int wearRangeY = Math.max(1, h - 8);
+        this.wearX1 = wearPattern.nextInt(wearRangeX);
+        this.wearY1 = wearPattern.nextInt(wearRangeY);
+        this.wearVisible1 = wearPattern.nextInt(100) < 32;
+        this.wearX2 = wearPattern.nextInt(wearRangeX);
+        this.wearY2 = wearPattern.nextInt(wearRangeY);
+        this.wearVisible2 = wearPattern.nextInt(100) < 32;
     }
     public DiaryButton(int x,int y,int w,int h,Component label,Runnable onClick){this(x,y,w,h,label,Icon.NONE,Variant.SECONDARY,onClick);}
     public DiaryButton noEllipsis(){this.allowEllipsis=false;return this;}
 
-    @Override public void onPress(){ if(onClick!=null) onClick.run(); }
+    @Override public void onPress(){ if(active && visible && onClick!=null) onClick.run(); }
     @Override public void playDownSound(SoundManager sm){
-        switch(soundProfile){
+        try { switch(soundProfile){
             case CLEAN -> UiSounds.cleanClick();
             case OPTION_OPEN -> UiSounds.optionOpen();
             case BACK -> UiSounds.back();
             case NONE -> {}
-            default -> UiSounds.playClick();
-        }
+            // v0.249.0: cada clase de boton suena a lo suyo. El peligro suena a
+            // lacre que se rompe, el principal a tapa, el resto a pestana chica.
+            default -> {
+                if(variant==Variant.DANGER) UiSounds.clickDestroy();
+                else if(variant==Variant.PRIMARY) UiSounds.playClick();
+                else UiSounds.buttonSection();
+            }
+        } } catch (RuntimeException unavailable) { /* Sound failure must not block the action. */ }
     }
     @Override public boolean mouseClicked(double mx,double my,int btn){
-        if(!MotionPolicy.isReduced()&&active&&visible&&clicked(mx,my)) pressAnimTicks=7;
+        if(isValidClickButton(btn)&&!MotionPolicy.isReduced()&&active&&visible&&clicked(mx,my)) { pressFeedback.start(); }
         return super.mouseClicked(mx,my,btn);
     }
 
     @Override
     protected void renderWidget(GuiGraphics g, int mouseX, int mouseY, float partialTick){
         int x=getX(), y=getY(), w=width, h=height;
+        if (g == null || !visible || w <= 0 || h <= 0) {
+            wasHovered = false;
+            pressFeedback.reset();
+            hoverAnim.snapTo(false);
+            return;
+        }
         Minecraft mc = Minecraft.getInstance();
         boolean inWorld = mc != null && mc.level != null;
         boolean motionDisabled = inWorld || MotionPolicy.isReduced();
         boolean hovered = isHoveredOrFocused() && active;
-        boolean pressed = !motionDisabled && pressAnimTicks>0 && active;
-        if(motionDisabled) {
-            pressAnimTicks=0;
-            hoverAnim.snapTo(hovered);
-        } else {
-            if(pressAnimTicks>0) pressAnimTicks--;
-            hoverAnim.setTarget(hovered);
-            hoverAnim.tick(partialTick/20f);
+        hoverAnim.animate(hovered, motionDisabled || !active);
+        if (motionDisabled || !active) pressFeedback.reset();
+        var feedback = pressFeedback.sample();
+        boolean pressed = feedback.pressed();
+        if (hovered && !wasHovered) {
+            try { UiSounds.playHover(); } catch (RuntimeException unavailable) { /* Keep the button visible. */ }
         }
-
-        if(hovered && !wasHovered) UiSounds.playHover();
-        wasHovered=hovered;
+        wasHovered = hovered;
+        Font font = mc == null ? null : mc.font;
+        if (w < 64 || font == null || font.lineHeight <= 0 || h < Math.max(18, font.lineHeight + 6)) {
+            pressFeedback.reset();
+            renderCompact(g, font, x, y, w, h);
+            drawKeyboardFocus(g, mouseX, mouseY);
+            return;
+        }
+        if (feedback.sealProgress() >= 0) PaperTexture.drawSealRing(g, x, y, w, h, feedback.sealProgress());
 
         float t = hoverAnim.getEased();
 
@@ -108,7 +137,7 @@ public class DiaryButton extends AbstractButton {
         // ── Background with micro variation ──
         int basePaper = DiaryTheme.PAPER_STAINED;
         // Slight per-instance tint variation from wearSeed to avoid uniform template
-        int tintShift = (Math.abs(wearSeed)%7)-3; // -3..+3
+        int tintShift = Math.floorMod(wearSeed, 7)-3; // -3..+3
         int bgBase = shiftColor(basePaper, tintShift);
         int bgHover = 0xFFB89A6E;
         int bgPressed = 0xFFA08254;
@@ -144,7 +173,9 @@ public class DiaryButton extends AbstractButton {
         if(!active) borderCol = DiaryTheme.withAlpha(DiaryTheme.SEPIA_MID, 90);
         else borderCol = inWorld ? (hovered ? accent : DiaryTheme.SEPIA_DARK)
                 : hoverAnim.lerpColor(DiaryTheme.SEPIA_DARK, accent);
-        drawBorder(g,x,yDraw,w,h,borderCol);
+        // v0.235.0: el filete se dibuja a mano; el marco recto se fue.
+        PaperTexture.drawWornBorder(g, x, yDraw, w, h, borderCol,
+            x * 31 + y * 17 + w);
 
         // Double inner border for primary
         if(variant==Variant.PRIMARY && active){
@@ -159,37 +190,21 @@ public class DiaryButton extends AbstractButton {
         g.fill(x+w-5,yDraw+3,x+w-3,yDraw+4,pin);
         g.fill(x+3,yDraw+h-4,x+5,yDraw+h-3,pin);
         g.fill(x+w-5,yDraw+h-4,x+w-3,yDraw+h-3,pin);
-        // Wear micro dots near edges (1px) based on seed
+        // Wear marks are laid out once with the button and reused on every menu draw.
         if(active && !inWorld){
             int wear = DiaryTheme.withAlpha(DiaryTheme.PAPER_DARK, 34);
-            wearRng.setSeed(wearSeed);
-            for(int i=0;i<2;i++){
-                int wx = x+6+wearRng.nextInt(Math.max(1,w-12));
-                int wy = yDraw+4+wearRng.nextInt(Math.max(1,h-8));
-                if(wearRng.nextInt(100)<32) g.fill(wx,wy,wx+1,wy+1,wear);
-            }
+            if(wearVisible1) g.fill(x+6+Math.floorMod(wearX1, Math.max(1,w-12)),yDraw+4+Math.floorMod(wearY1, Math.max(1,h-8)),x+7+Math.floorMod(wearX1, Math.max(1,w-12)),yDraw+5+Math.floorMod(wearY1, Math.max(1,h-8)),wear);
+            if(wearVisible2) g.fill(x+6+Math.floorMod(wearX2, Math.max(1,w-12)),yDraw+4+Math.floorMod(wearY2, Math.max(1,h-8)),x+7+Math.floorMod(wearX2, Math.max(1,w-12)),yDraw+5+Math.floorMod(wearY2, Math.max(1,h-8)),wear);
         }
 
-        // Focus ring (keyboard)
-        if(isFocused() && !isMouseOver(mouseX,mouseY) && active){
-            int focusGold = 0xFFD0A04A;
-            int focusSoft = DiaryTheme.withAlpha(focusGold, 70);
-            g.fill(x-1,yDraw-1,x+w+1,yDraw,focusGold);
-            g.fill(x-1,yDraw+h,x+w+1,yDraw+h+1,focusGold);
-            g.fill(x-1,yDraw-1,x,yDraw+h+1,focusGold);
-            g.fill(x+w,yDraw-1,x+w+1,yDraw+h+1,focusGold);
-            // Outer soft glow
-            g.fill(x-2,yDraw-2,x+w+2,yDraw-1,focusSoft);
-            g.fill(x-2,yDraw+h+1,x+w+2,yDraw+h+2,focusSoft);
-        }
+        drawKeyboardFocus(g, mouseX, mouseY);
 
         // ── Content ──
-        Font font = mc.font;
         String text = getMessage().getString();
         int textColor = getTextColor(t);
-        if(!active) textColor = DiaryTheme.withAlpha(DiaryTheme.SEPIA_MID, 110);
+        if(!active) textColor = DiaryTheme.SEPIA_DARK;
 
-        int textStartX, maxTextW;
+        int textStartX, maxTextW, textDrawnW;
         int contentY = yDraw + (h - font.lineHeight)/2;
         if(icon!=Icon.NONE){
             int iconX = x+9;
@@ -197,27 +212,36 @@ public class DiaryButton extends AbstractButton {
             drawIcon(g,iconX,iconY,textColor);
             textStartX = iconX+12+6;
             maxTextW = Math.max(8, x+w-10-textStartX);
+            text = cachedFit(font,text,maxTextW);
+            DiaryTypography.draw(g, font, text, textStartX, contentY, textColor);
+            textDrawnW = cachedWidth(font, text);
         } else {
             maxTextW = Math.max(8,w-18);
-            text = fitText(font,text,maxTextW);
-            int tw = font.width(text);
-            textStartX = x+(w-tw)/2;
+            int fullW = cachedWidth(font, text);
+            if (fullW > maxTextW) {
+                // v0.186.0: letra mas chica en vez de puntos suspensivos.
+                textDrawnW = DiaryTypography.drawFitted(g, font, text, x + w / 2, contentY,
+                    maxTextW, textColor, 0.66f);
+                textStartX = x + w / 2 - textDrawnW / 2;
+            } else {
+                // One unshadowed glyph pass keeps the selected game font crisp and
+                // avoids a doubled, over-bold look on narrow buttons.
+                textStartX = x+(w-fullW)/2;
+                DiaryTypography.draw(g, font, text, textStartX, contentY, textColor);
+                textDrawnW = fullW;
+            }
         }
-        text = fitText(font,text,maxTextW);
-        // One clean glyph pass keeps the default font crisp and avoids a doubled,
-        // over-bold look on narrow buttons and non-Latin glyphs.
-        g.drawString(font,text,textStartX,contentY,textColor,false);
 
-        // Underline on hover (ink stroke)
-        if(!inWorld && t>0.08f && active){
-            int tw = font.width(text);
+        // Underline on hover (ink stroke); v0.186.0 en tramos de tres pixeles
+        // en vez de uno por pixel (era un fill por letra y por cuadro).
+        if(!inWorld && t>0.08f && active && textDrawnW > 0){
             int uy = contentY+font.lineHeight;
             int uAlpha = (int)(t*190);
             int uCol = DiaryTheme.withAlpha(accent, uAlpha);
-            // Slight wavy underline to feel hand-drawn
-            for(int i=0;i<tw;i++){
-                int yOff = (i%3==0)?0: (i%3==1)?1:0;
-                g.fill(textStartX+i, uy+yOff, textStartX+i+1, uy+yOff+1, uCol);
+            int strokeW = Math.max(1, Math.min(textDrawnW, Math.round(textDrawnW * t)));
+            for(int i=0;i<strokeW;i+=3){
+                int yOff = (i%6==0)?0:1;
+                g.fill(textStartX+i, uy+yOff, textStartX+Math.min(strokeW, i+3), uy+yOff+1, uCol);
             }
         }
 
@@ -230,12 +254,65 @@ public class DiaryButton extends AbstractButton {
         }
     }
 
+    /** Tiny/short controls trade ornament for bounded, legible text. */
+    private void renderCompact(GuiGraphics g, Font font, int x, int y, int w, int h) {
+        g.fill(x, y, x + w, y + h, active ? DiaryTheme.PAPER_STAINED : 0xFFD8CAB0);
+        PaperTexture.drawWornBorder(g, x, y, w, h, DiaryTheme.SEPIA_DARK, wearSeed);
+        if (font != null && font.lineHeight > 0 && h >= font.lineHeight) {
+            int room = Math.max(0, w - Math.min(12, w / 2));
+            DiaryTypography.drawFitted(g, font, getMessage().getString(), x + w / 2,
+                y + (h - font.lineHeight) / 2, room, active ? DiaryTheme.INK : DiaryTheme.SEPIA_DARK, 0.66f);
+        }
+    }
+    private void drawKeyboardFocus(GuiGraphics g, int mouseX, int mouseY) {
+        if (!isFocused() || isMouseOver(mouseX, mouseY) || !active) return;
+        int x = getX(), y = getY(), w = width, h = height;
+        int color = 0xFFD0A04A;
+        g.fill(x, y, x + w, y + 1, color);
+        g.fill(x, y + h - 1, x + w, y + h, color);
+        g.fill(x, y, x + 1, y + h, color);
+        g.fill(x + w - 1, y, x + w, y + h, color);
+    }
+
+    // v0.193.0: el rotulo recortado y su ancho se calculan una vez por texto,
+    // fuente y ancho disponible. Antes se median (y a veces se bisecaban) en
+    // cada cuadro, en cada boton de la pantalla.
+    private Font cachedFitFont;
+    private String cachedFitSource;
+    private String cachedFitValue;
+    private int cachedFitMaxW = -1;
+    private Font cachedLenFont;
+    private String cachedLenSource;
+    private int cachedLenValue = -1;
+
+    private String cachedFit(Font f, String txt, int maxW) {
+        if (this.cachedFitFont == f && this.cachedFitMaxW == maxW
+                && this.cachedFitSource != null && this.cachedFitSource.equals(txt)) {
+            return this.cachedFitValue;
+        }
+        String value = fitText(f, txt, maxW);
+        this.cachedFitFont = f;
+        this.cachedFitSource = txt;
+        this.cachedFitMaxW = maxW;
+        this.cachedFitValue = value;
+        return value;
+    }
+
+    private int cachedWidth(Font f, String txt) {
+        if (this.cachedLenFont == f && this.cachedLenSource != null
+                && this.cachedLenSource.equals(txt)) {
+            return this.cachedLenValue;
+        }
+        int value = DiaryTypography.width(f, txt);
+        this.cachedLenFont = f;
+        this.cachedLenSource = txt;
+        this.cachedLenValue = value;
+        return value;
+    }
+
     private String fitText(Font f,String txt,int maxW){
-        if(f.width(txt)<=maxW) return txt;
-        if(!allowEllipsis) return f.plainSubstrByWidth(txt, Math.max(0,maxW));
-        String ell="...";
-        int room=Math.max(0,maxW-f.width(ell));
-        return f.plainSubstrByWidth(txt,room)+ell;
+        if(DiaryTypography.width(f,txt)<=maxW) return txt;
+        return DiaryTypography.fitString(f, txt, maxW, allowEllipsis);
     }
     private int shiftColor(int col,int shift){
         int a=(col>>>24)&0xFF;
@@ -262,14 +339,9 @@ public class DiaryButton extends AbstractButton {
         if(mc != null && mc.level != null) return hoverT >= 0.5f ? hov : base;
         return hoverAnim.lerpColor(base,hov);
     }
-    private void drawBorder(GuiGraphics g,int x,int y,int w,int h,int col){
-        g.fill(x,y,x+w,y+1,col);
-        g.fill(x,y+h-1,x+w,y+h,col);
-        g.fill(x,y,x+1,y+h,col);
-        g.fill(x+w-1,y,x+w,y+h,col);
-    }
+    // v0.235.0: aqui vivia drawBorder, el marco recto de un pixel. El filete
+    // lo dibuja ahora PaperTexture.drawWornBorder.
 
-    // ── Icons: hand-drawn engraved style ──
     private void drawIcon(GuiGraphics g,int x,int y,int col){
         switch(icon){
             case HAND -> drawHand(g,x,y,col);

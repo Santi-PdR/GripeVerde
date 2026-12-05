@@ -2,6 +2,7 @@ package com.eternalcraft.gripeverde.client.widgets;
 
 import com.eternalcraft.gripeverde.client.render.DiaryChrome;
 import com.eternalcraft.gripeverde.client.render.DiaryTheme;
+import com.eternalcraft.gripeverde.client.render.PaperTexture;
 import com.eternalcraft.gripeverde.client.util.MotionPolicy;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -50,14 +51,21 @@ public final class DiaryProgressBar {
      */
     public static void draw(GuiGraphics g, int x, int y, int w, int h, float progress,
                             String label, Style style, float marker) {
-        progress = Math.max(0f, Math.min(1f, progress));
+        if (g == null || w <= 0 || h <= 0) return;
+        progress = Float.isFinite(progress) ? Math.max(0f, Math.min(1f, progress)) : 0f;
+        if (style == null) style = Style.INK;
+        // A tiny bar has no room for a 2px inset or decorative border.
+        if (w < 5 || h < 5) {
+            g.fill(x, y, x + w, y + h, DiaryTheme.withAlpha(style.border, 24));
+            int filled = (int) (w * progress);
+            if (filled > 0) g.fill(x, y, x + filled, y + h, style.fill);
+            return;
+        }
 
         g.fill(x + 1, y + 1, x + w + 1, y + h + 1, 0x18000000);
         g.fill(x, y, x + w, y + h, 0xFFA89468);
-        g.fill(x, y, x + w, y + 1, 0xB0422810);
-        g.fill(x, y + h - 1, x + w, y + h, 0xB0422810);
-        g.fill(x, y, x + 1, y + h, 0xB0422810);
-        g.fill(x + w - 1, y, x + w, y + h, 0xB0422810);
+        // v0.236.0: la barra de avance pierde el marco recto.
+        PaperTexture.drawWornBorder(g, x, y, w, h, 0xB0422810, x * 31 + y * 17 + w);
 
         int innerX = x + 2;
         int innerY = y + 2;
@@ -70,7 +78,7 @@ public final class DiaryProgressBar {
         if (fillW > 0) {
             int pulse = 255;
             if (style == Style.ALERT && !MotionPolicy.isReduced()) {
-                pulse = 200 + (int) (55 * (0.5f + 0.5f * (float) Math.sin(System.currentTimeMillis() / 620.0)));
+                pulse = 200 + (int) (55 * (0.5f + 0.5f * (float) Math.sin((System.nanoTime() / 1_000_000L) / 620.0)));
             }
             g.fill(innerX, innerY, innerX + fillW, innerY + innerH, DiaryTheme.withAlpha(style.fill, pulse));
             g.fill(innerX, innerY, innerX + fillW, innerY + 1, style.highlight);
@@ -83,16 +91,21 @@ public final class DiaryProgressBar {
         }
 
         if (marker >= 0f && marker <= 1f) {
-            int mx = innerX + (int) (innerW * marker);
+            int mx = innerX + (int) ((innerW - 1) * marker);
             g.fill(mx, y - 1, mx + 1, y + h + 1, DiaryTheme.withAlpha(DiaryTheme.INK_BLACK, 120));
             DiaryChrome.drawDivisorLozenge(g, mx, y + h / 2);
         }
 
         if (label != null && !label.isEmpty()) {
-            int lw = Minecraft.getInstance().font.width(label);
+            // v0.204.0: ancho memorizado por texto.
+            Minecraft mc = Minecraft.getInstance();
+            if (mc == null || mc.font == null || h < mc.font.lineHeight) return;
+            net.minecraft.client.gui.Font font = mc.font;
+            label = DiaryChrome.fitText(font, label, innerW);
+            int lw = DiaryChrome.widthCached(font, label);
             int lx = x + (w - lw) / 2;
-            int ly = y + (h - 8) / 2;
-            g.drawString(Minecraft.getInstance().font, label, lx, ly, DiaryTheme.INK, false);
+            int ly = y + (h - font.lineHeight) / 2;
+            g.drawString(font, label, lx, ly, DiaryTheme.INK, false);
         }
     }
 }

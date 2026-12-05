@@ -31,38 +31,48 @@ public class PocketWatchRenderer {
     private static final RandomSource RNG = RandomSource.create();
     private static final long START_TIME = System.currentTimeMillis();
 
-    // Rotating "hour of the outbreak" pool - rotates on session start + every 5 min
-    private static final int[][] HOUR_POOL = {
-        {11, 52},  // The original
-        { 3, 17},  // Dead of night
-        { 4, 44},  // Cursed number
-        { 2, 33},  // Predawn
-        {23, 11},  // Just before midnight
-        { 5, 27},  // Grey dawn
-        { 1, 13},  // Bad luck hour
-        {22, 48}   // Late shift
-    };
-    private static int hourIndex = -1;
-    private static long lastHourRotateMs = 0L;
-    private static long HOUR_ROTATE_MS = 300_000L;  // 5 min
+    /**
+     * v0.252.0: la hora de las agujas ahora es la hora de verdad.
+     *
+     * Antes el reloj sacaba una "hora del brote" de una lista y la cambiaba
+     * cada cinco minutos: las agujas saltaban mientras uno las miraba y la
+     * hora no servia para nada. Ahora marca la hora local del lector con la
+     * misma aguja corta y el mismo minutero; la inscripcion de la tapa sigue
+     * diciendo 11:52, que es cuando empezo todo, pero el reloj funciona.
+     */
+    /**
+     * v0.360.0: el calendario se pide prestado, no se fabrica.
+     *
+     * Este reloj se dibuja en cada cuadro de la portada y armaba hasta cuatro
+     * objetos Calendar (y tres arrays nuevos para la hora) por cuadro. Ahora se
+     * lee uno solo, compartido, y se refresca cada 200 ms: la aguja de los
+     * segundos no necesita mas resolucion que esa.
+     */
+    private static java.util.Calendar borrowed;
+
+    private static java.util.Calendar clock() {
+        long now = System.currentTimeMillis();
+        if (borrowed == null || now - borrowedAt > 200L) {
+            borrowed = java.util.Calendar.getInstance();
+            borrowedAt = now;
+        }
+        return borrowed;
+    }
+
+    private static long borrowedAt = 0L;
+
+    private static final int[] HOUR_MIN = new int[2];
+    private static long hourMinuteStamp = Long.MIN_VALUE;
 
     private static int[] getCurrentHour() {
-        long now = System.currentTimeMillis();
-        if (hourIndex < 0 || (now - lastHourRotateMs) >= HOUR_ROTATE_MS) {
-            int prev = hourIndex;
-            int next;
-            if (HOUR_POOL.length <= 1) {
-                next = 0;
-            } else {
-                do {
-                    next = RNG.nextInt(HOUR_POOL.length);
-                } while (next == prev);
-            }
-            hourIndex = next;
-            lastHourRotateMs = now;
-            HOUR_ROTATE_MS = 180_000L + (long)(RNG.nextDouble() * 300_000L);
+        long minute = System.currentTimeMillis() / 60_000L;
+        if (minute != hourMinuteStamp) {
+            hourMinuteStamp = minute;
+            java.util.Calendar now = clock();
+            HOUR_MIN[0] = now.get(java.util.Calendar.HOUR_OF_DAY) % 12;
+            HOUR_MIN[1] = now.get(java.util.Calendar.MINUTE);
         }
-        return HOUR_POOL[hourIndex];
+        return HOUR_MIN;
     }
 
     // Estado del glitch actual
@@ -119,6 +129,17 @@ public class PocketWatchRenderer {
             int y2 = (int)(cy + Math.sin(angle) * innerR);
             drawThickLine(g, x1, y1, x2, y2, COLOR_MARK);
         }
+        // v0.288.0: las sesenta marcas de minuto, menudas, para que la esfera
+        // no parezca vacia entre las horas.
+        if (radius >= 54) {
+            for (int m = 0; m < 60; m++) {
+                if (m % 5 == 0) continue;
+                double a = Math.toRadians(m * 6 - 90);
+                int mx = (int) (cx + Math.cos(a) * (radius - 14));
+                int my = (int) (cy + Math.sin(a) * (radius - 14));
+                g.fill(mx, my, mx + 1, my + 1, 0xFF6E5A38);
+            }
+        }
         Font font = Minecraft.getInstance().font;
         int textR = radius - 26;
         drawRomanNumeral(g, font, cx, cy - textR, "XII");
@@ -137,6 +158,9 @@ public class PocketWatchRenderer {
         boolean en = com.eternalcraft.gripeverde.client.lore.Discoveries.isEnglish();
         long age = System.currentTimeMillis() - inspectionStartMs;
         int chars = MotionPolicy.isReduced() ? 40 : (int)Math.min(40, age / 60L);
+        // v0.342.0: la inscripcion no puede llegar al aviso del pie ni a la
+        // version. Se mide el alto util y cada renglon se calla si no cabe.
+        int stackBottom = h - 34;
         String l1 = en ? "S.P. - 11:52" : "S.P. - 11:52";
         String l2 = en ? "may time be gentle with you" : "que el tiempo te sea leve";
         int a1 = Math.min(200, chars * 8);
@@ -150,6 +174,96 @@ public class PocketWatchRenderer {
             int w2 = font.width(part);
             g.drawString(font, part, cx - w2 / 2, cy + radius + 28, (Math.min(160, (chars - 14) * 8) << 24) | 0x8E7A55, false);
         }
+        // v0.248.0: la tapa cuenta las noches que lleva el lector, no fichas.
+        if (chars > 26) {
+            int nights;
+            try {
+                nights = com.eternalcraft.gripeverde.config.ClientConfig.OPEN_COUNT.get();
+            } catch (Throwable ignored) {
+                nights = 0;
+            }
+            String l3 = en
+                ? (nights <= 1 ? "the first night" : nights + " nights on the avenue")
+                : (nights <= 1 ? "la primera noche" : nights + " noches en la avenida");
+            int w3 = font.width(l3);
+            g.drawString(font, l3, cx - w3 / 2, cy + radius + 42,
+                (Math.min(130, (chars - 26) * 6) << 24) | 0x6B5533, false);
+        }
+        // v0.250.0: la luna de esa noche, dicha con la palabra que le toca.
+        if (chars > 34 && cy + radius + 56 + 9 <= stackBottom) {
+            double phase = moonPhase(System.currentTimeMillis());
+            String name = moonName(phase, en);
+            String l4 = (en ? "moon: " : "luna: ") + name;
+            int w4 = font.width(l4);
+            g.drawString(font, l4, cx - w4 / 2, cy + radius + 56,
+                (Math.min(120, (chars - 34) * 6) << 24) | 0x5C4A2E, false);
+        }
+        // v0.260.0: la fecha de hoy, en numeral romano como el cuadrante.
+        if (chars > 38 && cy + radius + 68 + 9 <= stackBottom) {
+            java.util.Calendar cal = clock();
+            String roman = ROMAN_MONTHS[cal.get(java.util.Calendar.MONTH)];
+            String today = (en ? "today: " : "hoy: ")
+                + cal.get(java.util.Calendar.DAY_OF_MONTH) + " · " + roman;
+            int wT = font.width(today);
+            g.drawString(font, today, cx - wT / 2, cy + radius + 68,
+                (Math.min(120, (chars - 38) * 6) << 24) | 0x51402A, false);
+        }
+        // v0.274.0: el segundero, la hora escrita, el dia y el atraso del reloj.
+        long nowMs = System.currentTimeMillis();
+        java.util.Calendar now = clock();
+        double secAngle = Math.toRadians(now.get(java.util.Calendar.SECOND) * 6 - 90);
+        drawThinLine(g, cx, cy,
+            (int)(cx + Math.cos(secAngle) * (radius - 14)),
+            (int)(cy + Math.sin(secAngle) * (radius - 14)), 0xFF7A1010);
+
+        // v0.274.0: la muesca de las 11:52, la hora que nadie del barrio olvida.
+        double outbreakAngle = Math.toRadians((11 * 30 + 52 * 0.5) - 90);
+        int ox1 = (int)(cx + Math.cos(outbreakAngle) * (radius - 6));
+        int oy1 = (int)(cy + Math.sin(outbreakAngle) * (radius - 6));
+        int ox2 = (int)(cx + Math.cos(outbreakAngle) * (radius - 16));
+        int oy2 = (int)(cy + Math.sin(outbreakAngle) * (radius - 16));
+        drawThickLine(g, ox1, oy1, ox2, oy2, 0xFF8E2A20);
+
+        // v0.274.0: a la derecha del bisel, lo que las agujas no dicen.
+        int infoX = cx + radius + 18;
+        int infoMaxW = w - infoX - 12;
+        if (infoMaxW >= 70 && chars > 20) {
+            int alpha = Math.min(190, (chars - 20) * 8);
+            String clock = String.format(java.util.Locale.ROOT, "%02d:%02d",
+                now.get(java.util.Calendar.HOUR_OF_DAY), now.get(java.util.Calendar.MINUTE));
+            String[] daysEs = {"domingo","lunes","martes","miercoles","jueves","viernes","sabado"};
+            String[] daysEn = {"Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"};
+            String day = (en ? daysEn : daysEs)[Math.max(0, Math.min(6,
+                now.get(java.util.Calendar.DAY_OF_WEEK) - 1))];
+            int y0 = cy - 10;
+            g.drawString(font, clock, infoX, y0, (alpha << 24) | 0xE8D9B4, false);
+            g.drawString(font, day, infoX, y0 + 12, (Math.min(150, alpha) << 24) | 0xB89A6E, false);
+            // v0.274.0: este reloj nunca anda del todo bien; lo dice sin drama.
+            String drift = en ? "runs 3 min behind" : "atrasa 3 min";
+            String cut = font.plainSubstrByWidth(drift, infoMaxW);
+            g.drawString(font, cut, infoX, y0 + 24, (Math.min(130, alpha) << 24) | 0x8E7A55, false);
+        }
+
+        // v0.288.0: el relojero que lo firmo, bajo la inscripcion de la tapa.
+        // v0.342.0: antes se leia casi negro sobre la ciudad. Ahora la tinta es
+        // mas clara y, si el alto no da, el renglon no se escribe.
+        if (chars > 30 && radius >= 50 && cy + radius + 91 + 9 <= stackBottom) {
+            String maker = en ? "J. Vigne  ·  Montevideo" : "J. Vigne  ·  Montevideo";
+            int mw = font.width(maker);
+            g.drawString(font, maker, cx - mw / 2, cy + radius + 80,
+                (Math.min(150, (chars - 30) * 6) << 24) | 0xB89A6E, false);
+            String wind = en ? "wound: full" : "cuerda: llena";
+            int ww2 = font.width(wind);
+            g.drawString(font, wind, cx - ww2 / 2, cy + radius + 91,
+                (Math.min(130, (chars - 30) * 6) << 24) | 0x8E7A55, false);
+        }
+
+        // La version del gabinete, al pie y en chico.
+        if (version != null && !version.isBlank()) {
+            String ver = "v" + version;
+            g.drawString(font, ver, 10, h - 16, 0x50B89A6E, false);
+        }
+
         String hint = en ? "~ click anywhere to let it swing again ~" : "~ pulsa en cualquier parte para que vuelva a oscilar ~";
         int wh2 = font.width(hint);
         g.drawString(font, hint, cx - wh2 / 2, h - 26, 0x60B89A6E, false);
@@ -162,10 +276,6 @@ public class PocketWatchRenderer {
 
         double swingT = (elapsed % 5000L) / 5000.0 * 2.0 * Math.PI;
         int swingOffset = reducedMotion ? 0 : (int) Math.round(Math.sin(swingT) * 6.0);
-        // v0.16.0: cuando la campana cuenta trece, el reloj tiembla.
-        if (!reducedMotion && com.eternalcraft.gripeverde.client.lore.HiddenCipher.isChiming()) {
-            swingOffset += (int)(Math.sin(now / 34.0) * 2.4);
-        }
         int cx = cxAnchor + swingOffset;
 
         drawLongChain(g, cxAnchor, topY, cx, cy - radius);
@@ -175,6 +285,15 @@ public class PocketWatchRenderer {
         fillCircle(g, cx, cy, radius - 4, COLOR_BRASS);
 
         fillCircle(g, cx, cy, radius - 7, COLOR_FACE);
+        // v0.261.0: la marca del taller, grabada en el bisel como en los relojes
+        // de epoca: dos letras chiquitas a las once, siempre en el mismo sitio.
+        if (radius >= 34) {
+            Font markFont = Minecraft.getInstance().font;
+            String mark = "S.P.";
+            int mw = markFont.width(mark);
+            g.drawString(markFont, mark, cx - radius / 2 - mw / 2, cy - radius / 2 - 3,
+                COLOR_BRASS_DARK, false);
+        }
 
         for (int i = 0; i < 12; i++) {
             double angle = Math.toRadians(i * 30 - 90);
@@ -190,9 +309,22 @@ public class PocketWatchRenderer {
         Font font = Minecraft.getInstance().font;
         int textR = radius - 20;
         drawRomanNumeral(g, font, cx, cy - textR, "XII");
-        drawRomanNumeral(g, font, cx + textR, cy, "III");
+        // v0.257.0: a las tres va la ventanilla de la fecha, como en los relojes
+        // de bolsillo que la llevaban: el numero del dia, de verdad.
+        if (radius < 30) drawRomanNumeral(g, font, cx + textR, cy, "III");
+        // v0.301.0: el VI vuelve a ser un numero. La ventanilla de luna parecia
+        // un espejo pegado en la esfera y el lector la mando quitar.
         drawRomanNumeral(g, font, cx, cy + textR, "VI");
         drawRomanNumeral(g, font, cx - textR, cy, "IX");
+
+        // v0.250.0: la ventanilla de la luna. No es adorno: la fase se calcula
+        // con el calendario real -mes sinodico de 29,530588 dias desde la luna
+        // nueva del 6 de enero de 2000-, asi que el reloj dice la luna de esa
+        // noche, la mire quien la mire.
+        if (radius >= 30) {
+            int day = clock().get(java.util.Calendar.DAY_OF_MONTH);
+            drawDateAperture(g, font, cx + (int) (radius * 0.52), cy, day);
+        }
 
         if (!reducedMotion) drawGlassShine(g, cx, cy, radius - 7, elapsed);
 
@@ -209,6 +341,10 @@ public class PocketWatchRenderer {
 
         double secAngle = Math.toRadians(secondPos * 6 - 90);
         int secLen = radius - 10;
+        // v0.250.0: la punta del segundero lleva su punto, para leerla de lejos.
+        int tipX = (int)(cx + Math.cos(secAngle) * (secLen - 2));
+        int tipY = (int)(cy + Math.sin(secAngle) * (secLen - 2));
+        g.fill(tipX - 1, tipY - 1, tipX + 1, tipY + 1, COLOR_SECOND);
         drawThinLine(g,
             cx, cy,
             (int)(cx + Math.cos(secAngle) * secLen),
@@ -238,9 +374,97 @@ public class PocketWatchRenderer {
 
         g.fill(cx - 2, cy - 2, cx + 2, cy + 2, COLOR_HAND);
 
-        String label = "v" + version;
-        int lw = font.width(label);
-        g.drawString(font, label, cx - lw / 2, cy + radius + 6, COLOR_TEXT, false);
+        // v0.288.0: la misma muesca de las 11:52 que lleva la esfera grande.
+        if (radius >= 36) {
+            double oa = Math.toRadians((11 * 30 + 52 * 0.5) - 90);
+            int x1 = (int) (cx + Math.cos(oa) * (radius - 5));
+            int y1 = (int) (cy + Math.sin(oa) * (radius - 5));
+            int x2 = (int) (cx + Math.cos(oa) * (radius - 11));
+            int y2 = (int) (cy + Math.sin(oa) * (radius - 11));
+            drawThickLine(g, x1, y1, x2, y2, 0xFF8E2A20);
+        }
+
+        // v0.288.0: fuera la leyenda de version bajo el bisel de la portada;
+        // el cronista ya no rotula su reloj como un cartel de feria.
+
+    }
+
+    /**
+     * v0.257.0: la ventanilla de la fecha, a las tres. Un rectangulo de laton
+     * con su papel adentro y el numero del dia; si el dia trae dos cifras, el
+     * vidrio crece un pixel a cada lado en vez de recortar el numero.
+     */
+    /** v0.260.0: los meses en numeral romano, como el cuadrante del reloj. */
+    private static final String[] ROMAN_MONTHS = {
+        "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII"
+    };
+
+    private static void drawDateAperture(GuiGraphics g, Font font, int dx, int dy, int day) {
+        String text = Integer.toString(day);
+        int tw = font.width(text);
+        int w = Math.max(11, tw + 4);
+        int h = 9;
+        int x0 = dx - w / 2;
+        int y0 = dy - h / 2;
+        g.fill(x0 - 1, y0 - 1, x0 + w + 1, y0 + h + 1, COLOR_BRASS_DARK);
+        g.fill(x0, y0, x0 + w, y0 + h, 0xFFEFE2C6);
+        g.drawString(font, text, x0 + (w - tw) / 2, y0 + 1, COLOR_HAND, false);
+    }
+
+    /** v0.250.0: luna nueva de referencia, 2000-01-06 18:14 UTC. */
+    private static final long NEW_MOON_EPOCH_MS = 947182440000L;
+    private static final double SYNODIC_DAYS = 29.530588853;
+
+    /** v0.250.0: el nombre de la fase, en los dos idiomas del gabinete. */
+    private static String moonName(double phase, boolean en) {
+        if (phase < 0.03 || phase > 0.97) return en ? "new" : "nueva";
+        if (phase < 0.47) return en ? "waxing" : "creciente";
+        if (phase < 0.53) return en ? "full" : "llena";
+        return en ? "waning" : "menguante";
+    }
+
+    /** v0.250.0: fase lunar real, 0 = nueva, 0.5 = llena. */
+    public static double moonPhase(long nowMs) {
+        double days = (nowMs - NEW_MOON_EPOCH_MS) / 86_400_000.0;
+        double phase = (days / SYNODIC_DAYS) % 1.0;
+        return phase < 0 ? phase + 1.0 : phase;
+    }
+
+    /**
+     * v0.250.0: la ventanilla de la luna, con el terminador donde le toca.
+     * Se dibuja fila por fila para que el borde quede redondo y barato.
+     */
+    private static void drawMoonAperture(GuiGraphics g, int mcxc, int mcy, int r, long now) {
+        double phase = moonPhase(now);
+        double ang = phase * 2.0 * Math.PI;
+        int term = (int) Math.round(Math.cos(ang) * r);
+        boolean waxing = phase < 0.5;
+        int dark = 0xFF2A1E10;
+        int lit = 0xFFE7D6AC;
+        for (int dy = -r; dy <= r; dy++) {
+            int half = (int) Math.floor(Math.sqrt(Math.max(0, r * r - dy * dy)));
+            int y = mcy + dy;
+            g.fill(mcxc - half, y, mcxc + half, y + 1, dark);
+            int from;
+            int to;
+            if (waxing) {
+                from = Math.max(-half, term);
+                to = half;
+            } else {
+                from = -half;
+                to = Math.min(half, -term);
+            }
+            if (to > from) g.fill(mcxc + from, y, mcxc + to, y + 1, lit);
+        }
+        // Aro de laton de la ventanilla.
+        for (int dy = -r - 1; dy <= r + 1; dy++) {
+            int half = (int) Math.floor(Math.sqrt(Math.max(0, (r + 1) * (r + 1) - dy * dy)));
+            int y = mcy + dy;
+            g.fill(mcxc - half, y, mcxc - half + 1, y + 1, COLOR_BRASS_DARK);
+            g.fill(mcxc + half - 1, y, mcxc + half, y + 1, COLOR_BRASS_DARK);
+        }
+        g.fill(mcxc - r - 1, mcy - r - 1, mcxc + r + 2, mcy - r, COLOR_BRASS_DARK);
+        g.fill(mcxc - r - 1, mcy + r + 1, mcxc + r + 2, mcy + r + 2, COLOR_BRASS_DARK);
     }
 
     private static int computeSecondPosition(long now) {
@@ -389,8 +613,8 @@ public class PocketWatchRenderer {
     /** Devuelve true si la hora actual del reloj esta cerca de las 12 (11:52-12:08).
      *  Usado por LivingAtmosphere/AtmosphereRenderer para efecto vela. */
     public static boolean isNearNoon() {
-        if (hourIndex < 0) return false;
-        int[] hour = HOUR_POOL[hourIndex];
+        // v0.252.0: ahora depende de la hora de verdad, no de una lista.
+        int[] hour = getCurrentHour();
         int hh = hour[0];
         int mm = hour[1];
         // Convertir a minutos totales

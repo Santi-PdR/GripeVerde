@@ -2,9 +2,12 @@ package com.eternalcraft.gripeverde.client.lore;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonParser;
 
 import java.io.IOException;
 import java.io.Reader;
+import java.math.BigDecimal;
 import java.nio.ByteBuffer;
 import java.nio.channels.FileChannel;
 import java.nio.charset.StandardCharsets;
@@ -58,6 +61,7 @@ public final class ChroniclerMemory {
     }
 
     private static Data data = null;
+    private static boolean readOnlyForNewerSchema;
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     private static final org.slf4j.Logger LOGGER = com.mojang.logging.LogUtils.getLogger();
     private static final String MEMORY_FILE = "gripeverde-memory.json";
@@ -69,6 +73,7 @@ public final class ChroniclerMemory {
      * v0.23.1: version del esquema de la memoria. Cuando el esquema crezca hay
      * que subir esta constante y encadenar el paso N -> N+1 en migrate().
      */
+    static final int MAX_PENDING_NOTES = 256;
     private static final int MAX_FIELD_GUIDE_SCROLL = 100000;
     private static final int MAX_FIELD_GUIDE_SECTION = 100;
     private static final int MAX_FIELD_GUIDE_PROGRESS = 10000;
@@ -113,9 +118,15 @@ public final class ChroniclerMemory {
         if (parsed.firstVisitDay < 0L && parsed.lastVisitDay >= 0L) {
             parsed.firstVisitDay = parsed.lastVisitDay;
         }
-        parsed.counters.values().removeIf(java.util.Objects::isNull);
-        if (parsed.pendingNotes.size() > 256) {
-            parsed.pendingNotes = new ArrayList<>(parsed.pendingNotes.subList(0, 256));
+        parsed.discovered.removeIf(id -> !validId(id));
+        parsed.collectibles.removeIf(id -> !validId(id));
+        // Limpiar antes de aplicar los limites: los huecos no deben desplazar
+        // notas/firmas validas que aparezcan despues en un archivo antiguo.
+        parsed.pendingNotes.removeIf(id -> !validId(id));
+        parsed.guestbook.removeIf(java.util.Objects::isNull);
+        parsed.counters.entrySet().removeIf(entry -> !validId(entry.getKey()) || entry.getValue() == null);
+        if (parsed.pendingNotes.size() > MAX_PENDING_NOTES) {
+            parsed.pendingNotes = new ArrayList<>(parsed.pendingNotes.subList(0, MAX_PENDING_NOTES));
         }
         if (parsed.guestbook.size() > 4096) {
             parsed.guestbook = new ArrayList<>(parsed.guestbook.subList(0, 4096));
@@ -142,15 +153,73 @@ public final class ChroniclerMemory {
                 parsed.version, SCHEMA_VERSION);
             return;
         }
+        // No recorrer miles de millones de pasos desde un version negativo.
+        // El primer esquema soportado es 1, tambien para metadatos invalidos.
+        parsed.version = Math.max(1, parsed.version);
         while (parsed.version < SCHEMA_VERSION) {
             // v0.40.0 agrega un ancla de capitulo; los datos viejos conservan el fallback por pixeles.
             parsed.version++;
         }
     }
 
+    private static final class NewerSchemaException extends IOException {
+        private NewerSchemaException(String version) {
+            super("Esquema de memoria no soportado: " + version);
+        }
+    }
+
+    private static void rejectNewerSchema(JsonElement root) throws NewerSchemaException {
+        if (root == null || !root.isJsonObject()) return;
+        JsonElement version = root.getAsJsonObject().get("version");
+        if (version == null || !version.isJsonPrimitive()) return;
+        try {
+            // Comprobar antes de deserializar Data: una version futura puede
+            // cambiar tambien el tipo de campos que este mod ya conoce.
+            if (new BigDecimal(version.getAsString()).compareTo(BigDecimal.valueOf(SCHEMA_VERSION)) > 0) {
+                throw new NewerSchemaException(version.getAsString());
+            }
+        } catch (NumberFormatException invalidVersion) {
+            // Los metadatos invalidos siguen la recuperacion habitual de JSON.
+        }
+    }
+
+    private static void protectNewerSchema(Path path, NewerSchemaException reason) {
+        if (!readOnlyForNewerSchema) {
+            LOGGER.warn("[GripeVerde] {} en {}. Memoria de solo lectura durante esta sesion; no se guardaran cambios.",
+                reason.getMessage(), path);
+        }
+        readOnlyForNewerSchema = true;
+        savePending = false;
+    }
+
+    /** Revisar tambien temporal y respaldo antes de truncarlos o reemplazarlos. */
+    private static boolean canWriteKnownSchemas() {
+        if (readOnlyForNewerSchema) return false;
+        if (data != null && data.version > SCHEMA_VERSION) {
+            protectNewerSchema(configPath(MEMORY_FILE), new NewerSchemaException(Integer.toString(data.version)));
+            return false;
+        }
+        for (String file : new String[] {MEMORY_FILE, TEMP_FILE, BACKUP_FILE}) {
+            Path path = configPath(file);
+            if (!Files.isRegularFile(path)) continue;
+            try (Reader reader = Files.newBufferedReader(path, StandardCharsets.UTF_8)) {
+                rejectNewerSchema(JsonParser.parseReader(reader));
+            } catch (NewerSchemaException newer) {
+                protectNewerSchema(path, newer);
+                return false;
+            } catch (Exception unreadable) {
+                // No confundir JSON danado con un esquema conocido mas nuevo.
+                // load/writeNow conservan su tratamiento de copias invalidas.
+            }
+        }
+        return true;
+    }
+
     private static Data readData(Path path) throws IOException {
         try (Reader reader = Files.newBufferedReader(path, StandardCharsets.UTF_8)) {
-            return sanitize(GSON.fromJson(reader, Data.class));
+            JsonElement root = JsonParser.parseReader(reader);
+            rejectNewerSchema(root);
+            return sanitize(GSON.fromJson(root, Data.class));
         }
     }
 
@@ -170,6 +239,7 @@ public final class ChroniclerMemory {
 
     private static synchronized void load() {
         data = new Data();
+        if (!canWriteKnownSchemas()) return;
         Path primary = configPath(MEMORY_FILE);
         Path temporary = configPath(TEMP_FILE);
         Path backup = configPath(BACKUP_FILE);
@@ -180,6 +250,9 @@ public final class ChroniclerMemory {
         if (primaryExists) {
             try {
                 data = readData(primary);
+                return;
+            } catch (NewerSchemaException newer) {
+                protectNewerSchema(primary, newer);
                 return;
             } catch (Throwable primaryFailure) {
                 primaryKnownCorrupt = true;
@@ -195,6 +268,9 @@ public final class ChroniclerMemory {
             try {
                 recovered = readData(temporary);
                 recoveredFrom = TEMP_FILE;
+            } catch (NewerSchemaException newer) {
+                protectNewerSchema(temporary, newer);
+                return;
             } catch (Throwable temporaryFailure) {
                 LOGGER.warn("[GripeVerde] El temporal de memoria interrumpido no es valido", temporaryFailure);
             }
@@ -203,6 +279,9 @@ public final class ChroniclerMemory {
             try {
                 recovered = readData(backup);
                 recoveredFrom = BACKUP_FILE;
+            } catch (NewerSchemaException newer) {
+                protectNewerSchema(backup, newer);
+                return;
             } catch (Throwable backupFailure) {
                 LOGGER.error("[GripeVerde] El respaldo de memoria tampoco es valido", backupFailure);
             }
@@ -221,7 +300,7 @@ public final class ChroniclerMemory {
     }
 
     public static synchronized void save() {
-        if (data == null) return;
+        if (data == null || readOnlyForNewerSchema) return;
         // Escritura diferida (maximo una cada 2 s); el cierre fuerza lo pendiente.
         savePending = true;
         long now = System.currentTimeMillis();
@@ -258,7 +337,7 @@ public final class ChroniclerMemory {
      * reemplaza el JSON principal atomicamente cuando el sistema lo permite.
      */
     private static synchronized void writeNow() {
-        if (data == null) return;
+        if (data == null || !canWriteKnownSchemas()) return;
         Path primary = configPath(MEMORY_FILE);
         Path backup = configPath(BACKUP_FILE);
         Path temporary = configPath(TEMP_FILE);
@@ -286,6 +365,9 @@ public final class ChroniclerMemory {
                         // A blocked backup must not prevent the new atomic save from completing.
                         LOGGER.warn("[GripeVerde] No se pudo actualizar el respaldo de memoria", backupFailure);
                     }
+                } catch (NewerSchemaException newer) {
+                    protectNewerSchema(primary, newer);
+                    return;
                 } catch (Throwable invalidPrimary) {
                     primaryKnownCorrupt = true;
                     LOGGER.warn("[GripeVerde] La memoria principal cambio fuera del juego y no es valida; no se reemplazara el respaldo", invalidPrimary);
@@ -315,25 +397,33 @@ public final class ChroniclerMemory {
     private static long lastSaveMs = 0L;
 
     /** Al cerrar el juego se escribe todo cambio pendiente. */
-    public static synchronized void flushForShutdown() {
-        // Espera a que termine cualquier escritura en vuelo del executor y
-        // solo entonces escribe en linea lo que haya quedado pendiente.
+    public static void flushForShutdown() {
+        // No mantener el monitor durante awaitTermination: writeNow tambien
+        // lo necesita y el worker no podria terminar mientras esperamos aqui.
         WRITER.shutdown();
         try {
             WRITER.awaitTermination(3L, java.util.concurrent.TimeUnit.SECONDS);
         } catch (InterruptedException ie) {
             Thread.currentThread().interrupt();
         }
-        if (savePending) writeNow();
+        // El worker pudo completar la escritura mientras esperabamos. Leer el
+        // pendiente y hacer el ultimo intento bajo el mismo monitor que el.
+        synchronized (ChroniclerMemory.class) {
+            if (savePending) writeNow();
+        }
     }
 
     // ── Sesiones ────────────────────────────────────────────────────────────
 
     /** Debe llamarse UNA vez por sesion (init del Title). Calcula saludo, racha, polvo. */
     public static synchronized void beginSession() {
+        beginSessionOn(LocalDate.now().toEpochDay());
+    }
+
+    /** Called under the memory monitor; explicit day keeps boundary checks deterministic. */
+    private static void beginSessionOn(long today) {
         Data d = get();
-        long today = LocalDate.now().toEpochDay();
-        d.visitCount++;
+        if (d.visitCount < Long.MAX_VALUE) d.visitCount++;
 
         if (d.firstVisitDay < 0) {
             d.firstVisitDay = today;
@@ -343,11 +433,13 @@ public final class ChroniclerMemory {
             sessionAbsenceDays = 0L;
         } else {
             long prev = d.lastVisitDay;
-            sessionAbsenceDays = today - prev;
-            if (sessionAbsenceDays <= 0) {
-                sessionGreetingKind = 3; // mismo dia, otra vigilia
+            // Una fecha ausente no demuestra una ausencia larga; una fecha
+            // futura (p. ej. por cambio del reloj) tampoco cuenta dias negativos.
+            sessionAbsenceDays = prev < 0L ? 0L : Math.max(0L, today - prev);
+            if (sessionAbsenceDays == 0L) {
+                sessionGreetingKind = 3; // mismo dia o sin ausencia comprobable
             } else if (sessionAbsenceDays == 1L) {
-                d.streak++;
+                if (d.streak < Integer.MAX_VALUE) d.streak++;
                 sessionGreetingKind = 2;
             } else {
                 d.streak = 1;
@@ -397,13 +489,18 @@ public final class ChroniclerMemory {
         return false;
     }
 
+    private static boolean validId(String id) {
+        return id != null && !id.isBlank();
+    }
+
     // ── Descubrimientos ─────────────────────────────────────────────────────
 
     public static synchronized boolean isDiscovered(String id) {
-        return get().discovered.contains(id);
+        return validId(id) && get().discovered.contains(id);
     }
 
     public static synchronized void markDiscovered(String id) {
+        if (!validId(id)) return;
         Data d = get();
         if (d.discovered.add(id)) save();
     }
@@ -420,10 +517,11 @@ public final class ChroniclerMemory {
     // ── Objetos del cajon ───────────────────────────────────────────────────
 
     public static synchronized boolean hasCollectible(String id) {
-        return get().collectibles.contains(id);
+        return validId(id) && get().collectibles.contains(id);
     }
 
     public static synchronized void addCollectible(String id) {
+        if (!validId(id)) return;
         Data d = get();
         if (d.collectibles.add(id)) save();
     }
@@ -435,14 +533,17 @@ public final class ChroniclerMemory {
     // ── Contadores ──────────────────────────────────────────────────────────
 
     public static synchronized int counter(String key) {
+        if (!validId(key)) return 0;
         Integer v = get().counters.get(key);
         return v == null ? 0 : v;
     }
 
     /** Incrementa un contador persistente y devuelve su nuevo valor. */
     public static synchronized int bump(String key) {
+        if (!validId(key)) return 0;
         Data d = get();
         Integer v = d.counters.get(key);
+        if (v != null && v == Integer.MAX_VALUE) return Integer.MAX_VALUE;
         int nv = (v == null ? 0 : v) + 1;
         d.counters.put(key, nv);
         save();
@@ -450,6 +551,7 @@ public final class ChroniclerMemory {
     }
 
     public static synchronized void setCounter(String key, int value) {
+        if (!validId(key)) return;
         Data d = get();
         d.counters.put(key, value);
         save();

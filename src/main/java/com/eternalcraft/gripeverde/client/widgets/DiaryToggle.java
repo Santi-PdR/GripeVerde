@@ -1,7 +1,11 @@
 package com.eternalcraft.gripeverde.client.widgets;
 
+import com.eternalcraft.gripeverde.client.render.DiaryChrome;
+
 import com.eternalcraft.gripeverde.client.audio.UiSounds;
 import com.eternalcraft.gripeverde.client.render.DiaryTheme;
+import com.eternalcraft.gripeverde.client.render.PaperTexture;
+import com.eternalcraft.gripeverde.client.render.DiaryTypography;
 import com.eternalcraft.gripeverde.client.util.EasedValue;
 import com.eternalcraft.gripeverde.client.util.MotionPolicy;
 import net.minecraft.client.Minecraft;
@@ -33,6 +37,10 @@ public class DiaryToggle extends AbstractButton {
     private final Supplier<Boolean> valueGetter;
     private final Consumer<Boolean> valueSetter;
     private final Component baseLabel;
+    // v0.194.0: el rotulo y el valor se traducen una vez, no en cada cuadro.
+    private final String baseLabelStr;
+    private Component cachedValLabel;
+    private String cachedValStr;
     private final Function<Boolean, Component> valueFormatter;
     private final Runnable onChanged; // opcional, se invoca despues del set()
 
@@ -60,10 +68,11 @@ public class DiaryToggle extends AbstractButton {
                        Component baseLabel,
                        Function<Boolean, Component> valueFormatter,
                        Runnable onChanged) {
-        super(x, y, w, h, baseLabel);
+        super(x, y, w, h, baseLabel == null ? Component.empty() : baseLabel);
         this.valueGetter = valueGetter;
         this.valueSetter = valueSetter;
-        this.baseLabel = baseLabel;
+        this.baseLabel = baseLabel == null ? Component.empty() : baseLabel;
+        this.baseLabelStr = this.baseLabel.getString();
         this.valueFormatter = valueFormatter != null ? valueFormatter : DiaryToggle::defaultFormatter;
         this.onChanged = onChanged;
         updateNarrationMessage();
@@ -81,15 +90,23 @@ public class DiaryToggle extends AbstractButton {
     }
 
     private void updateNarrationMessage() {
-        this.setMessage(Component.empty()
-            .append(this.baseLabel)
-            .append(": ")
-            .append(this.valueFormatter.apply(this.valueGetter.get())));
+        refreshValue(Boolean.TRUE.equals(this.valueGetter.get()));
+    }
+
+    private void refreshValue(boolean value) {
+        Component label = this.valueFormatter.apply(value);
+        if (label == null) label = defaultFormatter(value);
+        String text = label.getString();
+        if (label.equals(this.cachedValLabel) && text.equals(this.cachedValStr)) return;
+        this.cachedValLabel = label;
+        this.cachedValStr = text;
+        this.setMessage(Component.empty().append(this.baseLabel).append(": ").append(label));
     }
 
     @Override
     public void onPress() {
-        boolean current = this.valueGetter.get();
+        if (!this.active || !this.visible) return;
+        boolean current = Boolean.TRUE.equals(this.valueGetter.get());
         this.valueSetter.accept(!current);
         updateNarrationMessage();
         if (this.onChanged != null) this.onChanged.run();
@@ -97,7 +114,7 @@ public class DiaryToggle extends AbstractButton {
 
     @Override
     public void playDownSound(SoundManager sm) {
-        UiSounds.toggle();
+        try { UiSounds.toggle(); } catch (RuntimeException unavailable) { /* Keep the setting operable. */ }
     }
 
     @Override
@@ -106,20 +123,29 @@ public class DiaryToggle extends AbstractButton {
         int y = this.getY();
         int w = this.width;
         int h = this.height;
+        if (g == null || !this.visible || w <= 0 || h <= 0) {
+            wasHovered = false;
+            hoverAnim.snapTo(false);
+            return;
+        }
 
         boolean hovered = this.isHoveredOrFocused() && this.active;
-        if (hovered && !wasHovered) UiSounds.playHover();
+        if (hovered && !wasHovered) {
+            try { UiSounds.playHover(); } catch (RuntimeException unavailable) { /* Text and focus stay visible. */ }
+        }
         wasHovered = hovered;
 
         Minecraft mc = Minecraft.getInstance();
         boolean motionDisabled = (mc != null && mc.level != null) || MotionPolicy.isReduced();
-        if (motionDisabled) hoverAnim.snapTo(hovered);
-        else {
-            hoverAnim.setTarget(hovered);
-            hoverAnim.tick(partialTick / 20f);
-        }
+        hoverAnim.animate(hovered, motionDisabled || !this.active);
         float t = hoverAnim.getEased();
-        boolean value = this.valueGetter.get();
+        boolean value = Boolean.TRUE.equals(this.valueGetter.get());
+        refreshValue(value);
+
+        if (w < 5 || h < 5) {
+            g.fill(x, y, x + w, y + h, DiaryTheme.PAPER_STAINED);
+            return;
+        }
 
         int outerShadow = DiaryTheme.withAlpha(DiaryTheme.INK_BLACK, 96);
         g.fill(x + 2, y + h, x + w + 1, y + h + 2, outerShadow);
@@ -135,33 +161,48 @@ public class DiaryToggle extends AbstractButton {
 
         int accent = value ? DiaryTheme.REDCOAT : DiaryTheme.SEPIA_MID;
         int borderColor = hoverAnim.lerpColor(DiaryTheme.SEPIA_DARK, this.active ? accent : DiaryTheme.SEPIA_MID);
-        g.fill(x, y, x + w, y + 1, borderColor);
-        g.fill(x, y + h - 1, x + w, y + h, borderColor);
-        g.fill(x, y, x + 1, y + h, borderColor);
-        g.fill(x + w - 1, y, x + w, y + h, borderColor);
+        // v0.235.0: mismo filete a mano que los botones.
+        PaperTexture.drawWornBorder(g, x, y, w, h, borderColor, x * 31 + y * 17 + w);
 
-        Font font = Minecraft.getInstance().font;
-        Component valLabel = this.valueFormatter.apply(value);
-        String labelStr = this.baseLabel.getString();
-        String valStr = valLabel.getString();
-        int plateW = 66;
+        // Static focus stays inside the hitbox, including compact controls.
+        if (this.active && this.isFocused() && !this.isMouseOver(mouseX, mouseY)) {
+            int focus = 0xFFD0A04A;
+            g.fill(x, y, x + w, y + 1, focus);
+            g.fill(x, y + h - 1, x + w, y + h, focus);
+            g.fill(x, y, x + 1, y + h, focus);
+            g.fill(x + w - 1, y, x + w, y + h, focus);
+        }
+
+        if (mc == null || mc.font == null) return;
+        Font font = mc.font;
+        String labelStr = this.baseLabelStr;
+        String valStr = this.cachedValStr;
+        if (h < font.lineHeight || w <= 0) return;
+        if (w < 150 || h < Math.max(18, font.lineHeight + 8)) {
+            int contentY = y + (h - font.lineHeight) / 2;
+            int labelColor = this.active ? DiaryTheme.INK : DiaryTheme.withAlpha(DiaryTheme.SEPIA_MID, 120);
+            int valueColor = this.active && value ? DiaryTheme.REDCOAT : labelColor;
+            renderCompactText(g, font, x, contentY, w, labelStr, valStr, labelColor, valueColor);
+            return;
+        }
+        // Localized states need more than a fixed 42 px text slot; keep at
+        // least half the control available for the option label and margins.
+        int plateW = Math.min(Math.max(48, DiaryChrome.widthCached(font, valStr) + 24), w / 2);
         int paddingH = 10;
         int maxLabelW = Math.max(24, w - plateW - paddingH * 2 - 8);
-        if (font.width(labelStr) > maxLabelW) {
-            String ellipsis = "...";
-            int room = Math.max(0, maxLabelW - font.width(ellipsis));
-            labelStr = font.plainSubstrByWidth(labelStr, room) + ellipsis;
-        }
+        if (DiaryChrome.widthCached(font, labelStr) > maxLabelW) {
+            labelStr = DiaryTypography.fitString(font, labelStr, maxLabelW);
+        }   // el recorte ya queda memorizado en DiaryTypography
 
         int contentY = y + (h - font.lineHeight) / 2;
         int labelColor = hoverAnim.lerpColor(DiaryTheme.INK, DiaryTheme.INK_BLACK);
         if (!this.active) labelColor = DiaryTheme.withAlpha(DiaryTheme.SEPIA_MID, 120);
-        g.drawString(font, labelStr, x + paddingH, contentY, labelColor, false);
+        DiaryTypography.draw(g, font, labelStr, x + paddingH, contentY, labelColor);
 
         // placa mecanica a la derecha
         int plateX = x + w - plateW - 8;
-        int plateY = y + 4;
-        int plateH = h - 8;
+        int plateH = Math.min(h - 4, Math.max(font.lineHeight + 2, h - 8));
+        int plateY = y + (h - plateH) / 2;
         g.fill(plateX, plateY, plateX + plateW, plateY + plateH, 0xFFE3D5B2);
         g.fill(plateX, plateY, plateX + plateW, plateY + 1, DiaryTheme.withAlpha(DiaryTheme.BRONZE, 130));
         g.fill(plateX, plateY + plateH - 1, plateX + plateW, plateY + plateH, DiaryTheme.withAlpha(DiaryTheme.BRONZE_DARK, 150));
@@ -184,19 +225,35 @@ public class DiaryToggle extends AbstractButton {
         int valColor = !this.active
             ? DiaryTheme.withAlpha(DiaryTheme.SEPIA_MID, 120)
             : (value ? hoverAnim.lerpColor(DiaryTheme.REDCOAT_DARK, DiaryTheme.REDCOAT) : DiaryTheme.SEPIA_MID);
-        int valW = font.width(valStr);
-        g.drawString(font, valStr, plateX + Math.max(5, (plateW - 16 - valW) / 2), contentY, valColor, false);
+        valStr = DiaryTypography.fitString(font, valStr, plateW - 24);
+        int valW = DiaryChrome.widthCached(font, valStr);
+        DiaryTypography.draw(g, font, valStr, plateX + Math.max(5, (plateW - 16 - valW) / 2), contentY, valColor);
 
         if (t > 0.1f && this.active) {
             int underlineY = contentY + font.lineHeight;
             int underlineAlpha = (int) (t * 180);
-            g.fill(x + paddingH, underlineY, x + paddingH + Math.min(maxLabelW, font.width(labelStr)), underlineY + 1,
+            g.fill(x + paddingH, underlineY, x + paddingH + Math.min(maxLabelW, DiaryChrome.widthCached(font, labelStr)), underlineY + 1,
                 DiaryTheme.withAlpha(accent, underlineAlpha));
         }
     }
 
+    /** Keep the state readable first; the full label remains in narration. */
+    private static void renderCompactText(GuiGraphics g, Font font, int x, int y, int width,
+                                          String label, String value, int labelColor, int valueColor) {
+        int padding = Math.min(6, Math.max(0, width / 4));
+        int available = Math.max(0, width - padding * 2);
+        String shownValue = DiaryTypography.fitString(font, value, available);
+        int valueWidth = DiaryChrome.widthCached(font, shownValue);
+        int labelRoom = Math.max(0, available - valueWidth - 6);
+        String shownLabel = DiaryTypography.fitString(font, label, labelRoom);
+        if (!shownLabel.isEmpty()) DiaryTypography.draw(g, font, shownLabel, x + padding, y, labelColor);
+        if (!shownValue.isEmpty()) DiaryTypography.draw(g, font, shownValue,
+            x + width - padding - valueWidth, y, valueColor);
+    }
+
     @Override
     protected void updateWidgetNarration(NarrationElementOutput out) {
+        updateNarrationMessage();
         this.defaultButtonNarrationText(out);
     }
 }

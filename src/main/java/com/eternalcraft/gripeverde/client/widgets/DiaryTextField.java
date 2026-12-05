@@ -1,6 +1,9 @@
 package com.eternalcraft.gripeverde.client.widgets;
 
 import com.eternalcraft.gripeverde.client.render.DiaryTheme;
+import com.eternalcraft.gripeverde.client.render.PaperTexture;
+import com.eternalcraft.gripeverde.client.util.EasedValue;
+import com.eternalcraft.gripeverde.client.util.MotionPolicy;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.EditBox;
@@ -22,10 +25,12 @@ import java.util.function.BiFunction;
  * Estrategia: usar getters publicos donde existen (getValue, getCursorPosition,
  * getInnerWidth) y reflection SOLO para los pocos campos privados que
  * necesitamos (highlightPos, frame, displayPos, isEditable, hint, formatter),
- * resueltos por scan de fields declarados en EditBox.class (sin herencia)
- * filtrando por tipo esperado. Esto evita colisiones con fields ambiguos.
+ * resueltos por nombre oficial/SRG en EditBox.class (sin herencia), validando
+ * el tipo esperado. No se adivinan campos por tipo: varios int son ambiguos.
  */
 public class DiaryTextField extends EditBox {
+
+    private final EasedValue focusInk = new EasedValue(5f);
 
     // Reflection cache (solo EditBox, no superclases)
     private static Field FIELD_HIGHLIGHT;
@@ -38,23 +43,34 @@ public class DiaryTextField extends EditBox {
 
     public DiaryTextField(Font font, int x, int y, int w, int h, Component narration) {
         super(font, x, y, w, h, narration);
-        this.setBordered(false);
+        this.setBordered(true);
         this.setTextColor(DiaryTheme.INK);
         this.setTextColorUneditable(DiaryTheme.SEPIA_MID);
         initReflectionOnce();
+    }
+
+    /**
+     * En EditBox, bordered también controla el inset de clic y getInnerWidth.
+     * Nuestro renderer siempre usa 4 px de margen: conservar esa geometría
+     * aunque un helper cosmético quite el fondo de los EditBox vanilla.
+     * No aparece el borde vanilla, porque renderWidget no llama al del padre.
+     */
+    @Override
+    public void setBordered(boolean bordered) {
+        super.setBordered(true);
     }
 
     private static void initReflectionOnce() {
         if (REFLECTION_INITED) return;
         REFLECTION_INITED = true;
 
-        // Buscar por nombre oficial primero, luego SRG, luego scan por tipo
-        FIELD_HIGHLIGHT   = findIntField("highlightPos", "f_94105_");
-        FIELD_FRAME       = findIntField("frame",        "f_94100_");
-        FIELD_DISPLAY_POS = findIntField("displayPos",   "f_94103_");
-        FIELD_IS_EDITABLE = findBoolField("isEditable",  "f_94101_");
-        FIELD_HINT        = findObjField("hint",         "f_169007_", Component.class);
-        FIELD_FORMATTER   = findObjField("formatter",    "f_94108_",  BiFunction.class);
+        // Minecraft 1.20.1: nombre oficial primero, luego SRG exacto y tipo.
+        FIELD_HIGHLIGHT   = findIntField("highlightPos", "f_94102_");
+        FIELD_FRAME       = findIntField("frame",        "f_94095_");
+        FIELD_DISPLAY_POS = findIntField("displayPos",   "f_94100_");
+        FIELD_IS_EDITABLE = findBoolField("isEditable",  "f_94098_");
+        FIELD_HINT        = findObjField("hint",         "f_256828_", Component.class);
+        FIELD_FORMATTER   = findObjField("formatter",    "f_94091_",  BiFunction.class);
     }
 
     private static Field findIntField(String official, String srg) {
@@ -87,6 +103,12 @@ public class DiaryTextField extends EditBox {
         return null;
     }
 
+    // v0.215.0: memoria del recorte visible (ver renderWidget).
+    private String lastVisibleValue;
+    private int lastVisibleDisplayPos = Integer.MIN_VALUE;
+    private int lastVisibleInnerW = Integer.MIN_VALUE;
+    private String lastVisibleText = "";
+
     private int readInt(Field f, int fallback) {
         if (f == null) return fallback;
         try { return f.getInt(this); } catch (Throwable ignored) { return fallback; }
@@ -106,7 +128,10 @@ public class DiaryTextField extends EditBox {
 
     @Override
     public void renderWidget(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        if (!this.isVisible()) return;
+        if (!this.isVisible()) {
+            focusInk.snapTo(false);
+            return;
+        }
 
         int x = this.getX();
         int y = this.getY();
@@ -114,6 +139,7 @@ public class DiaryTextField extends EditBox {
         int h = this.height;
 
         boolean focused = this.isFocused();
+        focusInk.animate(focused, MotionPolicy.isReduced());
 
         // ---- FONDO PERGAMINO ----
         g.fill(x, y, x + w, y + h, DiaryTheme.PAPER_STAINED);
@@ -122,15 +148,22 @@ public class DiaryTextField extends EditBox {
         g.fill(x, y + h - 1, x + w, y + h, DiaryTheme.withAlpha(DiaryTheme.SEPIA_DARK, 60));
 
         // ---- BORDE ----
+        // v0.238.0: el campo tambien lleva el filete a mano; el marco recto
+        // delataba la caja igual que en los botones.
         int borderColor = focused ? DiaryTheme.REDCOAT_DARK : DiaryTheme.SEPIA_DARK;
-        g.fill(x, y, x + w, y + 1, borderColor);
-        g.fill(x, y + h - 1, x + w, y + h, borderColor);
-        g.fill(x, y, x + 1, y + h, borderColor);
-        g.fill(x + w - 1, y, x + w, y + h, borderColor);
+        PaperTexture.drawWornBorder(g, x, y, w, h, borderColor, x * 31 + y * 17 + w);
 
         g.fill(x + 4, y + h - 4, x + w - 4, y + h - 3, DiaryTheme.withAlpha(DiaryTheme.SEPIA_DARK, 38));
         g.fill(x + 3, y + 4, x + 4, y + h - 4, DiaryTheme.withAlpha(DiaryTheme.SEPIA_DARK, 45));
         g.fill(x + w - 4, y + 4, x + w - 3, y + h - 4, DiaryTheme.withAlpha(DiaryTheme.PAPER_DARK, 55));
+        // The active writing line grows from the center, entirely inside the field.
+        int inkWidth = Math.round(Math.max(0, w - 8) * focusInk.getEased());
+        if (inkWidth > 0 && h >= 12) {
+            int inkX = x + (w - inkWidth) / 2;
+            g.fill(inkX, y + h - 3, inkX + inkWidth, y + h - 2,
+                DiaryTheme.withAlpha(DiaryTheme.REDCOAT_DARK, 170));
+        }
+
 
         // ---- LECTURA DE ESTADO ----
         Font font = net.minecraft.client.Minecraft.getInstance().font;
@@ -152,8 +185,19 @@ public class DiaryTextField extends EditBox {
         int innerX = x + 4;
         int innerY = y + (h - 8) / 2;
 
-        String tail = value.substring(displayPos);
-        String visible = font.plainSubstrByWidth(tail, innerW);
+        // v0.215.0: mientras el texto, el desplazamiento y el ancho no cambien, el
+        // recorte visible es el mismo; no se vuelve a partir ni a medir.
+        String visible;
+        if (value == lastVisibleValue && displayPos == lastVisibleDisplayPos
+                && innerW == lastVisibleInnerW) {
+            visible = lastVisibleText;
+        } else {
+            visible = font.plainSubstrByWidth(value.substring(displayPos), innerW);
+            lastVisibleValue = value;
+            lastVisibleDisplayPos = displayPos;
+            lastVisibleInnerW = innerW;
+            lastVisibleText = visible;
+        }
 
         int cursorRel = cursor - displayPos;
         boolean cursorInside = cursorRel >= 0 && cursorRel <= visible.length();
@@ -168,7 +212,8 @@ public class DiaryTextField extends EditBox {
             if (selEndRel > selStartRel) {
                 int sx1 = innerX + font.width(visible.substring(0, selStartRel));
                 int sx2 = innerX + font.width(visible.substring(0, selEndRel));
-                g.fill(sx1, innerY - 1, sx2, innerY + 9, 0x60422810);
+                g.fill(sx1, innerY - 1, sx2, innerY + 9, 0x505F7139);
+                g.fill(sx1, innerY + 8, sx2, innerY + 9, 0x806A512A);
             }
         }
 
@@ -179,7 +224,7 @@ public class DiaryTextField extends EditBox {
 
             FormattedCharSequence preSeq = formatSafe(pre, displayPos);
             int afterX = g.drawString(font, preSeq, innerX, innerY, textColor, false);
-            cursorX = cursorInside ? afterX : afterX;
+            cursorX = afterX;
 
             if (!post.isEmpty()) {
                 FormattedCharSequence postSeq = formatSafe(post, cursor);
@@ -188,12 +233,18 @@ public class DiaryTextField extends EditBox {
         }
 
         // ---- HINT ----
-        if (value.isEmpty() && hint != null && !focused) {
-            g.drawString(font, hint, innerX, innerY, DiaryTheme.SEPIA_MID, false);
+        if (value.isEmpty() && hint != null) {
+            // Keep the prompt visible when the screen initially focuses an empty field.
+            // Reserve the insertion caret's column and fit even long translated hints.
+            int hintX = innerX + (focused ? 7 : 0);
+            int hintRoom = Math.max(0, innerW - (hintX - innerX));
+            String hintText = font.plainSubstrByWidth(hint.getString(), hintRoom);
+            if (!hintText.isEmpty()) g.drawString(font,
+                FormattedCharSequence.forward(hintText, Style.EMPTY), hintX, innerY, DiaryTheme.SEPIA_MID, false);
         }
 
         // ---- CURSOR ----
-        boolean cursorBlink = focused && ((frame / 6) % 2 == 0);
+        boolean cursorBlink = focused && editable && ((frame / 6) % 2 == 0);
         if (cursorBlink && cursorInside) {
             boolean cursorAtEnd = cursor >= value.length();
             if (cursorAtEnd) {
@@ -207,16 +258,34 @@ public class DiaryTextField extends EditBox {
     }
 
     private FormattedCharSequence formatSafe(String text, int startPos) {
-        if (FIELD_FORMATTER == null) {
-            return FormattedCharSequence.forward(text, Style.EMPTY);
-        }
-        try {
-            @SuppressWarnings("unchecked")
-            BiFunction<String, Integer, FormattedCharSequence> fn =
+        // Like vanilla, invoke the current formatter on every request. Its
+        // result can depend on external state, not only text/cursor offsets.
+        if (FIELD_FORMATTER != null) {
+            try {
+                @SuppressWarnings("unchecked")
+                BiFunction<String, Integer, FormattedCharSequence> fn =
                     (BiFunction<String, Integer, FormattedCharSequence>) FIELD_FORMATTER.get(this);
-            if (fn != null) return fn.apply(text, startPos);
-        } catch (Throwable ignored) {}
+                FormattedCharSequence seq = fn == null ? null : fn.apply(text, startPos);
+                if (seq != null) return seq;
+            } catch (Throwable ignored) {}
+        }
         return FormattedCharSequence.forward(text, Style.EMPTY);
+    }
+
+    /** Text and both selection endpoints, independent of screen geometry/focus. */
+    public record EditingState(String value, int cursor, int highlight) {}
+
+    public EditingState snapshotEditingState() {
+        int cursor = this.getCursorPosition();
+        return new EditingState(this.getValue(), cursor, readInt(FIELD_HIGHLIGHT, cursor));
+    }
+
+    /** Restore only after the new field's max length and responders are set. */
+    public void restoreEditingState(EditingState state) {
+        if (state == null) return;
+        this.setValue(state.value());
+        this.setCursorPosition(state.cursor());
+        this.setHighlightPos(state.highlight());
     }
 
     @Override

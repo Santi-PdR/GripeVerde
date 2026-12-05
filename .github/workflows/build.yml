@@ -2,9 +2,23 @@ name: Build GripeVerde
 
 on:
   push:
-    branches: [main]
+    # v0.182.0: la rama de la sesion tambien compila; antes solo main y los PR.
+    branches: [main, 'arena/**']
   pull_request:
   workflow_dispatch:
+    inputs:
+      deliver_verified_candidate:
+        description: 'Entregar solo el JAR cdb2649 verificado en Windows como prerelease (sin recompilar ni cambiar estable)'
+        type: boolean
+        default: false
+      publish_release:
+        description: 'Publicar el JAR como release de GitHub (descarga directa, sin zip)'
+        type: boolean
+        default: false
+      release_tag:
+        description: 'Tag del release; vacio usa la version de build.gradle con prefijo v'
+        required: false
+        default: ''
 
 permissions:
   contents: read
@@ -15,27 +29,392 @@ concurrency:
 
 jobs:
   build:
+    if: >-
+      inputs.deliver_verified_candidate != true &&
+      !(github.event_name == 'push' && github.ref == 'refs/heads/arena/48be547c-gripeverde' && startsWith(github.event.head_commit.message, '[deliver verified candidate cdb2649]'))
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    # El build ejecuta código del repo; conserva solo el token de lectura.
+    permissions:
+      contents: read
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        # Gradle executes repository code; do not persist the checkout token.
+        with:
+          persist-credentials: false
       - name: Set up Java 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@77dd5b2ce225ea11469928ac317850245a74ae78 # v6.2.0
         with:
           distribution: temurin
           java-version: '17'
       - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
+        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+      # v0.183.0: primero el lint (instantaneo) y despues Gradle; asi un import
+      # faltante no cuesta dos minutos de compilacion.
+      - name: Verify mirrored assets, localization and imports
+        run: python3 tools/verify_mirrors.py
+      - name: Test Java literal and comment lexing in mirrored checks
+        run: python3 tools/test_mirror_lexing.py
+      # v0.278.0: el lint barato de Java caza @Override huerfanos, variables
+      # repetidas y sentencias cortadas antes de gastar dos minutos de Gradle.
+      - name: Lint Java structure
+        run: python3 tools/lint_java.py
+      - name: Test finite audio gains and robust animation clocks
+        run: python3 tools/test_audio_primitives.py --require-java
+      - name: Test local music import, cancellation, persistence and playback ownership
+        run: python3 tools/test_local_music.py --require-java
+      - name: Test music library geometry, pagination, direct imports and confirmed deletion
+        run: python3 tools/test_music_library_screen.py --require-java
+      - name: Test optional Darkest Hours sound button without a dependency
+        run: python3 tools/test_optional_sound_button.py --require-java
+      - name: Test embedded runtime packaging, hashes and offline cache extraction
+        run: python3 tools/test_bundled_music_tools.py --require-java
+      - name: Test compact JAR size report and stale payload guards
+        run: python3 tools/test_mod_size_report.py
+      - name: Test confirmation decision safety and lifecycle
+        run: python3 tools/test_confirm_screen.py --require-java
+      - name: Test destructive debug shortcut focus, screen and held-key guards
+        run: python3 tools/test_debug_shortcut.py --require-java
+      - name: Test paper button registration, state, dynamic labels and weak ownership
+        run: python3 tools/test_paper_buttons.py --require-java
+      - name: Test chronicle layout, modal index, search, scroll and parent return
+        run: python3 tools/test_chronicle_safety.py --require-java
+      - name: Test notebook search presentation and Unicode queries
+        run: python3 tools/test_notebook_search.py --require-java
+      - name: Test death cause preservation across GUI resize
+        run: python3 tools/test_death_resize.py --require-java
+      - name: Test artifact installer transaction safety
+        run: python3 tools/test_artifact_installer.py
+      - name: Test public candidate credits, large mod lists, house layout and counters
+        run: python3 tools/test_public_candidate.py --require-java
+      - name: Test house profiles, sound samples and credits bookmarks
+        run: python3 tools/test_house_credits_tools.py --require-java
+      - name: Test full mod details, empty filters and independent scrolling
+        run: python3 tools/test_mod_details.py --require-java
+      - name: Test credits scrollbar drag, track seeking and input guards
+        run: python3 tools/test_credits_scrollbar.py --require-java
+      - name: Test partial world and server row clipping and failure cleanup
+        run: python3 tools/test_list_row_clipping.py --require-java
+      - name: Test pack screen layout, footer and icon-only native clipping
+        run: python3 tools/test_pack_screen.py --require-java
+      - name: Test list clipping, hover selection and server connection state
+        run: python3 tools/test_list_interaction.py --require-java
+      - name: Test pause geometry, hidden input and session-safe exit
+        run: python3 tools/test_pause_safety.py --require-java
+      - name: Test Controls and Skin grids at compact sizes
+        run: python3 tools/test_grid_option_screens.py --require-java
+      - name: Test local shell check runner
+        run: python3 tools/test_check_local.py
+      - name: Test Chat and Online layout, translated footer and skip state
+        run: python3 tools/test_simple_option_screens.py --require-java
+      - name: Test accessibility geometry and sound secret lifecycle
+        run: python3 tools/test_option_screen_safety.py --require-java
+      - name: Test world selection focus, scroll and row lookup
+        run: python3 tools/test_world_navigation.py --require-java
+      - name: Test server form layout at compact heights
+        run: python3 tools/test_server_form_layout.py --require-java
+      - name: Test server form completion and recent address input
+        run: python3 tools/test_server_forms.py --require-java
+      - name: Test text field state, Forge names and server form input
+        run: python3 tools/test_text_fields.py --require-java
+      - name: Test house audio volume wiring
+        run: python3 tools/test_house_audio.py --require-java
+      - name: Test button click animation acceptance
+        run: python3 tools/test_button_input.py --require-java
+      - name: Test compact button layouts and bounded typography
+        run: python3 tools/test_compact_buttons.py --require-java
+      - name: Test slider pointer and keyboard gestures
+        run: python3 tools/test_slider_input.py --require-java
+      - name: Test title opening counter boundaries
+        run: python3 tools/test_title_open_count.py --require-java
+      - name: Test procedural background generation, cached roofs, fog and perspective
+        run: python3 tools/test_procedural_background.py --require-java
+      - name: Test cloud travel, smoke lifetimes and procedural lantern lighting
+        run: python3 tools/test_background_motion.py --require-java
+      - name: Test rain depth, street impacts, storm picking and puddle geometry
+        run: python3 tools/test_background_rain.py --require-java
+      - name: Test connected searchlights and bounded geometry cache
+        run: python3 tools/test_searchlight_geometry.py --require-java
+      - name: Test responsive moon phases, clipped craters and soft-blob profiles
+        run: python3 tools/test_procedural_moon.py --require-java
+      - name: Test complete House screen layout, narrow pages and preview persistence
+        run: python3 tools/test_house_layout.py --require-java
+      - name: Test UI sound cooldowns and failure isolation
+        run: python3 tools/test_ui_sounds.py --require-java
+      - name: Decode and validate actual UI sound samples
+        run: |
+          python3 -m pip install 'soundfile==0.13.1' 'numpy==2.2.6'
+          python3 tools/test_ui_assets.py --require-decode
+      - name: Test complete slider rendering and compact label geometry
+        run: python3 tools/test_slider_render.py --require-java
+      - name: Shared toggle and progress regressions
+        run: python3 tools/test_shared_widgets.py --require-java
+      - name: Test Unicode label fitting and bounded option scrolling
+        run: python3 tools/test_ui_text_and_wheel.py --require-java
+      - name: Test menu ambience lifecycle and silent guards
+        run: python3 tools/test_menu_ambience.py --require-java
+      - name: Test menu music playback lifecycle
+        run: python3 tools/test_menu_music.py --require-java
+      - name: Test discovery APIs and notifications
+        run: python3 tools/test_discoveries.py --require-java
+      - name: Test marginalia text layout and cache
+        run: python3 tools/test_marginalia_layout.py --require-java
+      - name: Test memory shutdown lock and writer
+        run: python3 tools/test_memory_shutdown.py --require-java
+      - name: Test multiplayer count cache
+        run: python3 tools/test_server_count.py --require-java
+      - name: Test dispatch hotkey focus and edges
+        run: python3 tools/test_dispatch_hotkeys.py --require-java
+      - name: Test dispatch save scheduling
+        run: python3 tools/test_dispatch_save.py --require-java
+      - name: Test dispatch navigation and language type-ahead
+        run: python3 tools/test_navigation_input.py --require-java
+      - name: Test language resource reload completion and retry
+        run: python3 tools/test_language_reload.py --require-java
+      - name: Test language screen state
+        run: python3 tools/test_language_screen.py --require-java
+      - name: Test compact language layout and row labels
+        run: python3 tools/test_language_layout.py --require-java
+      - name: Test Java scroll controller
+        run: python3 tools/test_smooth_scroll.py --require-java
+      - name: Test list rendering guards
+        run: python3 tools/test_list_render_guards.py
+      - name: Test release publishing gate
+        run: python3 tools/ci/test_release_gate.py
+      - name: Test PowerShell installer safety
+        run: python3 tools/ci/test_installer.py
       - name: Build mod
         run: |
           chmod +x gradlew
-          ./gradlew --no-daemon clean build
-      - name: Verify mirrored assets and localization
-        run: python3 tools/verify_mirrors.py
+          set -o pipefail
+          ./gradlew --no-daemon clean build 2>&1 | tee /tmp/build.log
+      - name: Measure compact self-contained JAR footprint
+        run: python3 tools/report_mod_size.py
       - name: Upload mod JAR
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: GripeVerde-jar
           path: build/libs/gripeverde-*.jar
           if-no-files-found: error
+      # El log viaja a un job separado para que Gradle nunca tenga token de escritura.
+      - name: Prepare build failure log
+        if: failure() && !cancelled()
+        run: |
+          if [ ! -s /tmp/build.log ]; then
+            printf '%s\n' 'Build failed before Gradle produced a log.' > /tmp/build.log
+          fi
+      - name: Upload build failure log
+        if: failure() && !cancelled()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: GripeVerde-build-failure-log
+          path: /tmp/build.log
+          retention-days: 2
+          if-no-files-found: error
+
+  report-build-failure:
+    if: ${{ always() && needs.build.result == 'failure' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - name: Download build failure log
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: GripeVerde-build-failure-log
+          path: build-failure
+      - name: Report build errors
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          EVENT_NAME: ${{ github.event_name }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          LOG_FILE=build-failure/build.log
+          {
+            grep -nE '(\.java:[0-9]+|error:|What went wrong|Execution failed)' "$LOG_FILE" | head -40 || true
+            echo '---'
+            tail -n 40 "$LOG_FILE" || true
+          } > /tmp/report.txt || true
+          {
+            echo 'El build fallo. Extracto del log:'
+            echo '```'
+            cat /tmp/report.txt
+            echo '```'
+          } > /tmp/body.md || true
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            gh pr comment "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --body-file /tmp/body.md
+          else
+            gh api -X POST "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/comments" \
+              -F body="$(cat /tmp/body.md)" >/dev/null
+          fi
+
+  # El JAR se publica como asset directo, no como zip de artifact. En push,
+  # release-tag.txt debe coincidir con build.gradle; en workflow_dispatch se
+  # exige el checkbox y el tag vacio usa la version actual. Los PR nunca publican
+  # y un release existente no se sobrescribe. --target GITHUB_SHA hace coincidir
+  # el codigo fuente del tag con el JAR publicado.
+  candidate-installer-windows:
+    if: >-
+      inputs.deliver_verified_candidate != true &&
+      !(github.event_name == 'push' && github.ref == 'refs/heads/arena/48be547c-gripeverde' && startsWith(github.event.head_commit.message, '[deliver verified candidate cdb2649]'))
+    # Independent: installer failures should not wait for a full Forge build.
+    runs-on: windows-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Test candidate installer transactions in PowerShell
+        shell: pwsh
+        run: python tools/test_candidate_installer.py --require-powershell
+
+  embedded-runtime-windows:
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Set up Java 17
+        uses: actions/setup-java@77dd5b2ce225ea11469928ac317850245a74ae78
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Download built mod (embedded payload is tested, not PATH tools)
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: GripeVerde-jar
+          path: candidate
+      - name: Test embedded executables and offline Vorbis conversion
+        shell: pwsh
+        run: |
+          $jar = @(Get-ChildItem candidate -Filter 'gripeverde-*.jar')
+          if ($jar.Count -ne 1) { throw 'Expected one mod JAR' }
+          python tools/test_embedded_runtime_windows.py $jar[0].FullName
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+  publish:
+    # Los PR compilan, pero nunca deben publicar releases ni tags.
+    if: github.event_name != 'pull_request'
+    needs: [build, embedded-runtime-windows, candidate-installer-windows]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Read release marker
+        id: marker
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PUBLISH_RELEASE_INPUT: ${{ inputs.publish_release }}
+          RELEASE_TAG_INPUT: ${{ inputs.release_tag }}
+        run: python3 tools/ci/release_gate.py
+      - name: Download JAR
+        if: steps.marker.outputs.publish == 'true'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: GripeVerde-jar
+          path: dist
+      - name: Publish release
+        if: steps.marker.outputs.publish == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.marker.outputs.tag }}
+        run: |
+          set -euo pipefail
+          ls -l dist
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "el release $TAG ya existe; no lo sobrescribo"
+          else
+            awk '/^## v/{n++} n<2' CHANGELOG.md > /tmp/release-notes.md || true
+            gh release create "$TAG" dist/*.jar --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "GripeVerde $TAG" --notes-file /tmp/release-notes.md
+          fi
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json tagName,assets --jq '"release \(.tagName)", (.assets[] | "\(.name) \(.size) \(.url)")'
+
+  deliver-verified-candidate:
+    # Explicit opt-in: manual dispatch or this authorized branch and explicit commit-subject marker.
+    # The push path also works when the integration cannot dispatch workflows.
+    # Normal pushes and all PRs must never deliver a prerelease.
+    if: >-
+      (github.event_name == 'workflow_dispatch' && inputs.deliver_verified_candidate == true && inputs.publish_release != true) ||
+      (github.event_name == 'push' && github.ref == 'refs/heads/arena/48be547c-gripeverde' && startsWith(github.event.head_commit.message, '[deliver verified candidate cdb2649]'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Verify approved source build and artifact
+        run: |
+          python3 - <<'PYVERIFY'
+          import json, os, subprocess
+          repo = os.environ['GH_REPO']
+          def api(path):
+              return json.loads(subprocess.check_output(['gh', 'api', f'repos/{repo}/{path}']))
+          run = api('actions/runs/46781523939')
+          if (run['status'], run['conclusion'], run['head_sha']) != (
+              'completed', 'success', 'cdb26498d7dc06d13c3da66018decf5ef64affc2'):
+              raise SystemExit('Source CI is not the approved successful build')
+          artifact = api('actions/artifacts/15558760088')
+          if (artifact['expired'] or artifact['name'] != 'GripeVerde-jar'
+              or artifact['workflow_run']['id'] != 46781523939
+              or artifact['workflow_run']['head_sha'] != run['head_sha']):
+              raise SystemExit('Artifact is expired or belongs to another build')
+          PYVERIFY
+      - name: Download exact tested artifact
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: GripeVerde-jar
+          run-id: 46781523939
+          github-token: ${{ github.token }}
+          path: candidate
+      - name: Verify original JAR bytes before publishing
+        run: |
+          python3 - <<'PYVERIFY'
+          import hashlib
+          from pathlib import Path
+          jars = list(Path('candidate').rglob('*.jar'))
+          if len(jars) != 1 or jars[0].name != 'gripeverde-0.401.0.jar':
+              raise SystemExit('Expected exactly the original versioned JAR')
+          jar = jars[0]
+          if jar.is_symlink() or jar.stat().st_size != 118632728:
+              raise SystemExit('JAR size/type mismatch')
+          if hashlib.sha256(jar.read_bytes()).hexdigest() != '4b65ba8b0b7e1b4d87d0a28ee95e07addf66c6c6292a99f692326fb28db6d1da':
+              raise SystemExit('JAR SHA-256 mismatch')
+          PYVERIFY
+      - name: Publish standalone JAR as prerelease without replacing stable
+        run: |
+          set -euo pipefail
+          python3 - <<'PYVERIFY'
+          import json, os, subprocess
+          repo = os.environ['GH_REPO']
+          def api(path):
+              return json.loads(subprocess.check_output(['gh', 'api', f'repos/{repo}/{path}']))
+          release = api('releases/tags/candidate-cdb2649')
+          tag = api('git/ref/tags/candidate-cdb2649')
+          if not release['prerelease'] or release['draft'] or tag['object']['sha'] != 'cdb26498d7dc06d13c3da66018decf5ef64affc2':
+              raise SystemExit('Destination must be the approved prerelease, never stable')
+          if any(asset['name'] == 'gripeverde-0.401.0.jar' for asset in release['assets']):
+              raise SystemExit('Asset already exists; refusing to overwrite it')
+          PYVERIFY
+          if ! gh release upload candidate-cdb2649 candidate/gripeverde-0.401.0.jar > "$RUNNER_TEMP/upload.log" 2>&1; then
+            echo "::error::$(tr '\n' ' ' < "$RUNNER_TEMP/upload.log")"
+            exit 1
+          fi

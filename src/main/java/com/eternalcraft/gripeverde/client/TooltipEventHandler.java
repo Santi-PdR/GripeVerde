@@ -8,22 +8,26 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 /**
- * Reemplaza los colores morados vanilla de los tooltips por una paleta
- * pergamino victoriana. Usa el evento RenderTooltipEvent.Color de Forge
- * (mucho mas limpio que un mixin sobre TooltipRenderUtil).
+ * Viste el fondo de las fichas sin reconstruir su contenido.
  *
- * Se aplica GLOBALMENTE a todos los tooltips (Chat, Sound, Inventario,
- * botones Diary, etc.).
+ * Minecraft conserva y dibuja las lineas originales del tooltip en su capa
+ * normal (z=400). Asi siguen intactos los colores, estilos, fuentes especiales
+ * y componentes graficos de los objetos; tambien quedan por encima de los
+ * iconos del inventario. No se cancela RenderTooltipEvent.Pre ni se aplanan
+ * los textos a cadenas simples.
  */
 @Mod.EventBusSubscriber(modid = GripeVerdeMod.MOD_ID, value = Dist.CLIENT)
-public class TooltipEventHandler {
+public final class TooltipEventHandler {
 
-    // Paleta pergamino victoriana profesional: mejor contraste y profundidad
-    private static final int BG_TOP    = 0xF8EFE0C8; // ligeramente mas claro para legibilidad
-    private static final int BG_BOTTOM = 0xF0D4A98A; // mas cálido
-    private static final int BORDER_TOP    = 0xFF7A5A32; // bronze medio
-    private static final int BORDER_BOTTOM = 0xFF3D2310; // tinta quemada
+    private static final int BG_TOP = 0xF8EFE0C8;
+    private static final int BG_BOTTOM = 0xF0D4A98A;
+    private static final int BORDER_TOP = 0xFF7A5A32;
+    private static final int BORDER_BOTTOM = 0xFF3D2310;
 
+    private TooltipEventHandler() {
+    }
+
+    /** Solo se personaliza el papel; el juego conserva integro el contenido. */
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onTooltipColor(RenderTooltipEvent.Color event) {
         event.setBackgroundStart(BG_TOP);
