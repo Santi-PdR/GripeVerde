@@ -1,3 +1,10 @@
+## Candidata compilada — Biblioteca y Mezcla
+
+- Búsqueda, paginación, mensajes completos y reproducción Mezcla sin locales
+  incluidos en el nuevo JAR; build Forge, regresiones e integración Windows OK.
+- [Descarga, fuente y SHA-256](docs/JAR_BIBLIOTECA_Y_MEZCLA.md).
+  Candidata separada, no reemplaza estable. Pendiente prueba en Minecraft.
+
 ## En desarrollo — Reproductor y modo Mezcla
 
 - Mezcla mantiene la propiedad de su cola con cero canciones locales: los
