@@ -2,15 +2,17 @@ package com.eternalcraft.gripeverde.client.screens;
 
 import com.eternalcraft.gripeverde.client.audio.UiSounds;
 import com.eternalcraft.gripeverde.client.render.DiaryChrome;
-import com.eternalcraft.gripeverde.client.audio.MenuMusic;
 import com.eternalcraft.gripeverde.client.render.FlagRenderer;
 import com.eternalcraft.gripeverde.client.render.PaperTexture;
 import com.eternalcraft.gripeverde.client.util.SmoothScroll;
 import com.eternalcraft.gripeverde.client.widgets.DiaryButton;
+import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Options;
+import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.ObjectSelectionList;
+import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.resources.language.LanguageInfo;
 import net.minecraft.client.resources.language.LanguageManager;
@@ -31,8 +33,8 @@ public class DiaryLanguageScreen extends Screen {
     private static final int LIST_ITEM_H = 20;
     private static final int FLAG_SLOT    = 22;
 
-    // Remember scroll position across reopens
-    private static double lastScrollAmount = 0.0; // px reservados a la izquierda para bandera
+    // -1 indica primera apertura; cero también es una posición que restaurar.
+    private static double lastScrollAmount = -1.0;
 
     // Tonos de tinta especificos de la lista de idiomas (no van al DiaryChrome
     // porque solo tienen sentido aqui)
@@ -49,6 +51,7 @@ public class DiaryLanguageScreen extends Screen {
     private DiaryButton unicodeButton;
     private final SmoothScroll smoothScroll = new SmoothScroll(0.58D, 0.22D);
     private boolean applyingLanguage = false;
+    private boolean languageReloadFailed;
     private String searchBuffer = "";
     private long searchBufferUntilMs = 0L;
 
@@ -63,6 +66,9 @@ public class DiaryLanguageScreen extends Screen {
     private int listY;
     private int listW;
     private int listH;
+    private boolean compactLayout;
+    private int panelPadding, titleY, footerY;
+    private Component hoveredLanguageTooltip;
 
     public DiaryLanguageScreen(Screen parent, Options options, LanguageManager languageManager) {
         super(Component.translatable("gripeverde.options.language.title"));
@@ -71,38 +77,38 @@ public class DiaryLanguageScreen extends Screen {
         this.languageManager = languageManager;
     }
 
+    // v0.272.0: la hoja solo suena la primera vez que se abre, no al redimensionar.
+    private boolean paperSoundDone = false;
+
     @Override
     protected void init() {
-        this.appliedLanguageCode = this.languageManager.getSelected();
-        this.pendingLanguageCode = this.appliedLanguageCode;
+        // v0.272.0: la hoja se abre con ruido de papel, una vez por apertura.
+        if (!this.paperSoundDone) {
+            this.paperSoundDone = true;
+            try {
+                com.eternalcraft.gripeverde.client.audio.UiSounds.open();
+            } catch (Throwable ignored) {
+            }
+        }
+        double restoredScroll = prepareLanguageRebuild();
 
-        this.panelW = Math.min(PANEL_MAX_W, this.width - 24);
-        this.panelH = Math.min(PANEL_MAX_H, this.height - 24);
-        this.panelX = (this.width - this.panelW) / 2;
-        this.panelY = (this.height - this.panelH) / 2;
-
-        int titleY = this.panelY + PANEL_PAD;
-        int footerY = this.panelY + this.panelH - PANEL_PAD - FOOTER_BTN_H;
-
-        this.listX = this.panelX + PANEL_PAD;
-        this.listY = titleY + 50;
-        this.listW = this.panelW - PANEL_PAD * 2;
-        this.listH = footerY - FOOTER_GAP - this.listY;
+        layoutLanguagePanel();
         this.languageEntries.clear();
 
         this.languageList = new LanguageList(this.minecraft, this.listX, this.listY, this.listW, this.listH);
         this.addWidget(this.languageList);
-        // Restore previous scroll position
-        if (lastScrollAmount > 0) {
-            this.languageList.setScrollAmount(lastScrollAmount);
+        // Al redimensionar prima el scroll de esta pantalla sobre el de otra
+        // apertura. Dejar a la lista centrar el idioma solo si nunca se guardó.
+        if (restoredScroll >= 0.0) {
+            this.languageList.setScrollAmount(restoredScroll);
         }
         this.smoothScroll.snapToCurrent(this.languageList);
 
-        int footerW = this.panelW - PANEL_PAD * 2;
+        int footerW = this.panelW - this.panelPadding * 2;
         int leftBtnW = (footerW - FOOTER_BTN_GAP) / 2;
         int rightBtnW = footerW - leftBtnW - FOOTER_BTN_GAP;
 
-        int unicodeX = this.panelX + PANEL_PAD;
+        int unicodeX = this.panelX + this.panelPadding;
         int backX = unicodeX + leftBtnW + FOOTER_BTN_GAP;
 
         this.unicodeButton = this.addRenderableWidget(new DiaryButton(
@@ -117,10 +123,42 @@ public class DiaryLanguageScreen extends Screen {
         this.addRenderableWidget(new DiaryButton(
                 backX, footerY, rightBtnW, FOOTER_BTN_H,
                 Component.translatable("gripeverde.options.button.done"),
-                DiaryButton.Icon.DOOR,
+                this.panelW < 300 ? DiaryButton.Icon.NONE : DiaryButton.Icon.DOOR,
                 DiaryButton.Variant.PRIMARY,
                 this::applyAndClose
         ));
+    }
+
+    /** Reserve list rows before decoration when the viewport is compact. */
+    private void layoutLanguagePanel() {
+        this.compactLayout = this.width < 360 || this.height < 260;
+        this.panelPadding = this.compactLayout ? 10 : PANEL_PAD;
+        int margin = this.compactLayout ? 16 : 24;
+        this.panelW = Math.min(PANEL_MAX_W, Math.max(0, this.width - margin));
+        this.panelH = Math.min(PANEL_MAX_H, Math.max(0, this.height - margin));
+        this.panelX = (this.width - this.panelW) / 2;
+        this.panelY = (this.height - this.panelH) / 2;
+        this.titleY = this.panelY + this.panelPadding;
+        this.footerY = this.panelY + this.panelH - this.panelPadding - FOOTER_BTN_H;
+        this.listX = this.panelX + this.panelPadding;
+        this.listY = this.titleY + (this.compactLayout ? 30 : 50);
+        this.listW = this.panelW - this.panelPadding * 2;
+        this.listH = this.footerY - FOOTER_GAP - this.listY;
+    }
+
+    /** Conservar la edición pendiente y el viewport al reconstruir los widgets. */
+    private double prepareLanguageRebuild() {
+        double restoredScroll = this.languageList != null
+            ? this.languageList.getScrollAmount() : lastScrollAmount;
+        this.appliedLanguageCode = this.languageManager.getSelected();
+        if (this.pendingLanguageCode == null
+                || !this.languageManager.getLanguages().containsKey(this.pendingLanguageCode)) {
+            this.pendingLanguageCode = this.appliedLanguageCode;
+        }
+        // El panel puede mantener su ancho máximo mientras cambia el centro
+        // de la ventana. Invalidar también las coordenadas de la cabecera.
+        this.headerFont = null;
+        return restoredScroll;
     }
 
     @Override
@@ -132,32 +170,27 @@ public class DiaryLanguageScreen extends Screen {
 
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        // Clear framebuffer + transition fade
-        g.fill(0, 0, this.width, this.height, 0xFF000000);
         com.eternalcraft.gripeverde.client.render.QuarantineSceneRenderer.renderDiaryBackground(g, this.width, this.height);
         DiaryChrome.drawPanelShadow(g, panelX, panelY, panelW, panelH);
-        PaperTexture.drawClean(g, panelX, panelY, panelW, panelH, PaperTexture.PaperKind.ARCHIVE);
+        PaperTexture.drawTornSheet(g, panelX, panelY, panelW, panelH, PaperTexture.PaperKind.ARCHIVE);
 
-        int titleY = this.panelY + PANEL_PAD;
-        int cx = this.width / 2;
+        int titleY = this.titleY;
         {
-            String titleText = DiaryChrome.fitText(this.font, this.title.getString(), Math.max(0, this.panelW - 28));
-            int titleW = this.font.width(titleText);
-            int titleX = (this.width - titleW) / 2;
-            g.drawString(this.font, titleText, titleX, titleY, DiaryChrome.INK_TITLE, false);
+            refreshHeaderCache();
+            g.drawString(this.font, this.headerTitle, this.headerTitleX, titleY, DiaryChrome.INK_TITLE, false);
+            boolean statusVisible = this.languageReloadFailed
+                || (!this.searchBuffer.isEmpty() && Util.getMillis() < this.searchBufferUntilMs);
+            if (!this.compactLayout || !statusVisible) {
+                g.drawString(this.font, this.headerSubtitle, this.headerSubX, titleY + 12, DiaryChrome.INK_SUBTITLE, false);
+            }
+            if (!this.compactLayout) {
+                g.drawString(this.font, this.headerFlavor, this.headerFlavorX, titleY + 24, DiaryChrome.INK_FLAVOR, false);
+            }
 
-            String subtitle = "- " + Component.translatable("gripeverde.options.language.subtitle").getString() + " -";
-            subtitle = DiaryChrome.fitText(this.font, subtitle, Math.max(0, this.panelW - 28));
-            int subWL = this.font.width(subtitle);
-            g.drawString(this.font, subtitle, cx - subWL / 2, titleY + 12, DiaryChrome.INK_SUBTITLE, false);
-
-            String flavor = DiaryChrome.fitText(this.font,
-                Component.translatable("gripeverde.options.language.flavor").getString(), Math.max(0, this.panelW - 28));
-            int flvWL = this.font.width(flavor);
-            g.drawString(this.font, flavor, cx - flvWL / 2, titleY + 24, DiaryChrome.INK_FLAVOR, false);
-
-            int divY1 = titleY + 42;
+            int divY1 = titleY + (this.compactLayout ? 24 : 42);
             DiaryChrome.drawInkDividerBetween(g, this.panelX + 14, this.panelX + this.panelW - 14, divY1);
+            // v0.306.0: fuera el folio del pie; caia sobre el boton Volver.
+
         }
 
         int frameX = this.listX - 4;
@@ -165,26 +198,31 @@ public class DiaryLanguageScreen extends Screen {
         int frameW = this.listW + 8;
         int frameH = this.listH + 8;
 
-        // Fondo interno con textura de pergamino (evita cartulina lisa)
-        PaperTexture.drawClean(g, frameX, frameY, frameW, frameH);
-        // Marco tinta 1px
-        g.fill(frameX, frameY, frameX + frameW, frameY + 1, 0x5A3A2416);
-        g.fill(frameX, frameY + frameH - 1, frameX + frameW, frameY + frameH, 0x5A3A2416);
-        g.fill(frameX, frameY, frameX + 1, frameY + frameH, 0x5A3A2416);
-        g.fill(frameX + frameW - 1, frameY, frameX + frameW, frameY + frameH, 0x5A3A2416);
+        // v0.232.0: la lista se lee sobre su propio recorte de papel, con los
+        // bordes comidos y una sombra corta; el marco de tinta de 1 px se fue
+        // con el, porque cerraba la hoja como una cartulina.
+        g.fill(frameX + 2, frameY + frameH - 2, frameX + frameW + 2, frameY + frameH + 1, 0x1E302315);
+        PaperTexture.drawTornSheet(g, frameX, frameY, frameW, frameH,
+            PaperTexture.PaperKind.CORRESPONDENCE);
 
+        this.hoveredLanguageTooltip = null;
         if (this.languageList != null) {
             this.languageList.render(g, mouseX, mouseY, partialTick);
         }
 
-        int divY2 = this.panelY + this.panelH - PANEL_PAD - FOOTER_BTN_H - 6;
+        int divY2 = this.footerY - 6;
         DiaryChrome.drawInkDividerBetween(g, this.panelX + 14, this.panelX + this.panelW - 14, divY2);
-        DiaryChrome.drawCornerOrnaments(g, this.panelX, this.panelY, this.panelW, this.panelH);
-        DiaryChrome.drawRegistryTag(g, this.panelX, this.panelY, this.panelW, this.panelH, "REG. IV");
+        if (!this.compactLayout) {
+            DiaryChrome.drawCornerOrnaments(g, this.panelX, this.panelY, this.panelW, this.panelH);
+            DiaryChrome.drawRegistryTag(g, this.panelX, this.panelY, this.panelW, this.panelH, "REG. IV");
+        }
 
         super.render(g, mouseX, mouseY, partialTick);
 
         drawSearchBuffer(g);
+        if (!this.applyingLanguage && this.hoveredLanguageTooltip != null) {
+            g.renderTooltip(this.font, this.hoveredLanguageTooltip, mouseX, mouseY);
+        }
         if (this.applyingLanguage) {
             drawApplyingOverlay(g);
         }
@@ -197,10 +235,53 @@ public class DiaryLanguageScreen extends Screen {
         } catch (Throwable ignored) {}
     }
 
+    // v0.200.0: la cabecera de la ventana se ajustaba, se medía y se centraba en
+    // cada cuadro; ahora se arma sólo cuando cambia el título, el idioma o el
+    // ancho del panel.
+    private Font headerFont;
+    private int headerPanelW = -1;
+    private String headerTitleSrc = "";
+    private String headerTitle = "";
+    private int headerTitleX = 0;
+    private String headerSubtitle = "";
+    private int headerSubX = 0;
+    private String headerFlavor = "";
+    private int headerFlavorX = 0;
+
+    private void refreshHeaderCache() {
+        String titleSrc = this.title.getString();
+        if (this.headerFont == this.font && this.headerPanelW == this.panelW
+                && this.headerTitleSrc.equals(titleSrc)) {
+            return;
+        }
+        this.headerFont = this.font;
+        this.headerPanelW = this.panelW;
+        this.headerTitleSrc = titleSrc;
+        int limit = Math.max(0, this.panelW - 28);
+        this.headerTitle = DiaryChrome.fitText(this.font, titleSrc, limit);
+        this.headerTitleX = (this.width - this.font.width(this.headerTitle)) / 2;
+        this.headerSubtitle = DiaryChrome.fitText(this.font,
+            "- " + DiaryChrome.tr("gripeverde.options.language.subtitle") + " -", limit);
+        this.headerSubX = this.width / 2 - this.font.width(this.headerSubtitle) / 2;
+        this.headerFlavor = DiaryChrome.fitText(this.font,
+            DiaryChrome.tr("gripeverde.options.language.flavor"), limit);
+        this.headerFlavorX = this.width / 2 - this.font.width(this.headerFlavor) / 2;
+    }
+
+    /**
+     * v0.364.0: fuera la cuenta de lenguas del margen («143 lenguas» / «ahora:
+     * Esp…»). Se cortaba a media palabra contra el bloque centrado de la
+     * cabecera y ensuciaba la hoja; el idioma en uso ya se lee en la lista.
+     */
+
     private void drawSearchBuffer(GuiGraphics g) {
-        if (this.searchBuffer.isEmpty() || System.currentTimeMillis() > this.searchBufferUntilMs) return;
+        if (!this.languageReloadFailed
+                && (this.searchBuffer.isEmpty() || Util.getMillis() >= this.searchBufferUntilMs)) return;
         boolean english = com.eternalcraft.gripeverde.client.lore.Discoveries.isEnglish();
-        String msg = (english ? "Search: " : "Buscar: ") + this.searchBuffer;
+        String msg = this.languageReloadFailed
+            ? (english ? "Reload failed; Done retries" : "Fallo al recargar; Listo reintenta")
+            : (english ? "Search: " : "Buscar: ") + this.searchBuffer;
+        msg = DiaryChrome.fitText(this.font, msg, Math.max(1, this.panelW - PANEL_PAD * 2 - 14));
         int w = this.font.width(msg) + 14;
         int x = this.panelX + this.panelW - w - PANEL_PAD;
         int y = this.listY - 16;
@@ -212,7 +293,8 @@ public class DiaryLanguageScreen extends Screen {
     private void drawApplyingOverlay(GuiGraphics g) {
         boolean english = com.eternalcraft.gripeverde.client.lore.Discoveries.isEnglish();
         String msg = english ? "Applying language..." : "Aplicando idioma...";
-        int boxW = Math.max(150, this.font.width(msg) + 34);
+        int boxW = Math.min(Math.max(0, this.width - 16), Math.max(150, this.font.width(msg) + 34));
+        msg = DiaryChrome.fitText(this.font, msg, Math.max(0, boxW - 24));
         int boxH = 34;
         int bx = (this.width - boxW) / 2;
         int by = (this.height - boxH) / 2;
@@ -236,15 +318,18 @@ public class DiaryLanguageScreen extends Screen {
     @Override
     public boolean charTyped(char codePoint, int modifiers) {
         if (this.applyingLanguage) return true;
+        if ((modifiers & (2 | 4 | 8)) != 0) return super.charTyped(codePoint, modifiers);
         char needle = Character.toLowerCase(codePoint);
         if (!Character.isLetterOrDigit(needle) && needle != '_' && needle != '-') {
             return super.charTyped(codePoint, modifiers);
         }
-        long now = System.currentTimeMillis();
-        if (now > this.searchBufferUntilMs) {
+        long now = Util.getMillis();
+        if (now >= this.searchBufferUntilMs) {
             this.searchBuffer = "";
         }
-        this.searchBuffer += Character.toLowerCase(codePoint);
+        // Bound type-ahead state even when the same prefix is held/repeated.
+        if (this.searchBuffer.length() >= 64) this.searchBuffer = "";
+        this.searchBuffer += needle;
         this.searchBufferUntilMs = now + 1500L;
         if (selectFirstMatchingLanguage(this.searchBuffer)) {
             UiSounds.playClick();
@@ -261,8 +346,10 @@ public class DiaryLanguageScreen extends Screen {
     }
 
     private boolean selectFirstMatchingLanguage(String query) {
+        if (query == null || query.isBlank() || this.languageList == null) return false;
         String q = query.toLowerCase(java.util.Locale.ROOT);
         for (LanguageEntry entry : this.languageEntries) {
+            if (entry.fogTongue || entry.info == null) continue;
             String name = entry.info.toComponent().getString().toLowerCase(java.util.Locale.ROOT);
             String code = entry.code.toLowerCase(java.util.Locale.ROOT);
             if (name.startsWith(q) || code.startsWith(q) || name.contains(q)) {
@@ -278,12 +365,19 @@ public class DiaryLanguageScreen extends Screen {
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
         if (this.applyingLanguage) return true;
         if (keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_BACKSPACE && !this.searchBuffer.isEmpty()) {
-            this.searchBuffer = this.searchBuffer.substring(0, this.searchBuffer.length() - 1);
-            this.searchBufferUntilMs = System.currentTimeMillis() + 1500L;
+            long now = Util.getMillis();
+            this.searchBuffer = now >= this.searchBufferUntilMs ? ""
+                : this.searchBuffer.substring(0, this.searchBuffer.offsetByCodePoints(this.searchBuffer.length(), -1));
+            this.searchBufferUntilMs = now + 1500L;
+            if (!this.searchBuffer.isEmpty()) selectFirstMatchingLanguage(this.searchBuffer);
             return true;
         }
         if (keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER
                 || keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_KP_ENTER) {
+            if (this.unicodeButton != null && this.getFocused() == this.unicodeButton) {
+                if (this.unicodeButton.active && this.unicodeButton.visible) this.unicodeButton.onPress();
+                return true;
+            }
             this.applyAndClose();
             return true;
         }
@@ -292,6 +386,11 @@ public class DiaryLanguageScreen extends Screen {
 
     @Override
     public void onClose() {
+        // v0.264.0: salir de una hoja suena a puerta, como el resto de la casa.
+        try {
+            com.eternalcraft.gripeverde.client.audio.UiSounds.back();
+        } catch (Throwable ignored) {
+        }
         // Save scroll position for next open
         if (this.languageList != null) {
             lastScrollAmount = this.languageList.getScrollAmount();
@@ -314,11 +413,11 @@ public class DiaryLanguageScreen extends Screen {
         }
 
         boolean enabled = this.options.forceUnicodeFont().get();
-        this.unicodeButton.setMessage(
-                Component.translatable("options.forceUnicodeFont")
-                        .append(": ")
-                        .append(Component.translatable(enabled ? "options.on" : "options.off"))
-        );
+        Component fullLabel = Component.translatable("options.forceUnicodeFont")
+            .append(": ").append(Component.translatable(enabled ? "options.on" : "options.off"));
+        this.unicodeButton.setMessage(this.panelW < 260
+            ? Component.literal("U: " + (enabled ? "ON" : "OFF")) : fullLabel);
+        this.unicodeButton.setTooltip(Tooltip.create(fullLabel));
     }
 
     private void applyAndClose() {
@@ -328,8 +427,10 @@ public class DiaryLanguageScreen extends Screen {
         }
 
         if (this.pendingLanguageCode != null
-                && !Objects.equals(this.pendingLanguageCode, this.languageManager.getSelected())) {
+                && (this.languageReloadFailed
+                    || !Objects.equals(this.pendingLanguageCode, this.languageManager.getSelected()))) {
             this.applyingLanguage = true;
+            this.languageReloadFailed = false;
             this.options.languageCode = this.pendingLanguageCode;
             this.languageManager.setSelected(this.pendingLanguageCode);
             this.options.save();
@@ -339,17 +440,35 @@ public class DiaryLanguageScreen extends Screen {
                 com.eternalcraft.gripeverde.client.lore.Marginalia.queueOnce(
                     com.eternalcraft.gripeverde.client.lore.Marginalia.N_LANGUAGE);
             } catch (Throwable ignored) {}
-            this.minecraft.reloadResourcePacks().thenRun(() ->
-                this.minecraft.execute(() -> {
-                    com.eternalcraft.gripeverde.client.audio.MenuAmbience.recoverAfterResourceReload();
-                    com.eternalcraft.gripeverde.client.audio.MenuMusic.recoverAfterResourceReload();
-                    this.minecraft.setScreen(this.parent);
-                })
-            );
+            try {
+                this.minecraft.reloadResourcePacks().whenComplete((ignored, failure) ->
+                    this.minecraft.execute(() -> this.finishLanguageReload(failure)));
+            } catch (RuntimeException failure) {
+                this.finishLanguageReload(failure);
+            }
             return;
         }
 
         this.options.save();
+        this.minecraft.setScreen(this.parent);
+    }
+
+    private void finishLanguageReload(Throwable failure) {
+        this.applyingLanguage = false;
+        this.languageReloadFailed = failure != null;
+        // Reload completion may arrive after another screen/world took over.
+        if (this.minecraft == null || this.minecraft.screen != this) return;
+        if (failure != null) {
+            UiSounds.error();
+            return;
+        }
+        // Optional audio recovery must not strand the language UI either.
+        try {
+            com.eternalcraft.gripeverde.client.audio.MenuAmbience.recoverAfterResourceReload();
+        } catch (Throwable ignored) {}
+        try {
+            com.eternalcraft.gripeverde.client.audio.MenuMusic.recoverAfterResourceReload();
+        } catch (Throwable ignored) {}
         this.minecraft.setScreen(this.parent);
     }
 
@@ -396,6 +515,16 @@ public class DiaryLanguageScreen extends Screen {
         }
 
         @Override
+        public void setSelected(LanguageEntry entry) {
+            super.setSelected(entry);
+            // La navegación vanilla por flechas cambia la selección sin pasar
+            // por mouseClicked. Listo debe aplicar esa misma fila visible.
+            if (entry != null && !entry.fogTongue && !DiaryLanguageScreen.this.applyingLanguage) {
+                DiaryLanguageScreen.this.pendingLanguageCode = entry.code;
+            }
+        }
+
+        @Override
         public int getRowWidth() {
             return this.rowW;
         }
@@ -414,6 +543,7 @@ public class DiaryLanguageScreen extends Screen {
 
         @Override
         public boolean mouseScrolled(double mouseX, double mouseY, double delta) {
+            if (!this.isMouseOver(mouseX, mouseY)) return false;
             boolean moved = DiaryLanguageScreen.this.smoothScroll.wheel(this, delta, LIST_ITEM_H * 3.4D);
             if (moved) {
                 UiSounds.scroll();
@@ -433,12 +563,28 @@ public class DiaryLanguageScreen extends Screen {
         private final String code;
         private final LanguageInfo info;
         private final boolean fogTongue;
-        private long lastClickMs = 0L;
+        private long lastClickMs;
+        private boolean hasClicked;
+        // v0.188.0: la etiqueta y su ancho se arman una vez, no en cada cuadro.
+        private final String labelIdle;
+        private final String labelPending;
+        private final String labelApplied;
+        private final int widthIdle;
+        private final int widthPending;
+        private final int widthApplied;
 
         private LanguageEntry(String code, LanguageInfo info) {
             this.code = code;
             this.info = info;
             this.fogTongue = false;
+            String name = info == null ? "" : info.toComponent().getString();
+            this.labelIdle = "  " + name;
+            this.labelPending = "> " + name;
+            this.labelApplied = "- " + name;
+            net.minecraft.client.gui.Font font = DiaryLanguageScreen.this.font;
+            this.widthIdle = font == null ? 0 : font.width(this.labelIdle);
+            this.widthPending = font == null ? 0 : font.width(this.labelPending);
+            this.widthApplied = font == null ? 0 : font.width(this.labelApplied);
         }
 
         private LanguageEntry() {
@@ -446,6 +592,12 @@ public class DiaryLanguageScreen extends Screen {
             this.code = "fog";
             this.info = null;
             this.fogTongue = true;
+            this.labelIdle = "";
+            this.labelPending = "";
+            this.labelApplied = "";
+            this.widthIdle = 0;
+            this.widthPending = 0;
+            this.widthApplied = 0;
         }
 
         @Override
@@ -457,15 +609,17 @@ public class DiaryLanguageScreen extends Screen {
                 if (hovered) {
                     g.fill(left + 2, top + 1, left + rowWidth - 2, top + rowHeight - 2, 0x22384028);
                 }
-                String name = com.eternalcraft.gripeverde.client.lore.Discoveries.isEnglish()
-                    ? "Tongue of the Fog" : "Lengua de la Niebla";
-                int pulse = com.eternalcraft.gripeverde.client.render.QuarantineSceneRenderer.hasActiveWorld()
-                    ? 90 : 90 + (int)(Math.sin(System.currentTimeMillis() / 600.0) * 40);
-                int w2 = DiaryLanguageScreen.this.font.width(name);
+                String name = DiaryChrome.fitText(DiaryLanguageScreen.this.font,
+                    com.eternalcraft.gripeverde.client.lore.Discoveries.isEnglish()
+                        ? "Tongue of the Fog" : "Lengua de la Niebla", Math.max(0, rowWidth - FLAG_SLOT - 6));
+                int pulse = com.eternalcraft.gripeverde.client.util.MotionPolicy.isReduced()
+                    ? 90 : 90 + (int)(Math.sin(Util.getMillis() / 600.0) * 40);
+                int w2 = DiaryChrome.widthCached(DiaryLanguageScreen.this.font, name);
                 g.drawString(DiaryLanguageScreen.this.font, name,
-                    left + FLAG_SLOT + (rowWidth - FLAG_SLOT - w2) / 2,
+                    left + FLAG_SLOT + (Math.max(0, rowWidth - FLAG_SLOT - 6) - w2) / 2,
                     top + (rowHeight - DiaryLanguageScreen.this.font.lineHeight) / 2,
                     (Math.max(30, pulse) << 24) | 0x7A9060, false);
+                if (hovered) DiaryLanguageScreen.this.hoveredLanguageTooltip = this.getNarration();
                 // Rombo de tinta en lugar de bandera
                 int dx = left + 8, dy = top + rowHeight / 2;
                 g.fill(dx, dy - 2, dx + 1, dy - 1, 0x885A7038);
@@ -490,6 +644,12 @@ public class DiaryLanguageScreen extends Screen {
             }
             if (fill != 0) {
                 g.fill(left + 2, top + 1, left + rowWidth - 2, top + rowHeight - 2, fill);
+            } else if (rowHeight > 10) {
+                // v0.189.0: una hebra tenue cierra cada renglon (un solo relleno,
+                // solo cuando no esta ni elegido ni bajo el puntero) y la lista
+                // de veinticinco lenguas se lee de corrido sin perderse.
+                g.fill(left + FLAG_SLOT, top + rowHeight - 2,
+                    left + rowWidth - 6, top + rowHeight - 1, 0x1C422810);
             }
 
             // ── Bandera ──────────────────────────────────────────────────────
@@ -507,22 +667,24 @@ public class DiaryLanguageScreen extends Screen {
                 textColor = INK_NORMAL;
             }
 
-            String prefix;
-            if (isPending) {
-                prefix = "> ";
-            } else if (isApplied) {
-                prefix = "- ";
-            } else {
-                prefix = "  ";
-            }
-
-            Component label = Component.literal(prefix).append(this.info.toComponent());
+            // v0.188.0: etiqueta y ancho ya calculados en el constructor.
+            String label = isPending ? this.labelPending
+                : isApplied ? this.labelApplied : this.labelIdle;
+            int textW = isPending ? this.widthPending
+                : isApplied ? this.widthApplied : this.widthIdle;
+            if (textW == 0) textW = DiaryChrome.widthCached(DiaryLanguageScreen.this.font, label);
 
             // Zona de texto: desde left+FLAG_SLOT hasta left+rowWidth
             int textZoneLeft  = left + FLAG_SLOT;
-            int textZoneWidth = rowWidth - FLAG_SLOT;
-            int textW  = DiaryLanguageScreen.this.font.width(label);
-            int textX  = textZoneLeft + (textZoneWidth - textW) / 2;
+            // Reserve the applied checkmark as well as the flag. Never center
+            // an unbounded language name over these fixed affordances.
+            int textZoneWidth = Math.max(0, rowWidth - FLAG_SLOT - (isApplied ? 16 : 6));
+            if (textW > textZoneWidth) {
+                if (hovered) DiaryLanguageScreen.this.hoveredLanguageTooltip = this.info.toComponent();
+                label = DiaryChrome.fitText(DiaryLanguageScreen.this.font, label, textZoneWidth);
+                textW = DiaryChrome.widthCached(DiaryLanguageScreen.this.font, label);
+            }
+            int textX = textZoneLeft + (textZoneWidth - textW) / 2;
             int textY  = top + (rowHeight - DiaryLanguageScreen.this.font.lineHeight) / 2;
 
             g.drawString(DiaryLanguageScreen.this.font, label, textX, textY, textColor, false);
@@ -535,9 +697,10 @@ public class DiaryLanguageScreen extends Screen {
 
             if (hovered || isPending) {
                 String codeText = this.code.toUpperCase(java.util.Locale.ROOT);
-                int codeW = DiaryLanguageScreen.this.font.width(codeText);
+                // v0.205.0: el ancho del código de la lengua se mide una vez.
+                int codeW = DiaryChrome.widthCached(DiaryLanguageScreen.this.font, codeText);
                 int codeX = left + rowWidth - codeW - 16;
-                if (codeX > textZoneLeft + textW + 8) {
+                if (codeX > textX + textW + 8) {
                     int codeColor = isPending ? 0xAA1A0F08 : 0x886B4A2E;
                     g.drawString(DiaryLanguageScreen.this.font, codeText, codeX, textY, codeColor, false);
                 }
@@ -561,10 +724,7 @@ public class DiaryLanguageScreen extends Screen {
                     } catch (Throwable ignored) {}
                     return true;
                 }
-                long now = System.currentTimeMillis();
-                boolean doubleClick = Objects.equals(DiaryLanguageScreen.this.pendingLanguageCode, this.code)
-                    && now - this.lastClickMs < 420L;
-                this.lastClickMs = now;
+                boolean doubleClick = this.registerClick(Util.getMillis());
                 DiaryLanguageScreen.this.pendingLanguageCode = this.code;
                 DiaryLanguageScreen.this.languageList.setSelected(this);
                 UiSounds.playClick();
@@ -576,9 +736,23 @@ public class DiaryLanguageScreen extends Screen {
             return false;
         }
 
+        private boolean registerClick(long now) {
+            boolean doubleClick = this.hasClicked
+                && Objects.equals(DiaryLanguageScreen.this.pendingLanguageCode, this.code)
+                && now - this.lastClickMs >= 0L && now - this.lastClickMs < 420L;
+            this.lastClickMs = now;
+            this.hasClicked = true;
+            return doubleClick;
+        }
+
         @Override
         public Component getNarration() {
-            if (this.fogTongue) return Component.literal("...");
+            // v0.386.0: el lector de pantalla leia "punto punto punto"; ahora
+            // dice el mismo nombre que lleva la fila.
+            if (this.fogTongue) {
+                return Component.literal(com.eternalcraft.gripeverde.client.lore.Discoveries.isEnglish()
+                    ? "Tongue of the Fog" : "Lengua de la Niebla");
+            }
             return this.info.toComponent();
         }
     }

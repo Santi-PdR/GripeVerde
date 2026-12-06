@@ -1,0 +1,4 @@
+
+# Publicación automática desactivada durante las mejoras de la candidata.
+# Para publicar deliberadamente: workflow_dispatch con publish_release=true,
+# o poner v<version de build.gradle> en la primera línea en el commit de release.

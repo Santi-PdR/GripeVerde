@@ -16,9 +16,9 @@ public class LoopingAmbienceInstance extends AbstractSoundInstance implements Ti
     private float dynamicVolume = 0f;
 
     public LoopingAmbienceInstance(ResourceLocation loc, float initialVolume) {
-        super(loc, SoundSource.AMBIENT, RandomSource.create());
-        this.volume = initialVolume;
-        this.dynamicVolume = initialVolume;
+        // v0.184.0: canal MASTER para que el slider "Ambiente" de vanilla no toque el mod.
+        super(loc, SoundSource.MASTER, RandomSource.create());
+        setDynamicVolume(initialVolume);
         this.pitch = 1.0f;
         this.looping = true;
         this.delay = 0;
@@ -30,7 +30,7 @@ public class LoopingAmbienceInstance extends AbstractSoundInstance implements Ti
     }
 
     public void setDynamicVolume(float v) {
-        this.dynamicVolume = Math.max(0f, Math.min(1f, v));
+        this.dynamicVolume = Float.isFinite(v) ? Math.max(0f, Math.min(1f, v)) : 0f;
         this.volume = this.dynamicVolume;
     }
 

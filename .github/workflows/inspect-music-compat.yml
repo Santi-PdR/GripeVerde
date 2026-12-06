@@ -1,0 +1,28 @@
+name: Inspect optional music button (no mod execution)
+on:
+  push:
+    branches: ['arena/**']
+    paths: ['tools/inspect_music_compat.py', '.github/workflows/inspect-music-compat.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Set up Java 17
+        uses: actions/setup-java@77dd5b2ce225ea11469928ac317850245a74ae78
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Download user-provided optional mod
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download deps-v1.0.0 --repo Santi-PdR/GripeVerde --pattern 'darkesthoursFymserveron-1.0.0.jar' --dir "$RUNNER_TEMP/music-compat"
+      - name: Inspect metadata and injected sound screen hooks (never execute the mod)
+        run: python3 tools/inspect_music_compat.py "$RUNNER_TEMP/music-compat/darkesthoursFymserveron-1.0.0.jar"

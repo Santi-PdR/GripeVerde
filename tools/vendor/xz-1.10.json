@@ -1,0 +1,9 @@
+{
+  "version": "1.10",
+  "source_url": "https://codeload.github.com/tukaani-project/xz-java/zip/0f5ee02ca950b5e7cdadf89f8c314388092ad64c",
+  "source_sha256": "cedbca5f06085899857b19df86e396ab599440d4ae9f8929a616f949f5d08bda",
+  "jar_sha256": "ad3b7dc1d809991da29c48acc517391ee1fe94afb6e7030880b2124fcd97469b",
+  "jar_size": 141440,
+  "license": "0BSD",
+  "compiler": "ECJ 3.32.0, --release 17, base src/org tree (no src9 or demos)"
+}

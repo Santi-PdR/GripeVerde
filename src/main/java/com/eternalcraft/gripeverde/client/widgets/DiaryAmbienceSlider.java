@@ -2,10 +2,8 @@ package com.eternalcraft.gripeverde.client.widgets;
 
 import com.eternalcraft.gripeverde.client.audio.MenuAmbience;
 import com.eternalcraft.gripeverde.client.render.DiaryChrome;
-import com.eternalcraft.gripeverde.client.render.DiaryTheme;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.AbstractSliderButton;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.network.chat.Component;
 
@@ -13,7 +11,7 @@ import net.minecraft.network.chat.Component;
  * Slider estilizado pergamino para el volumen de los sonidos ambientales.
  * Reemplaza al boton AMB del Title. Persiste via ClientConfig.AMBIENCE_VOLUME.
  */
-public class DiaryAmbienceSlider extends AbstractSliderButton {
+public class DiaryAmbienceSlider extends DiaryPointerSlider {
 
     public DiaryAmbienceSlider(int x, int y, int w, int h) {
         super(x, y, w, h, buildLabel(MenuAmbience.getUserVolume()), MenuAmbience.getUserVolume());
@@ -21,9 +19,16 @@ public class DiaryAmbienceSlider extends AbstractSliderButton {
 
     private static Component buildLabel(double v) {
         int pct = (int) Math.round(v * 100.0);
+        // v0.267.0: a cero no dice "0%", dice que no se oye.
+        if (pct <= 0) {
+            String silent = com.eternalcraft.gripeverde.client.lore.Discoveries.isEnglish()
+                ? " (silent)" : " (en silencio)";
+            String head = DiaryChrome.tr("gripeverde.options.sound.ambience_slider");
+            return Component.literal(head + ":" + silent);
+        }
         // v0.23.0: la etiqueta estaba hardcodeada en castellano; la clave
         // traducida ya existia en los 25 locales pero no se utilizaba.
-        String txt = Component.translatable("gripeverde.options.sound.ambience_slider").getString()
+        String txt = DiaryChrome.tr("gripeverde.options.sound.ambience_slider")
                 + ": " + pct + "%";
         return Component.literal(txt);
     }
@@ -35,53 +40,88 @@ public class DiaryAmbienceSlider extends AbstractSliderButton {
 
     @Override
     protected void applyValue() {
-        MenuAmbience.setUserVolume((float) this.value);
+        // v0.358.0: durante el arrastre solo se escucha; el guardado va al soltar.
+        MenuAmbience.setUserVolumeLive((float) this.value);
     }
 
+    /**
+     * v0.267.0: el mando tambien se maneja con el teclado. Con el foco encima,
+     * las flechas mueven dos puntos y RePag/AvPag diez, aplicando el volumen en
+     * el acto para poder oirlo mientras se ajusta.
+     */
     @Override
-    protected void onDrag(double mouseX, double mouseY, double dragX, double dragY) {
-        super.onDrag(mouseX, mouseY, dragX, dragY);
-        MenuAmbience.setUserVolumeLive((float) this.value);
+    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+        if (!this.active || !this.visible || !this.isFocused()) {
+            this.cancelPointerGesture();
+            return false;
+        }
+        if (this.active && this.isFocused()) {
+            double step = 0.02D;
+            int dir = 0;
+            if (keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_LEFT) {
+                dir = -1;
+            } else if (keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_RIGHT) {
+                dir = 1;
+            } else if (keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_PAGE_DOWN) {
+                dir = -1;
+                step = 0.10D;
+            } else if (keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_PAGE_UP) {
+                dir = 1;
+                step = 0.10D;
+            } else if (keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_HOME
+                    || keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_END) {
+                // v0.359.0: Inicio y Fin llevan el mando a tope de un golpe.
+                if (!this.updateKeyboardValue(
+                        keyCode == org.lwjgl.glfw.GLFW.GLFW_KEY_HOME ? 0.0D : 1.0D)) return true;
+                this.applyValue();
+                // Salto discreto: se persiste al acto, como las flechas.
+                MenuAmbience.setUserVolume((float) this.value);
+                return true;
+            }
+            if (dir != 0) {
+                if (!this.updateKeyboardValue(this.value + dir * step)) return true;
+                this.applyValue();
+                // v0.358.0: con el teclado el valor es discreto, se guarda al acto.
+                MenuAmbience.setUserVolume((float) this.value);
+                try {
+                    com.eternalcraft.gripeverde.client.audio.UiSounds.playClick();
+                } catch (Throwable ignored) {
+                }
+                return true;
+            }
+        }
+        return super.keyPressed(keyCode, scanCode, modifiers);
+    }
+
+    private boolean wasHovered = false;
+
+    /** v0.267.0: el mando avisa al acercarse y golpea al soltarse. */
+    @Override
+    protected void commitPointerValue() {
+        // Persistir solo al finalizar una pulsacion propia, no al recibir
+        // una liberacion ajena o repetida del contenedor.
+        MenuAmbience.setUserVolume((float) this.value);
+        try {
+            com.eternalcraft.gripeverde.client.audio.UiSounds.playClick();
+        } catch (Throwable ignored) {
+        }
     }
 
     @Override
     public void renderWidget(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        int x = this.getX();
-        int y = this.getY();
-        int w = this.getWidth();
-        int h = this.getHeight();
-
-        g.fill(x, y, x + w, y + h, 0xFFC9B78A);
-        g.fill(x, y, x + w, y + 1, 0x60422810);
-        g.fill(x, y + h - 1, x + w, y + h, 0x60422810);
-        g.fill(x, y, x + 1, y + h, 0x60422810);
-        g.fill(x + w - 1, y, x + w, y + h, 0x60422810);
-
-        int trackY1 = y + h / 2 - 1;
-        int trackY2 = y + h / 2 + 1;
-        g.fill(x + 3, trackY1, x + w - 3, trackY2, 0x60422810);
-        for (int i = 1; i < 4; i++) {
-            int tx = x + 3 + (w - 6) * i / 4;
-            g.fill(tx, trackY1 - 2, tx + 1, trackY2 + 2, 0x70422810);
+        if (g == null || !this.visible || this.getWidth() <= 0 || this.getHeight() <= 0) {
+            this.wasHovered = false;
+            return;
         }
-
-        int thumbW = 8;
-        int thumbX = x + (int) (this.value * (w - thumbW));
-        int thumbY = y + 2;
-        int thumbH = h - 4;
-
-        g.fill(thumbX, thumbY, thumbX + thumbW, thumbY + thumbH, 0xC0422810);
-        g.fill(thumbX, thumbY, thumbX + 2, thumbY + thumbH, 0xA0703020);
-        g.fill(thumbX + thumbW - 2, thumbY, thumbX + thumbW, thumbY + thumbH, 0x80200E05);
-        int cx = thumbX + thumbW / 2;
-        int cy = thumbY + thumbH / 2;
-        DiaryChrome.drawDivisorLozenge(g, cx, cy);
-
-        int textColor = this.isHovered() ? DiaryTheme.INK_BLACK : DiaryTheme.INK;
-        String msg = this.getMessage().getString();
-        int textX = x + w / 2 - Minecraft.getInstance().font.width(msg) / 2;
-        int textY = y + (h - 8) / 2;
-        g.drawString(Minecraft.getInstance().font, msg, textX, textY, textColor, false);
+        boolean hovered = this.isHoveredOrFocused() && this.active;
+        if (hovered && !this.wasHovered) {
+            com.eternalcraft.gripeverde.client.audio.UiSounds.playHover();
+        }
+        this.wasHovered = hovered;
+        Minecraft mc = Minecraft.getInstance();
+        DiarySliderRenderer.draw(g, mc == null ? null : mc.font,
+            this.getX(), this.getY(), this.getWidth(), this.getHeight(),
+            this.value, this.getMessage(), hovered, 0xFFC9B78A);
     }
 
     @Override

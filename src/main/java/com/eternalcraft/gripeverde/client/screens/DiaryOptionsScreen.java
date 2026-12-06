@@ -2,9 +2,11 @@ package com.eternalcraft.gripeverde.client.screens;
 
 import com.eternalcraft.gripeverde.client.render.DiaryChrome;
 import com.eternalcraft.gripeverde.client.render.DiaryTheme;
+import com.eternalcraft.gripeverde.client.render.DiaryTypography;
 import com.eternalcraft.gripeverde.client.render.PaperTexture;
 import com.eternalcraft.gripeverde.client.widgets.DiaryButton;
 import com.eternalcraft.gripeverde.client.widgets.DiarySlider;
+import com.eternalcraft.gripeverde.client.widgets.DiaryPointerSlider;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Tooltip;
@@ -92,9 +94,20 @@ public class DiaryOptionsScreen extends Screen {
         this.parent = parent;
     }
 
+    // v0.272.0: la hoja solo suena la primera vez que se abre, no al redimensionar.
+    private boolean paperSoundDone = false;
+    private boolean cabinetCounted = false;
+
     @Override
     protected void init() {
-        com.eternalcraft.gripeverde.client.render.PaperTexture.incrementOpenCount();
+        // v0.272.0: la hoja se abre con ruido de papel, una vez por apertura.
+        if (!this.paperSoundDone) {
+            this.paperSoundDone = true;
+            try {
+                com.eternalcraft.gripeverde.client.audio.UiSounds.open();
+            } catch (Throwable ignored) {
+            }
+        }
         // Rotate flavor quote each time options screen opens, respecting language.
         String[] flavorPool = getFlavorPool();
         String currentLang = currentLanguageCode();
@@ -124,22 +137,15 @@ public class DiaryOptionsScreen extends Screen {
         backW = Math.min(BASE_BACK_W, Math.max(96, panelW - 32));
 
         int gridH = GRID_ROWS * btnH + (GRID_ROWS - 1) * gapY;
+        // v0.301.0: la cita del cronista se dibujaba fuera de la cuenta de la
+        // cabecera y caia sobre la primera fila de botones. Ahora tiene su
+        // renglon, como el subtitulo.
         int headerH = compactLayout
             ? TITLE_H + 2 + this.font.lineHeight + titleGap
-            : TITLE_H + subtitleGap + titleGap;
+            : TITLE_H + subtitleGap + this.font.lineHeight + titleGap;
         panelH = padTop + headerH + gridH + gapBeforeBack + backH + padBottom;
 
-        // v0.16.0: la bisagra cuenta las veces que el gabinete se abre.
-        try {
-            int opens = com.eternalcraft.gripeverde.client.lore.ChroniclerMemory.bump("cabinetOpens");
-            if (opens == 25) {
-                com.eternalcraft.gripeverde.client.lore.Discoveries.discover(
-                    com.eternalcraft.gripeverde.client.lore.Discoveries.HINGE);
-                com.eternalcraft.gripeverde.client.lore.Marginalia.queueOnce(
-                    com.eternalcraft.gripeverde.client.lore.Marginalia.N_HINGE);
-            }
-            // v0.21.26: sin sonido de madera al abrir el gabinete.
-        } catch (Throwable ignored) {}
+        recordCabinetOpening();
 
         panelX = (this.width - panelW) / 2;
         panelY = Math.max(this.height < 220 ? 4 : 8, (this.height - panelH) / 2);
@@ -173,7 +179,7 @@ public class DiaryOptionsScreen extends Screen {
         DiarySlider fovSlider = new DiarySlider(fovX, fovY, fovW, fovH, fovNorm,
                 v -> {
                     int fov = (int) Math.round(30.0 + v * 80.0);
-                    return Component.translatable("options.fov").getString() + ": " + fov;
+                    return DiaryChrome.tr("options.fov") + ": " + fov;
                 },
                 v -> mcOptions.fov().set((int) Math.round(30.0 + v * 80.0)));
         fovSlider.setTooltip(Tooltip.create(Component.translatable("options.fov")));
@@ -186,6 +192,41 @@ public class DiaryOptionsScreen extends Screen {
                 DiaryButton.Icon.DOOR, DiaryButton.Variant.PRIMARY,
                 DiaryButton.SoundProfile.BACK,
                 this::onBack));
+
+        // v0.325.0: La casa se abre desde aqui, en plena partida. Antes habia
+        // que salir al titulo para tocar el reloj o los volumenes de la casa.
+        // Comparte el pie con Volver solo si sobra ancho; si no, no se agrega.
+        try {
+            boolean en = com.eternalcraft.gripeverde.client.lore.Discoveries.isEnglish();
+            int houseW = 84;
+            int houseX = backX - 8 - houseW;
+            if (houseX > panelX + 6) {
+                DiaryButton house = new DiaryButton(houseX, backY, houseW, backH,
+                    Component.literal(en ? "The house" : "La casa"),
+                    DiaryButton.Icon.SCROLL, DiaryButton.Variant.SECONDARY,
+                    DiaryButton.SoundProfile.OPTION_OPEN,
+                    () -> this.minecraft.setScreen(new DiaryHouseScreen(this)));
+                house.setTooltip(Tooltip.create(Component.literal(
+                    en ? "what the house keeps on" : "lo que la casa tiene puesto")));
+                this.addRenderableWidget(house);
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    /** One physical opening, not Screen.init() calls during resize/return. */
+    private void recordCabinetOpening() {
+        if (this.cabinetCounted) return;
+        this.cabinetCounted = true;
+        try {
+            int opens = com.eternalcraft.gripeverde.client.lore.ChroniclerMemory.bump("cabinetOpens");
+            if (opens == 25) {
+                com.eternalcraft.gripeverde.client.lore.Discoveries.discover(
+                    com.eternalcraft.gripeverde.client.lore.Discoveries.HINGE);
+                com.eternalcraft.gripeverde.client.lore.Marginalia.queueOnce(
+                    com.eternalcraft.gripeverde.client.lore.Marginalia.N_HINGE);
+            }
+        } catch (Throwable ignored) {}
     }
 
     private int row(int i) {
@@ -193,11 +234,9 @@ public class DiaryOptionsScreen extends Screen {
     }
 
     // v0.30.0: elipsis fiel para que ninguna cita se salga del papel.
-    private static String ellipsizeTo(net.minecraft.client.gui.Font font, String txt, int maxW) {
-        if (font.width(txt) <= maxW) return txt;
-        String ell = "...";
-        int room = Math.max(0, maxW - font.width(ell));
-        return font.plainSubstrByWidth(txt, room) + ell;
+    private static String ellipsizeTo(net.minecraft.client.gui.Font font, String txt, int maxW){
+        // v0.384.0: sin puntos suspensivos; la politica vive en un solo sitio.
+        return com.eternalcraft.gripeverde.client.render.DiaryChrome.shorten(font, txt, maxW);
     }
 
     private static String currentLanguageCode() {
@@ -232,38 +271,76 @@ public class DiaryOptionsScreen extends Screen {
         com.eternalcraft.gripeverde.client.render.QuarantineSceneRenderer.tick(1.0f / 20.0f);
     }
 
+    // v0.194.0: la cabecera de la pantalla se recorta una vez por fuente y ancho,
+    // no en cada cuadro (la traduccion tampoco se resuelve en cada cuadro).
+    private net.minecraft.client.gui.Font headerFont;
+    private int headerPanelW = -1;
+    private String headerTitleSrc = "";
+    private String headerTitleOut = "";
+    private String headerSubtitleOut = "";
+
+    private String headerTitleFitted() {
+        String title = this.title.getString();
+        if (this.headerFont != this.font || this.headerPanelW != this.panelW
+                || !this.headerTitleSrc.equals(title)) {
+            this.headerFont = this.font;
+            this.headerPanelW = this.panelW;
+            this.headerTitleSrc = title;
+            int maxW = Math.max(40, panelW - 24);
+            this.headerTitleOut = DiaryTypography.fitString(this.font, title, maxW);
+            String sub = "- " + net.minecraft.network.chat.Component
+                .translatable("gripeverde.options.subtitle").getString() + " -";
+            this.headerSubtitleOut = DiaryTypography.fitString(this.font, sub, maxW);
+        }
+        return this.headerTitleOut;
+    }
+
+    private String headerSubtitleFitted() {
+        headerTitleFitted();
+        return this.headerSubtitleOut;
+    }
+
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        super.render(g, mouseX, mouseY, partialTick);
+        // v0.383.0: el juego primero (fondo, rotulos y campos del vanilla);
+        // despues el papel de la casa lo tapa todo y, al final, se repiten
+        // las fichas sobre la hoja: asi no queda texto blanco de nadie.
         com.eternalcraft.gripeverde.client.render.QuarantineSceneRenderer.renderDiaryBackground(g, this.width, this.height);
 
         // Panel pergamino
         DiaryChrome.drawPanelShadow(g, panelX, panelY, panelW, panelH);
-        PaperTexture.drawClean(g, panelX, panelY, panelW, panelH, PaperTexture.PaperKind.LEDGER);
+        // v0.222.0: hoja rasgada, como el resto del cuaderno.
+        PaperTexture.drawTornSheet(g, panelX, panelY, panelW, panelH, PaperTexture.PaperKind.LEDGER);
 
         // Titulo en tinta - limpio, sin placa que corte
         int titleY = panelY + padTop;
         {
-            Component shownTitle = Component.literal(ellipsizeTo(this.font, this.title.getString(), Math.max(40, panelW - 24)));
-            int titleW = this.font.width(shownTitle);
+            Component shownTitle = Component.literal(headerTitleFitted());
+            int titleW = DiaryTypography.width(this.font, shownTitle);
             int titleX = (this.width - titleW) / 2;
-            g.drawString(this.font, shownTitle, titleX, titleY, DiaryTheme.INK, false);
+            DiaryTypography.draw(g, this.font, shownTitle, titleX, titleY, DiaryTheme.INK, false);
 
             // Subtitulo diegetico - sin sombra que divida
-            String subtitle = "- " + net.minecraft.network.chat.Component.translatable("gripeverde.options.subtitle").getString() + " -";
-            subtitle = ellipsizeTo(this.font, subtitle, Math.max(40, panelW - 24));
-            int subW = this.font.width(subtitle);
+            String subtitle = headerSubtitleFitted();
+            int subW = DiaryTypography.width(this.font, subtitle);
             int subX = (this.width - subW) / 2;
             int subY = titleY + TITLE_H + 2;
-            g.drawString(this.font, subtitle, subX, subY, DiaryChrome.INK_SUBTITLE, false);
+            DiaryTypography.draw(g, this.font, subtitle, subX, subY, DiaryChrome.INK_SUBTITLE, false);
 
             // Rotating flavor quote - tinta muy suave
             // v0.30.0: nunca fuera del papel (elipsis al ancho) y la linea
             // "fix" del huevo Holloway jamas pisa la primera fila de botones.
             int flavorBottom = subY + this.font.lineHeight + 1;
-            if (currentFlavor != null && !compactLayout) {
+            // v0.339.0: la frase del cronista ("Esta noche el gas arde bajo") se
+            // escribia aunque no hubiera aire y caia sobre el primer renglon de
+            // botones. Ahora solo se escribe si cabe entera sobre la grilla.
+            int flavorTop = subY + this.font.lineHeight + 1;
+            boolean flavorFits = flavorTop + this.font.lineHeight <= this.gridTop - 6;
+            if (currentFlavor != null && !compactLayout && flavorFits) {
                 int maxTextW = panelW - 48;
-                String flavorShown = ellipsizeTo(this.font, currentFlavor, maxTextW);
-                int flavorW = this.font.width(flavorShown);
+                String flavorShown = DiaryTypography.fitString(this.font, currentFlavor, maxTextW);
+                int flavorW = DiaryTypography.width(this.font, flavorShown);
                 int flavorX = (this.width - flavorW) / 2;
                 int flavorY = subY + this.font.lineHeight + 1;
                 // v0.16.0: el cronista corrige su propia letra tras leer a Holloway.
@@ -274,19 +351,24 @@ public class DiaryOptionsScreen extends Screen {
                             com.eternalcraft.gripeverde.client.lore.Discoveries.CODE_HOLLOWAY);
                 } catch (Throwable ignored) {}
                 if (corrected) {
-                    g.drawString(this.font, flavorShown, flavorX, flavorY,
+                    DiaryTypography.draw(g, this.font, flavorShown, flavorX, flavorY,
                         DiaryChrome.INK_FLAVOR, false);
                     g.fill(flavorX - 2, flavorY + 4, flavorX + flavorW + 2, flavorY + 5,
                         com.eternalcraft.gripeverde.client.render.DiaryTheme.withAlpha(0xFF241608, 120));
                     String fix = isEnglishSelected() ? "(no: the ink will never dry)" : "(no: la tinta ya no seca)";
-                    String fixShown = ellipsizeTo(this.font, fix, maxTextW);
-                    int fixW = this.font.width(fixShown);
+                    String fixShown = DiaryTypography.fitString(this.font, fix, maxTextW);
+                    int fixW = DiaryTypography.width(this.font, fixShown);
                     // Tope duro: siempre sobre la grilla, nunca debajo.
-                    int fixY = Math.min(flavorY + 9, this.gridTop - 11);
-                    g.drawString(this.font, fixShown, this.width / 2 - fixW / 2, fixY, DiaryChrome.INK_FLAVOR, false);
-                    flavorBottom = fixY + this.font.lineHeight;
+                    int fixY = flavorY + this.font.lineHeight + 3;
+                    // v0.339.0: si la correccion no cabe bajo la frase, se calla.
+                    if (fixY + this.font.lineHeight <= this.gridTop - 6) {
+                        DiaryTypography.draw(g, this.font, fixShown, this.width / 2 - fixW / 2, fixY, DiaryChrome.INK_FLAVOR, false);
+                        flavorBottom = fixY + this.font.lineHeight;
+                    } else {
+                        flavorBottom = flavorY + this.font.lineHeight;
+                    }
                 } else {
-                    g.drawString(this.font, flavorShown, flavorX, flavorY, DiaryChrome.INK_FLAVOR, false);
+                    DiaryTypography.draw(g, this.font, flavorShown, flavorX, flavorY, DiaryChrome.INK_FLAVOR, false);
                     flavorBottom = flavorY + this.font.lineHeight;
                 }
             }
@@ -307,7 +389,6 @@ public class DiaryOptionsScreen extends Screen {
         }
 
         // Widgets
-        super.render(g, mouseX, mouseY, partialTick);
 
         // v0.16.0: el cajon de la mesa de trabajo
         try {
@@ -316,6 +397,9 @@ public class DiaryOptionsScreen extends Screen {
             com.eternalcraft.gripeverde.client.lore.Marginalia.drawHorizontal(g, this.width / 2, panelY - 14);
             com.eternalcraft.gripeverde.client.lore.Discoveries.drawToast(g, this.width);
         } catch (Throwable ignored) {}
+        // v0.383.0: las fichas y los campos, encima de la hoja.
+        com.eternalcraft.gripeverde.client.render.DiaryChrome.renderWidgets(
+            this, g, mouseX, mouseY, partialTick);
     }
 
 
@@ -354,7 +438,18 @@ public class DiaryOptionsScreen extends Screen {
     }
 
     @Override
+    public boolean mouseReleased(double mouseX, double mouseY, int button) {
+        if (DiaryPointerSlider.releaseCaptured(this, mouseX, mouseY, button)) return true;
+        return super.mouseReleased(mouseX, mouseY, button);
+    }
+
+    @Override
     public void onClose() {
+        // v0.264.0: salir de una hoja suena a puerta, como el resto de la casa.
+        try {
+            com.eternalcraft.gripeverde.client.audio.UiSounds.back();
+        } catch (Throwable ignored) {
+        }
         Minecraft.getInstance().setScreen(this.parent);
     }
 

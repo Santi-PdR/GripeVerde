@@ -62,6 +62,7 @@ public class MenuMusic {
      */
     private static long nowMs() { return System.nanoTime() / 1_000_000L; }
 
+    private static boolean localWasSelected = false;
     private static boolean active = false;
     private static FadingMusicInstance currentInstance = null;
     private static FadingMusicInstance previousInstance = null;
@@ -88,6 +89,12 @@ public class MenuMusic {
     private static int manualSkipsThisSession = 0;
     private static boolean ghostPlayedThisSession = false;
     private static long ghostWhisperAtMs = 0L;
+
+    // Mixed playback uses the same registered tracks and durations as Mod-only.
+    static int bundledTrackCount() { return PLAYLIST.size(); }
+    static FadingMusicInstance mixedTrack(int index, float volume) {
+        return new FadingMusicInstance(PLAYLIST.get(index).get(), volume, TRACK_DURATIONS_MS[index]);
+    }
 
     // === API publica ===
     public static float getUserVolume() {
@@ -180,6 +187,24 @@ public class MenuMusic {
     public static void start() {
         Minecraft mc = Minecraft.getInstance();
         if (mc == null) return;
+        // Sound options are also reachable from a world: never start menu music there.
+        if (mc.level != null) {
+            stop();
+            return;
+        }
+        if (LocalMenuMusic.selected()) {
+            stopBundled();
+            localWasSelected = true;
+            suppressVanillaMenuMusic(mc);
+            LocalMenuMusic.tick(isMusicEnabled(), getUserVolume() * MAX_VOLUME * computeDuckMultiplier(nowMs()));
+            return;
+        }
+        LocalMenuMusic.stop();
+        if (!isMusicEnabled()) {
+            stop();
+            suppressVanillaMenuMusic(mc);
+            return;
+        }
 
         // Si ya esta activo Y la musica esta sonando realmente, ignorar
         if (active && currentInstance != null && mc.getSoundManager().isActive(currentInstance)) {
@@ -205,24 +230,31 @@ public class MenuMusic {
         if (DEBUG_LOGGING) LOGGER.info("[MenuMusic v3] Iniciado");
     }
 
-    public static void stop() {
-        if (!active) return;
+    private static void retireInstance(Minecraft mc, FadingMusicInstance instance) {
+        if (instance == null) return;
+        // The engine may be unavailable during teardown/reload. Retire the
+        // tickable instance regardless, so an engine failure cannot orphan it.
+        instance.markDone();
+        try { if (mc != null) mc.getSoundManager().stop(instance); } catch (Exception ignored) {}
+    }
 
+    public static void stop() {
+        LocalMenuMusic.stop();
+        stopBundled();
+    }
+
+    private static void stopBundled() {
         Minecraft mc = Minecraft.getInstance();
-        if (mc != null) {
-            if (currentInstance != null) {
-                try { mc.getSoundManager().stop(currentInstance); currentInstance.markDone(); } catch (Exception ignored) {}
-            }
-            if (previousInstance != null) {
-                try { mc.getSoundManager().stop(previousInstance); previousInstance.markDone(); } catch (Exception ignored) {}
-            }
-        }
+        retireInstance(mc, currentInstance);
+        retireInstance(mc, previousInstance);
 
         active = false;
         currentInstance = null;
         previousInstance = null;
         currentIndex = -1;
         waitingForNext = false;
+        nextTrackAtMs = 0L;
+        ghostWhisperAtMs = 0L;
         crossfading = false;
         duckUntilMs = 0L;
         duckStartMs = 0L;
@@ -235,6 +267,19 @@ public class MenuMusic {
         Minecraft mc = Minecraft.getInstance();
         if (mc == null) return;
 
+        if (LocalMenuMusic.selected()) {
+            if (active) stopBundled();
+            localWasSelected = true;
+            if (mc.level == null) suppressVanillaMenuMusic(mc);
+            LocalMenuMusic.tick(isMusicEnabled(), getUserVolume() * MAX_VOLUME * computeDuckMultiplier(nowMs()));
+            return;
+        }
+        if (localWasSelected) {
+            LocalMenuMusic.stop();
+            localWasSelected = false;
+            start();
+        }
+
         // Seguridad: si el jugador entro a un mundo, detener musica del menu
         if (mc.level != null) {
             if (active) {
@@ -244,6 +289,11 @@ public class MenuMusic {
             return;
         }
 
+        if (!isMusicEnabled()) {
+            if (active) stop();
+            suppressVanillaMenuMusic(mc);
+            return;
+        }
         if (!active) return;
 
         // La vieja banda sonora no toca mientras el gramofono del gabinete gira.
@@ -269,7 +319,7 @@ public class MenuMusic {
             if (crossElapsed >= CROSSFADE_MS) {
                 // Crossfade termino: eliminar la instancia anterior
                 if (previousInstance != null) {
-                    try { mc.getSoundManager().stop(previousInstance); previousInstance.markDone(); } catch (Exception ignored) {}
+                    retireInstance(mc, previousInstance);
                     previousInstance = null;
                 }
                 crossfading = false;
@@ -305,6 +355,11 @@ public class MenuMusic {
      * Ignora el click si ya hay crossfade en curso o no hay musica activa.
      */
     public static void skipToNext() {
+        // Input can arrive before the next tick stops menu music on world entry.
+        // Guard here too: never advance the playlist or trigger the ghost piece.
+        Minecraft mc = Minecraft.getInstance();
+        if (mc == null || mc.level != null) return;
+        if (LocalMenuMusic.selected()) { LocalMenuMusic.skip(1); return; }
         if (!active || crossfading) return;
         manualSkipsThisSession++;
         // La pieza fantasma: tras agotar las cuatro piezas, la quinta vuelta
@@ -332,7 +387,7 @@ public class MenuMusic {
         if (mc == null) return;
         // Detener la pieza actual de golpe: el gramofono se queda sin cuerda.
         if (currentInstance != null) {
-            try { mc.getSoundManager().stop(currentInstance); currentInstance.markDone(); } catch (Exception ignored) {}
+            retireInstance(mc, currentInstance);
         }
         currentInstance = null;
         previousInstance = null;
@@ -362,18 +417,27 @@ public class MenuMusic {
     }
 
     public static boolean isActive() {
-        return active;
+        return active || LocalMenuMusic.isPlaying();
+    }
+
+    public static boolean isMusicEnabled() {
+        try {
+            return ClientConfig.MENU_MUSIC_ENABLED.get();
+        } catch (IllegalStateException ignored) {
+            return true;
+        }
     }
 
     /** One-based playlist position, or 0 while no regular record is playing. */
     public static int getCurrentTrackNumber() {
+        if (LocalMenuMusic.selected()) return LocalMenuMusic.trackNumber();
         return active && currentInstance != null && !currentInstance.isStopped() && currentIndex >= 0
             ? currentIndex + 1
             : 0;
     }
 
     public static int getTrackCount() {
-        return PLAYLIST.size();
+        return LocalMenuMusic.selected() ? LocalMenuMusic.trackCount() : PLAYLIST.size();
     }
 
     public static boolean isDucking() {
@@ -503,6 +567,11 @@ public class MenuMusic {
             currentInstance = new FadingMusicInstance(se, baseVol, TRACK_DURATIONS_MS[currentIndex]);
             mc.getSoundManager().play(currentInstance);
 
+            // Un salto manual tambien puede arrancar durante el silencio entre
+            // pistas. Cancelar esa espera solo tras reproducir con exito: de lo
+            // contrario su temporizador arrancaria otra pista encima de esta.
+            waitingForNext = false;
+            nextTrackAtMs = 0L;
             currentStartMs = nowMs();
             currentDurationMs = TRACK_DURATIONS_MS[currentIndex];
 
@@ -521,6 +590,12 @@ public class MenuMusic {
         shuffledOrder.clear();
         for (int i = 0; i < PLAYLIST.size(); i++) shuffledOrder.add(i);
         Collections.shuffle(shuffledOrder);
+        // A shuffled cycle is unique internally, but its first record could
+        // still repeat the one that just ended (or crossfade into itself).
+        if (shuffledOrder.size() > 1 && shuffledOrder.get(0) == currentIndex) {
+            int swap = 1 + (int)(RNG.nextDouble() * (shuffledOrder.size() - 1));
+            Collections.swap(shuffledOrder, 0, swap);
+        }
         shuffledPos = 0;
     }
 }

@@ -10,15 +10,18 @@ public final class ClientConfig {
 
     public static final ForgeConfigSpec SPEC;
     public static final ForgeConfigSpec.DoubleValue MUSIC_VOLUME;
+    public static final ForgeConfigSpec.BooleanValue MENU_MUSIC_ENABLED;
     public static final ForgeConfigSpec.BooleanValue AMBIENCE_ENABLED;
     public static final ForgeConfigSpec.DoubleValue AMBIENCE_VOLUME;
     public static final ForgeConfigSpec.DoubleValue UI_VOLUME;
+    public static final int MAX_OPEN_COUNT = 999999;
     public static final ForgeConfigSpec.IntValue OPEN_COUNT;
     public static final ForgeConfigSpec.BooleanValue REDUCED_MOTION;
     public static final ForgeConfigSpec.BooleanValue REDUCE_FLASHES;
     public static final ForgeConfigSpec.BooleanValue REPLACE_TITLE;
     public static final ForgeConfigSpec.BooleanValue REPLACE_PAUSE;
     public static final ForgeConfigSpec.BooleanValue DEBUG_SHORTCUT;
+    // v0.295.0: el reloj de bolsillo en la esquina de la partida.
 
     static {
         ForgeConfigSpec.Builder b = new ForgeConfigSpec.Builder();
@@ -26,6 +29,9 @@ public final class ClientConfig {
         MUSIC_VOLUME = b
             .comment("Volumen de la musica del menu principal (0.0 - 1.0).")
             .defineInRange("musicVolume", 0.4, 0.0, 1.0);
+        MENU_MUSIC_ENABLED = b
+            .comment("Habilitar la banda sonora personalizada del menu.")
+            .define("menuMusicEnabled", true);
         AMBIENCE_ENABLED = b
             .comment("Habilitar sonidos ambientales del menu principal.")
             .define("ambienceEnabled", true);
@@ -37,7 +43,7 @@ public final class ClientConfig {
             .defineInRange("uiVolume", 1.0, 0.0, 1.0);
         OPEN_COUNT = b
             .comment("Numero de veces que se abrio el juego (contador persistente).")
-            .defineInRange("openCount", 0, 0, 999999);
+            .defineInRange("openCount", 0, 0, MAX_OPEN_COUNT);
         b.pop();
         b.push("visual");
         REDUCED_MOTION = b

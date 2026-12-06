@@ -1,4 +1,167 @@
+# GripeVerde
+
+Un cuaderno de campo para Minecraft: cada pantalla del juego pasa a ser una hoja de papel gastado —tinta, lacre y folios— con la misma mano en todas partes. Forge 1.20.1.
+
+![estado](https://img.shields.io/badge/Minecraft-1.20.1%20%C2%B7%20Forge%2047.4.20-1A1108)
+
+![La mesa de trabajo](docs/banner.jpg)
+
+*La dirección de arte del mod: papel gastado, lacre y tinta. Es una ilustración, no una captura del juego; las capturas van abajo a medida que se suman.*
+
+## Qué es
+
+El mod viste el menú, los ajustes y el HUD como un gabinete de papeles: portada con reloj y lentes, hojas rasgadas para cada ajuste, fichas de mundo y de servidor en tinta, una bitácora de la partida y un parte de defunción en papel. Nada de paneles negros de Forge: cuando una pantalla del juego se abre cruda, se viste por evento sin tocar su lógica.
+
+Lo que no cambia: el juego sigue siendo el juego. El mod **no** añade bloques, ni menas, ni mobs, ni progresión. Es interfaz y nada más.
+
+## Música local por enlaces (optativa)
+
+**La casa → Biblioteca** permite importar canciones autorizadas de YouTube,
+SoundCloud y Bandcamp. En Windows 10/11 x64, el JAR **incluye** el motor musical
+(yt-dlp, FFmpeg/ffprobe y Deno): el jugador no instala herramientas aparte. Biblioteca
+local, porcentaje/fases de importación, elección de pista, anterior/siguiente y
+borrado con confirmación. Modos persistentes **Mod / Local / Mezcla**, sin dos
+canciones simultáneas; solo suena en menús y utiliza el volumen del mod y el
+maestro de Minecraft.
+**Spotify no ofrece descarga directa y no está soportado como fuente de audio.**
+No se piden cuentas/cookies ni se descargan ejecutables desde el juego; se extraen
+las copias verificadas del JAR. Darkest Hours es opcional: si existe, su botón de
+Sonidos conserva su acción y ocupa una fila propia; si no, no se genera.
+[Plataforma, límites y guía de uso](docs/MUSICA_LOCAL.md).
+[Instalar/verificar la candidata en test-1](docs/INSTALAR_CANDIDATA.md)
+(descarga automática o ZIP manual sin GitHub CLI).
+
+## Requisitos
+
+| cosa | versión |
+|---|---|
+| Minecraft | 1.20.1 |
+| Forge | 47.4.20 (o superior de la rama 47) |
+| Java | 17 |
+
+Opcionales que el mod reconoce sin exigirlos: JourneyMap (GripeVerde viste solo el canto del minimapa y el rótulo de coordenadas; el reloj se aparta de la esquina), Embeddium (la hoja de video prefiere la suya y, si no está, usa la del juego), CopyL (el parte de mensajes rápidos migra sus diez fichas).
+
+## Instalar
+
+1. Instalá Forge 47.4.20 en el perfil de 1.20.1.
+2. Bajá el `.jar` de la **[última versión](https://github.com/Santi-PdR/GripeVerde/releases/latest)**.
+3. Pegalo en `.minecraft/mods` (o en `mods` del perfil de tu lanzador).
+4. Abrí el juego con el perfil de Forge.
+
+Para instalar con PowerShell, cerrá Minecraft y ejecutá el [instalador verificado](tools/install-latest.ps1) desde una copia del repositorio:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\tools\install-latest.ps1
+```
+
+El instalador consulta el último release y verifica el tamaño, el SHA-256 publicado por GitHub, el ID del mod y la versión declarada en `MANIFEST.MF` y `mods.toml` antes de instalar. Comprueba el archivo instalado y recién entonces retira los JAR anteriores de GripeVerde y la carpeta heredada de respaldos. No crea copias de respaldo. La ruta predeterminada es `D:\Minecraft\SKLauncher\sklauncher-data-v4\instances\test-1\mods`; si usás otra, ajustá `$mods` al principio del script.
+
+Detalle de la candidata en desarrollo: [20 correcciones y 20 mejoras](docs/TANDA_20_20.md),
+con búsqueda, favoritos, títulos editables, aleatorio/repetición y guardas nuevas.
+No están en la release pública anterior; usar el [instalador de candidata](docs/INSTALAR_CANDIDATA.md).
+
+## Primeros pasos
+
+- **Portada**: arriba a la derecha están las lentes del Diario, el Parte y La casa, además de Mods y Ajustes.
+- **La casa** es la hoja de configuración del mod: idioma, sonido, aspecto, accesibilidad y el archivo de ajustes de campo.
+- **Diario**: la crónica de la partida y el registro de versiones; el Parte sirve para los mensajes rápidos.
+- **HUD**: reloj con día, fecha y clima en la esquina; se aparta cuando detecta un minimapa. Con JourneyMap, las coordenadas aparecen debajo del minimapa con el papel y la tinta de la casa, sin alterar el mapa grande.
+
+## Licencia y permisos
+
+El código está con **todos los derechos reservados**, tal como declara `mods.toml`. En la práctica, para quien lo juega:
+
+- **Sí**: descargar el `.jar` del release oficial, instalarlo y jugar, en un servidor propio o ajeno, con amigos.
+- **Sí**: enlazar este repositorio y el release en cualquier sitio.
+- **No**: volver a subir el `.jar` a otro sitio de descargas, venderlo, o publicar versiones modificadas sin permiso.
+
+Si querés empaquetarlo en un modpack, escribime por un issue del repositorio y lo hablamos.
+
+## Enlaces
+
+- [Última versión](https://github.com/Santi-PdR/GripeVerde/releases/latest)
+- [Historial de cambios](CHANGELOG.md)
+- [Contexto del menú](docs/CONTEXTO_MODMENU.md) — la tabla de hojas, medidas y sellos de registro.
+
+## Historial
+
+**v0.181.0 - Los mensajes viejos se vienen con nosotros**
+
+La ficha del parte lee los diez mensajes rápidos de CopyL (nombres, textos y teclas) y se queda con copia propia: CopyL ya puede salir de la carpeta de mods sin perder nada. Clic envía, Shift carga, Ctrl guarda y clic derecho fija la tecla.
+
+**v0.180.0 - El parte tiene su propia mesa**
+
+El parte de CEDA deja de depender de CopyL: es una página del diario con ocho renglones numerados, aire entre uno y otro, Enter para enviar y Tab para bajar. El borrador queda al cerrar la ficha y el envío en tanda espera medio segundo entre mensajes. Con CopyL instalado, su panel se abre desde la esquina.
+
+**v0.179.0 - El cronista habla en toda ventana**
+
+Cuando la ficha de saludo no cabe, el cronista deja su frase en una línea centrada en la cabecera: ya se le oye en ventanas estrechas y en las anchas y bajas. Si la ficha cabe, todo queda igual.
+
+**v0.178.0 - Ningún adorno roba un clic**
+
+La ventana del ático, la rata, el gato y los carteles ya no se comen los clics de los botones: preguntan primero por ellos. La vela de la pausa también. Sin cambios durante la partida.
+
+**v0.177.0 - El susurro encuentra su banda**
+
+El susurro de la vigilia ya no cae dentro del emblema: busca la banda libre entre el emblema y los botones y, si no cabe, baja al pie. Sin cambios durante la partida.
+
+**v0.176.0 - Ajustes y Salir se apartan**
+
+En ventanas estrechas Ajustes y Salir ya no cuelgan encima del emblema: pasan a un carril a la derecha de Multijugador y Mods, dentro de la banda de los botones. Sin cambios durante la partida.
+
+**v0.175.0 - El emblema cede ante los botones**
+
+En ventanas bajas el emblema de la portada se encoge entero para no caer sobre los botones, y la ficha del cronista se aparta o espera. La cadena del reloj arranca debajo de los iconos de arriba. Sin cambios durante la partida.
+
+**v0.174.0 - Los carteles vuelven a respirar**
+
+Los cuatro bandos que rotan en la portada se centran como un bloque y ajustan sus espacios en carteles bajos. El precio del elixir ya no se pega al borde inferior. Sin animaciones nuevas fuera de la portada.
+
+**v0.173.0 - El aviso tiene un rostro**
+
+El aviso de cuarentena de la portada abre con un grabado mayor de un hombre infectado, enmarcado como placa de imprenta y con los ojos azules de los Ghouls. La orden y el sello CEDA ya no comparten espacio, así que no se superponen en pantallas bajas. La nota de campo CEDA usa la misma placa y cambia el ojo suelto por un sello propio. Todo sigue quieto durante la partida.
+
+**v0.167.0 - Más aire en la nota de rescate**
+
+La nota CEDA de rescate separa las instrucciones según la altura real de la fuente para que la última línea no se monte sobre el divisor, también en el cartel compacto. El menú incluye inglés y español para las variantes regionales de Minecraft 1.20.1, incluido el español de Uruguay.
+
+**v0.162.0 - Foco visible en los iconos**
+
+Los botones pequeños de la portada ahora muestran un contorno ámbar cuando reciben el foco del teclado. El indicador es fijo y no añade animaciones.
+
+**v0.161.0 - Rótulos más legibles**
+
+Ajusté el color de la segunda línea de los botones principales para que siga destacando al pasar el cursor, sin perder el tono de latón envejecido.
+
+**v0.160.0 - Ajustes más claros**
+
+Las secciones de ajustes ahora tienen nombres fáciles de reconocer. Acorté los avisos de sonido y corregí la nota de rescate para que quede claro qué conserva y cómo vuelve el compañero.
+
+**v0.159.0 - Letras sin cuadros**
+
+Los rótulos del diario vuelven a dibujarse como texto normal de Minecraft, igual que el logotipo. Así evitamos estilos de fuente heredados que podían convertir las letras en cuadros vacíos.
+
 # Eternal Craft: Gripe Verde
+
+**v0.158.0 - Notas en español bien escritas**
+
+Las notas secretas de la estrella y del sello ya llevan las tildes y la ñ que faltaban.
+
+**v0.157.0 - Un telegrama menos invasivo**
+
+El mensaje secreto del sello ocupa menos espacio y se retira antes para dejar la portada a la vista.
+
+**v0.156.0 - Avisos estelares más ligeros**
+
+La nota de la estrella fugaz conserva sus líneas ya calculadas mientras el texto, la letra y el ancho no cambian, para no volver a medirla en cada frame.
+
+**v0.155.0 - Letras claras otra vez**
+
+Retiré la fuente que estaba dejando cuadrados en el menú. Los textos vuelven a la letra normal de Minecraft; la portada y las partidas no reciben efectos nuevos.
+
+**v0.154.0 - Una guía escrita por supervivientes**
+
+El manual cuenta el brote con voz natural y explica, en inglés y español, cómo ayudar a un compañero atrapado o incapacitado y qué esperar de cada dificultad. La tipografía legible y el ambiente de cuarentena victoriana se mantienen en el menú, sin efectos sobre mundos ni inventarios.
 
 **v0.80.0 - Avisos de descubrimiento legibles**
 

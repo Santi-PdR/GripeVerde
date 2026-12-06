@@ -12,6 +12,7 @@ import net.minecraft.client.gui.components.Renderable;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.SimpleOptionsSubScreen;
+import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 
 /**
@@ -37,21 +38,36 @@ public class DiaryOnlineOptionsScreen extends SimpleOptionsSubScreen {
               });
     }
 
+    private boolean compactLayout() {
+        return this.panelH < 160;
+    }
+
+    // v0.272.0: la hoja solo suena la primera vez que se abre, no al redimensionar.
+    private boolean paperSoundDone = false;
+
     @Override
     protected void init() {
+        // v0.272.0: la hoja se abre con ruido de papel, una vez por apertura.
+        if (!this.paperSoundDone) {
+            this.paperSoundDone = true;
+            try {
+                com.eternalcraft.gripeverde.client.audio.UiSounds.open();
+            } catch (Throwable ignored) {
+            }
+        }
         super.init();
-        com.eternalcraft.gripeverde.client.render.PaperTexture.incrementOpenCount();
 
-        this.panelW = Math.min(PANEL_W, this.width - 40);
-        this.panelH = Math.min(PANEL_H, this.height - 30);
+        this.panelW = Math.max(1, Math.min(PANEL_W, this.width - 40));
+        this.panelH = Math.max(1, Math.min(PANEL_H, this.height - 30));
         this.panelX = (this.width - this.panelW) / 2;
         this.panelY = (this.height - this.panelH) / 2;
 
         if (this.list != null) {
             this.list.setRenderBackground(false);
             this.list.setRenderTopAndBottom(false);
-            int listTop = this.panelY + 55;
-            int listBottom = this.panelY + this.panelH - 45;
+            // Decoration yields to one full vanilla row in a short viewport.
+            int listTop = this.panelY + (compactLayout() ? 24 : 60);
+            int listBottom = Math.max(listTop + 25, this.panelY + this.panelH - 42);
             this.list.updateSize(this.width, this.height, listTop, listBottom);
             this.smoothScroll.snapToCurrent(this.list);
         }
@@ -60,8 +76,7 @@ public class DiaryOnlineOptionsScreen extends SimpleOptionsSubScreen {
         for (GuiEventListener child : this.children()) {
             if (child instanceof Button b) {
                 String label = b.getMessage().getString();
-                if (label.equalsIgnoreCase("Done") || label.equalsIgnoreCase("Aceptar")
-                    || label.equalsIgnoreCase("Listo") || label.equalsIgnoreCase("OK")) {
+                if (label.equals(CommonComponents.GUI_DONE.getString())) {
                     b.visible = false;
                     b.active = false;
                     b.setX(-10000);
@@ -70,7 +85,7 @@ public class DiaryOnlineOptionsScreen extends SimpleOptionsSubScreen {
         }
 
         // Boton Volver Diary
-        int btnW = 130;
+        int btnW = Math.max(1, Math.min(130, this.panelW - 24));
         int btnH = 22;
         int btnX = this.width / 2 - btnW / 2;
         int btnY = this.panelY + this.panelH - btnH - 12;
@@ -89,61 +104,126 @@ public class DiaryOnlineOptionsScreen extends SimpleOptionsSubScreen {
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double delta) {
-        if (this.list != null && mouseY >= this.list.getTop() && mouseY <= this.list.getBottom()) {
+        if (!Double.isFinite(mouseX) || !Double.isFinite(mouseY) || !Double.isFinite(delta) || delta == 0) return false;
+        if (this.list != null) {
+            // The vanilla list can span the window; only the visible paper is interactive.
+            if (mouseX < this.panelX + 2 || mouseX >= this.panelX + this.panelW - 2
+                    || mouseY < this.list.getTop() || mouseY >= this.list.getBottom()) return false;
             if (this.smoothScroll.wheel(this.list, delta, 34.0D)) {
-                com.eternalcraft.gripeverde.client.audio.UiSounds.scroll();
+                try { com.eternalcraft.gripeverde.client.audio.UiSounds.scroll(); }
+                catch (RuntimeException unavailable) { /* Scrolling is functional without sound. */ }
                 return true;
             }
+            return false;
         }
         return super.mouseScrolled(mouseX, mouseY, delta);
     }
 
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        // Escena viva
-        g.fill(0, 0, this.width, this.height, 0xFF000000);
         com.eternalcraft.gripeverde.client.render.QuarantineSceneRenderer.renderDiaryBackground(g, this.width, this.height);
                 // Overlay
 
         // Pergamino
         DiaryChrome.drawPanelShadow(g, this.panelX, this.panelY, this.panelW, this.panelH);
-        PaperTexture.drawClean(g, this.panelX, this.panelY, this.panelW, this.panelH, PaperTexture.PaperKind.OFFICIAL);
+        PaperTexture.drawTornSheet(g, this.panelX, this.panelY, this.panelW, this.panelH, PaperTexture.PaperKind.OFFICIAL);
 
         // Titulo
-        String titleStr = DiaryChrome.fitText(this.font, this.title.getString(), Math.max(0, this.panelW - 28));
+        String titleStr = DiaryChrome.fitCached(this.font, this.title.getString(), Math.max(0, this.panelW - 28));
         int titleX = this.width / 2;
-        int titleY = this.panelY + 12;
-        int tw = this.font.width(titleStr);
+        int titleY = this.panelY + (compactLayout() ? 6 : 12);
+        int tw = DiaryChrome.widthCached(this.font, titleStr);
         g.drawString(this.font, titleStr, titleX - tw / 2, titleY, DiaryChrome.INK_TITLE, false);
 
-        // Subtitulo diegetico
-        String subtitle = "- " + Component.translatable("gripeverde.options.online.subtitle").getString() + " -";
-        subtitle = DiaryChrome.fitText(this.font, subtitle, Math.max(0, this.panelW - 28));
-        int subW = this.font.width(subtitle);
-        g.drawString(this.font, subtitle, titleX - subW / 2, titleY + 14, DiaryChrome.INK_SUBTITLE, false);
-        String flavor = DiaryChrome.fitText(this.font,
-            Component.translatable("gripeverde.options.online.flavor").getString(), Math.max(0, this.panelW - 28));
-        int flavorW = this.font.width(flavor);
-        g.drawString(this.font, flavor, titleX - flavorW / 2, titleY + 26, DiaryChrome.INK_FLAVOR, false);
+        if (!compactLayout()) {
+            // Subtitulo diegetico
+            String subtitle = "- " + DiaryChrome.tr("gripeverde.options.online.subtitle") + " -";
+            // v0.304.0: el subtitulo se cortaba antes de la chapa REG. VIII.
+            subtitle = DiaryChrome.fitCached(this.font, subtitle, Math.max(0, this.panelW - 150));
+            int subW = DiaryChrome.widthCached(this.font, subtitle);
+            g.drawString(this.font, subtitle, titleX - subW / 2, titleY + 14, DiaryChrome.INK_SUBTITLE, false);
+            // v0.310.0: el resumen de lo que queda encendido sube al renglon de la
+            // cita; al pie caia sobre el boton de volver.
+            String headerLine = "";
+            try {
+                headerLine = onlineSummaryLine();
+            } catch (Throwable ignored) {
+            }
+            if (headerLine.isEmpty()) {
+                headerLine = DiaryChrome.tr("gripeverde.options.online.flavor");
+            }
+            String shown = DiaryChrome.fitCached(this.font, headerLine, Math.max(0, this.panelW - 150));
+            int flavorW = DiaryChrome.widthCached(this.font, shown);
+            g.drawString(this.font, shown, titleX - flavorW / 2, titleY + 26, DiaryChrome.INK_FLAVOR, false);
+        }
 
         // Divisor
-        int divY = titleY + 40;
+        int divY = this.panelY + (compactLayout() ? 20 : 52);
         DiaryChrome.drawInkDividerBetween(g, this.panelX + 14, this.panelX + this.panelW - 14, divY);
 
         // Divisor inferior + esquineros
         int divY2 = this.panelY + this.panelH - 40;
         DiaryChrome.drawInkDividerBetween(g, this.panelX + 14, this.panelX + this.panelW - 14, divY2);
         DiaryChrome.drawCornerOrnaments(g, this.panelX, this.panelY, this.panelW, this.panelH);
-        DiaryChrome.drawRegistryTag(g, this.panelX, this.panelY, this.panelW, this.panelH, "REG. VIII");
+        if (!compactLayout()) {
+            DiaryChrome.drawRegistryTag(g, this.panelX, this.panelY, this.panelW, this.panelH, "REG. VIII");
+        }
 
         // Lista vanilla
+        // v0.385.0: la lista se pintaba tal cual la trae el juego: rotulos en
+        // blanco fijo sobre el papel claro y sin barra de scroll de la casa.
+        // Ahora va recortada a la hoja, se acompana al sepia y se reescribe en
+        // tinta, igual que las hojas de Accesibilidad y Chat.
         if (this.list != null) {
+            boolean listClipped = false;
+            try {
+                g.enableScissor(this.panelX + 2, this.panelY + 2,
+                    this.panelX + this.panelW - 2, this.panelY + this.panelH - 2);
+                listClipped = true;
+            } catch (Throwable ignored) {
+            }
             this.list.render(g, mouseX, mouseY, partialTick);
+            DiaryChrome.washVanillaRows(g, this.list);
+            DiaryChrome.paintOptionRowsInk(g, this.font, this.list, mouseX, mouseY);
+            DiaryChrome.drawStyledScrollThumbInPanel(g, this.list, this.panelX + this.panelW);
+            if (listClipped) {
+                try {
+                    g.disableScissor();
+                } catch (Throwable ignored) {
+                }
+            }
         }
+
+        // v0.310.0: el resumen vive en la cabecera; aqui queda el boton solo.
 
         // Widgets propios (boton Volver)
         for (Renderable r : this.renderables) {
             r.render(g, mouseX, mouseY, partialTick);
         }
+    }
+
+    /** v0.282.0: avisos de realms y listado en servidores, en claro. */
+    private String onlineSummaryLine() {
+        boolean en = com.eternalcraft.gripeverde.client.lore.Discoveries.isEnglish();
+        try {
+            boolean realms = this.options.realmsNotifications().get();
+            boolean listing = this.options.allowServerListing().get();
+            return (en ? "realms news: " : "avisos de realms: ")
+                + (realms ? (en ? "on" : "si") : (en ? "off" : "no"))
+                + (en ? "  ·  public listing: " : "  ·  listado publico: ")
+                + (listing ? (en ? "on" : "si") : (en ? "off" : "no"));
+        } catch (Throwable ignored) {
+            return "";
+        }
+    }
+
+    @Override
+    public void onClose() {
+        // v0.264.0: salir de una hoja suena a puerta, como el resto de la casa.
+        try {
+            com.eternalcraft.gripeverde.client.audio.UiSounds.back();
+        } catch (Throwable ignored) {
+        }
+        super.onClose();
     }
 }

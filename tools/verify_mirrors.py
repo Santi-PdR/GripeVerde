@@ -15,7 +15,7 @@ CHG_DIR = os.path.join(ROOT, "src/main/resources/assets/gripeverde/changelog")
 SOUNDS_JSON = os.path.join(ROOT, "src/main/resources/assets/gripeverde/sounds.json")
 SOUNDS_BASE = os.path.join(ROOT, "src/main/resources/assets/gripeverde/sounds")
 JAVA_DIR = os.path.join(ROOT, "src/main/java")
-REQUIRED = ['en_us', 'es_es']
+REQUIRED = ["en_us", "en_au", "en_ca", "en_gb", "en_nz", "es_es", "es_mx", "es_ar", "es_419", "es_bo", "es_cl", "es_co", "es_cr", "es_do", "es_ec", "es_gt", "es_hn", "es_ni", "es_pa", "es_pe", "es_pr", "es_py", "es_sv", "es_uy", "es_ve"]
 
 fails = []
 
@@ -34,9 +34,17 @@ if lang_files - set(REQUIRED): fails.append("unexpected langs: %s" % sorted(lang
 if set(REQUIRED) - chg_files: fails.append("missing changelogs: %s" % sorted(set(REQUIRED)-chg_files))
 if chg_files - set(REQUIRED): fails.append("unexpected changelogs: %s" % sorted(chg_files-set(REQUIRED)))
 
+pack_metadata = json.loads(read(os.path.join(ROOT, "src/main/resources/pack.mcmeta")))
+declared_languages = set((pack_metadata.get("language") or {}).keys())
+if set(REQUIRED) - declared_languages:
+    fails.append("pack.mcmeta missing selectable locales: %s" % sorted(set(REQUIRED)-declared_languages))
+if declared_languages - set(REQUIRED):
+    fails.append("pack.mcmeta has unexpected locales: %s" % sorted(declared_languages-set(REQUIRED)))
+
+
 baseline = json.loads(read(os.path.join(LANG_DIR, "en_us.json")))
 bkeys = set(baseline)
-EXPECTED = 157
+EXPECTED = 192
 loc_problems = []
 if len(bkeys) != EXPECTED:
     loc_problems.append("en_us: expected %d keys, found %d" % (EXPECTED, len(bkeys)))
@@ -109,7 +117,19 @@ banned = ['ThemeManager','GhoulPalette','ScreenLayout','ScreenTheme','AbstractSc
  'getOpenCount','drawSolidBlob','drawRowBands','openTelemetry','scrollToSection','drawGreeting',
  'drawSelectionLedger','drawHeraldTicker','drawStatusPill','drawCorrespondenceRack',
  'drawSignalStation','drawBottomNotice','drawSpecimenFooter','computePublicSignal',
- 'drawLedgerDetails','drawOrnamentalDivider']
+ 'drawLedgerDetails','drawOrnamentalDivider',
+ 'HiddenCipher','onCharTyped','isChiming','asteriskRects','hiddenFolioRect',
+ 'binderMarksLit','BINDER_MARKS','drawNewSeal',
+ # v0.185.0: el papel ya no se adorna; estos nombres no vuelven.
+ 'drawClean','drawWatermark','drawRainDrops','drawTornEdges',
+ 'drawPaperFibersOptimized','drawCoffeeStain','drawBloodMist','drawFieldPaper',
+ 'drawVignetteFast','drawStainsOptimized','drawWrinkles',
+ 'drawFaintRuledMargins','drawCornerPinholes','drawBottomTeaTint',
+ 'drawPageEdgeBurnish','drawSubtleBindingFibers','drawFaintRegistryNotches',
+ 'drawMicroInkDot','drawArchiveCreases','stainChance','incrementOpenCount',
+ # v0.188.0: los periodicos de la portada salieron; el arte queda en el historial.
+ 'PosterRenderer','OrnamentRenderer','drawPaperPanel','drawFoldedPaperCorner',
+ 'drawQuarantineNotice','drawRotatingNoticeRight','drawBloodSplatter','drawInkStamp']
 pat = re.compile(r"(?i)\b(?:" + "|".join(banned) + r")\b")
 dc_problems = []
 java_files = glob.glob(JAVA_DIR + "/**/*.java", recursive=True)
@@ -119,6 +139,45 @@ for f in java_files:
         if t.startswith("*") or t.startswith("//") or t.startswith("/*"): continue
         if pat.search(t): dc_problems.append("%s:%d: %s" % (os.path.basename(f), n, t))
 if dc_problems: fails.append("DEAD CODE:\n" + "\n".join(dc_problems))
+
+# v0.183.0: errores que el compilador caza pero que costaban un ciclo de CI entero.
+# 1) net.minecraft.util.Util no existe (es net.minecraft.Util).
+# 2) una clase de apoyo usada con "Clase." pero sin su import.
+SUPPORT = {
+    "DiaryChrome": "client.render",
+    "DiaryTheme": "client.render",
+    "DiaryTypography": "client.render",
+    "PaperTexture": "client.render",
+    "QuarantineSceneRenderer": "client.render",
+    "SlimButton": "client.widgets",
+    "DiaryButton": "client.widgets",
+    "DiaryTextField": "client.widgets",
+}
+import_problems = []
+for f in java_files:
+    text = read(f)
+    if "net.minecraft.util.Util" in text:
+        import_problems.append("%s: net.minecraft.util.Util no existe (usar net.minecraft.Util)"
+                               % os.path.basename(f))
+    pkg = ""
+    for line in text.splitlines():
+        line = line.strip()
+        if line.startswith("package "):
+            pkg = line[len("package "):].rstrip(";")
+            break
+    for cls, owner in SUPPORT.items():
+        if (cls + ".") not in text:
+            continue
+        if pkg.endswith(owner):          # misma clase o mismo paquete: no hace falta import
+            continue
+        if ("." + cls + ";") in text or ("class " + cls) in text:
+            continue
+        dotted = owner.replace(".", ".") + "." + cls + "."
+        if dotted in text:               # nombre completo en linea: legal sin import
+            continue
+        import_problems.append("%s: usa %s sin importarlo" % (os.path.basename(f), cls))
+if import_problems:
+    fails.append("IMPORTS:\n" + "\n".join(sorted(set(import_problems))))
 
 # 4) verifyGripeVerdeVersionSync
 gsrc = read(os.path.join(JAVA_DIR, "com/eternalcraft/gripeverde/GripeVerdeMod.java"))
@@ -195,11 +254,10 @@ def _blank(mobj):
     return re.sub(r"[^\n]", " ", mobj.group(0))
 
 def strip_for_literals(txt):
-    txt = re.sub(r"/\*.*?\*/", _blank, txt, flags=re.S)
-    txt = re.sub(r"//[^\n]*", _blank, txt)
-    txt = re.sub(r'"(?:\\.|[^"\\\n])*"', _blank, txt)
-    txt = re.sub(r"'(?:\\.|[^'\\\n])*'", _blank, txt)
-    return txt
+    # One lexical pass: // inside a URL/string is not a source comment.
+    # Preserve positions/newlines so numeric diagnostics keep their real line.
+    tokens = r'"""[\s\S]*?"""|"(?:\\.|[^"\\\n])*"|\'(?:\\.|[^\'\\\n])*\'|/\*[\s\S]*?\*/|//[^\n]*'
+    return re.sub(tokens, _blank, txt)
 
 NUM_TOKEN = re.compile(r"(?<![\w$.])[0-9][0-9A-Za-z_.]*")
 
@@ -253,10 +311,7 @@ if lit_problems: fails.append("JAVA LITERALS:\n" + "\n".join(lit_problems))
 bal_problems = []
 for f in java_files:
     txt = read(f)
-    stripped = re.sub(r"/\*.*?\*/", "", txt, flags=re.S)
-    stripped = re.sub(r"//[^\n]*", "", stripped)
-    stripped = re.sub(r'"(?:\\.|[^"\\\n])*"', '""', stripped)
-    stripped = re.sub(r"'(?:\\.|[^'\\\n])*'", "''", stripped)
+    stripped = strip_for_literals(txt)
     for a, b, name in [("{", "}", "braces"), ("(", ")", "parens")]:
         if stripped.count(a) != stripped.count(b):
             bal_problems.append("%s: %s %d vs %d" % (os.path.basename(f), name, stripped.count(a), stripped.count(b)))

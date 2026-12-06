@@ -45,9 +45,6 @@ public class LivingAtmosphere {
     private static int[][] lanternPositions = null;
     private static int lastLanternW = 0, lastLanternH = 0;
 
-    private static final float[] FOG_OFFSETS = {0f, 0f, 0f};
-    private static final float[] FOG_SPEEDS  = {0.3f, 0.2f, 0.25f};
-
     private static final int SPORE_COUNT = 15;
     private static final float[][] spores = new float[SPORE_COUNT][4];
     private static boolean sporesInit = false;
@@ -63,6 +60,7 @@ public class LivingAtmosphere {
     private static final int SPLASH_COUNT = 14;
     private static final float[][] splashes = new float[SPLASH_COUNT][3];
     private static boolean splashesInit = false;
+    private static int nextSplash = 0;
 
     private static final int MOTH_COUNT = 9;
     private static final float[][] moths = new float[MOTH_COUNT][5];
@@ -143,15 +141,20 @@ public class LivingAtmosphere {
 
     // v0.25.0: la lluvia se deja atrapar (drop_catcher).
     public static int rainDropAt(double mx, double my, int w, int h) {
-        if (!rainInit) return -1;
-        int best = -1; double bestD2 = Double.MAX_VALUE;
-        for (int i = 0; i < RAIN_COUNT; i++) {
-            double rx = rain[i][0] * w, ry = rain[i][1] * h;
-            if (ry < 0 || ry > h) continue;
-            double dx = mx - rx;          if (dx < -5 || dx > 6) continue;
-            double dy = my - (ry + 3);    if (dy < -6 || dy > 8) continue;
-            double d2 = dx * dx + dy * dy;
-            if (d2 < bestD2) { bestD2 = d2; best = i; }
+        if (!rainInit || w <= 0 || h <= 0 || !Double.isFinite(mx) || !Double.isFinite(my)) return -1;
+        if (mx < 0 || mx >= w || my < 0 || my >= h) return -1;
+        boolean storm = com.eternalcraft.gripeverde.client.audio.MenuAmbience.isStormNight();
+        float gust = Math.max(windGustIntensity, storm ? 0.45f : 0f);
+        int best = -1;
+        double bestD2 = Double.POSITIVE_INFINITY;
+        for (int pass = 0; pass < (storm ? 2 : 1); pass++) {
+            for (int i = 0; i < RAIN_COUNT; i++) {
+                int rx = ProceduralRain.x(rain[i][0], pass, w);
+                int ry = (int)(rain[i][1] * h);
+                int floor = (int)(ProceduralRain.impactY(i) * h);
+                double distance = ProceduralRain.hitDistance(mx, my, rx, ry, i, gust, w, floor);
+                if (distance < bestD2) { bestD2 = distance; best = i; }
+            }
         }
         return best;
     }
@@ -206,12 +209,6 @@ public class LivingAtmosphere {
         }
 
         time += deltaTime;
-        if (!reduced) {
-            for (int i = 0; i < FOG_OFFSETS.length; i++) {
-                FOG_OFFSETS[i] += FOG_SPEEDS[i] * deltaTime * 60f;
-                if (FOG_OFFSETS[i] > 300f) FOG_OFFSETS[i] = -200f;
-            }
-        }
         for (int i = 0; i < SPORE_COUNT; i++) {
             spores[i][1] -= spores[i][2] * deltaTime * 60f;
             if (spores[i][1] < -0.05f) {
@@ -234,21 +231,7 @@ public class LivingAtmosphere {
                 crows[i][3] = 0f;
             }
         }
-        for (int i = 0; i < RAIN_COUNT; i++) {
-            rain[i][1] += rain[i][2] * deltaTime * 60f;
-            if (rain[i][1] > 1.1f) {
-                rain[i][0] = (float) RND.nextFloat();
-                rain[i][1] = -0.05f;
-            }
-        }
-        for (int i = 0; i < SPLASH_COUNT; i++) {
-            splashes[i][2] += deltaTime * (0.9f + i * 0.03f);
-            if (splashes[i][2] > 1f) {
-                splashes[i][0] = (float) RND.nextFloat();
-                splashes[i][1] = 0.84f + (float)(RND.nextFloat() * 0.12f);
-                splashes[i][2] = 0f;
-            }
-        }
+        tickRain(deltaTime);
         if (reduced) {
             // v0.21.3: movimiento reducido - las polillas se quedan quietas.
         } else {
@@ -391,16 +374,14 @@ public class LivingAtmosphere {
             rainInit = true;
             for (int i = 0; i < RAIN_COUNT; i++) {
                 rain[i][0] = (float) RND.nextFloat();
-                rain[i][1] = (float) RND.nextFloat();
-                rain[i][2] = 0.008f + (float)(RND.nextFloat() * 0.006f);
+                rain[i][1] = RND.nextFloat() * ProceduralRain.impactY(i);
+                rain[i][2] = 0.006f + (i % 3) * 0.003f + RND.nextFloat() * 0.002f;
             }
         }
         if (!splashesInit) {
             splashesInit = true;
             for (int i = 0; i < SPLASH_COUNT; i++) {
-                splashes[i][0] = (float) RND.nextFloat();
-                splashes[i][1] = 0.84f + (float)(RND.nextFloat() * 0.12f);
-                splashes[i][2] = (float) RND.nextFloat();
+                splashes[i][2] = 1f; // Inactive until a drop actually reaches the street.
             }
         }
         if (!mothsInit) {
@@ -439,31 +420,135 @@ public class LivingAtmosphere {
         paperScraps[i][4] = 0.5f + (float)RND.nextFloat();
     }
 
+    // v0.214.0: las franjas de niebla son fijas; no hace falta armarlas por cuadro.
+    private static final float[][] FOG_LOW_BANDS = {
+        {0.68f, 0.06f, 0.45f},
+        {0.72f, 0.05f, 0.60f},
+        {0.76f, 0.04f, 0.35f},
+    };
+
+    /**
+     * v0.364.0: calima de horizonte en la portada. Entre la ciudad del fondo y
+     * la niebla baja quedaba un corte seco de silueta sobre cielo; estas tres
+     * bandas frias y calidas, que respiran muy despacio, separan los planos y
+     * dan hondura sin costar mas que tres rellenos por cuadro.
+     */
+    /**
+     * v0.368.0: paralaje por el raton para la portada. La niebla se corre unos
+     * pixeles hacia donde mira el puntero, que da hondura entre los planos sin
+     * animar nada dentro de la partida. Con movimiento reducido queda en cero.
+     */
+    private static float parallax = 0f;
+
+    public static void setParallax(float value) {
+        if (com.eternalcraft.gripeverde.client.util.MotionPolicy.isReduced()) {
+            parallax = 0f;
+            return;
+        }
+        parallax = Float.isFinite(value) ? Math.max(-1f, Math.min(1f, value)) : 0f;
+    }
+
+    public static void renderHorizonHaze(GuiGraphics g, int w, int h) {
+        if (g == null || w <= 0 || h < 240) return;
+        int baseY = (int) (h * 0.615f);
+        int bandH = Math.max(6, h / 44);
+        int cool = 9 + (int) (Math.sin(time * 0.11f + 2.1f) * 3f);
+        int warm = 11 + (int) (Math.sin(time * 0.15f) * 4f);
+        int deep = 7 + (int) (Math.sin(time * 0.07f + 0.6f) * 2f);
+        if (cool > 1) {
+            g.fill(0, baseY - bandH * 2, w, baseY - bandH,
+                AtmosphereRenderer.withAlpha(0x001E2A2E, cool));
+        }
+        if (warm > 1) {
+            g.fill(0, baseY - bandH, w, baseY + bandH,
+                AtmosphereRenderer.withAlpha(0x004A3820, warm));
+        }
+        if (deep > 1) {
+            g.fill(0, baseY + bandH, w, baseY + bandH * 2,
+                AtmosphereRenderer.withAlpha(0x0024140B, deep));
+        }
+    }
+
     public static void renderFogLow(GuiGraphics g, int w, int h) {
+        if (g == null || w <= 0 || h <= 0) return;
         // Niebla OCRE (no verde) que RESPIRA a 0.3Hz
-        float[][] bands = {
-            {0.68f, 0.06f, 0.45f},
-            {0.72f, 0.05f, 0.60f},
-            {0.76f, 0.04f, 0.35f},
-        };
+        float[][] bands = FOG_LOW_BANDS;
         // Respiracion lenta global: 0.3Hz = periodo ~3.3s
         // Amplitud +-25% del alpha base
         float breath = (float)(Math.sin(time * 0.3f * 2.0 * Math.PI) * 0.25f + 1f);
         for (int i = 0; i < bands.length; i++) {
             int y1 = (int)(h * bands[i][0]);
             int y2 = (int)(h * (bands[i][0] + bands[i][1]));
-            int offset = (int)(FOG_OFFSETS[i % FOG_OFFSETS.length]);
             // Pulse local (variacion rapida) + breath global (respiracion lenta)
             float pulse = (float)(Math.sin(time * 0.4f + i * 1.2f) * 0.1f + bands[i][2]);
             float finalPulse = pulse * breath;
             int alpha = Math.max(0, Math.min(255, (int)(finalPulse * 160)));
             // Niebla marron-ocre (miasma victoriano)
-            int fogColor = AtmosphereRenderer.withAlpha(0x004A3820, alpha);
-            int startX = -100 + (offset % w) - w;
-            int bandW = (int)(w * 1.5f);
-            g.fill(startX,         y1, startX + bandW,     y2, fogColor);
-            g.fill(startX + bandW, y1, startX + bandW * 2, y2, fogColor);
+            drawFogBand(g, w, y1, y2, 0x004A3820, alpha);
         }
+    }
+
+    /**
+     * Niebla alta con deriva vertical lenta y paralaje.
+     *
+     * Tres bancos suaves entre el tercio y la mitad de la pantalla, con deriva
+     * lenta y alpha bajo. Dos gradientes por banco, sin particulas ni azar.
+     */
+    private static final float[][] FOG_DRIFT_BANDS = {
+        { 0.34f, 0.045f, 0.34f },
+        { 0.44f, 0.038f, 0.24f },
+        { 0.55f, 0.030f, 0.16f }
+    };
+
+    public static void renderFogDrift(GuiGraphics g, int w, int h) {
+        if (g == null || w <= 0 || h <= 0) return;
+        for (int i = 0; i < FOG_DRIFT_BANDS.length; i++) {
+            float[] band = FOG_DRIFT_BANDS[i];
+            int y1 = (int) (h * band[0]);
+            int y2 = (int) (h * (band[0] + band[1]));
+            if (y2 <= y1) continue;
+            int alpha = (int) (band[2] * 40f
+                * (0.85f + 0.15f * (float) Math.sin(time * 0.23f + i * 1.7f)));
+            if (alpha < 2) continue;
+            // Vertical drift is actually visible; translating a solid 3w-wide
+            // rectangle horizontally previously changed nothing on screen.
+            int shift = (int)(Math.sin(time * 0.12f + i * 1.7f) * Math.max(1, h / 140f)
+                - parallax * (i + 1));
+            drawFogBand(g, w, y1 + shift, y2 + shift, 0x002A2A20, alpha);
+        }
+    }
+
+    /** Two viewport-width gradients, no hard edges or oversized 3w quads. */
+    private static void drawFogBand(GuiGraphics g, int w, int top, int bottom, int rgb, int alpha) {
+        if (bottom <= top || alpha < 2) return;
+        int mid = top + (bottom - top) / 2;
+        int clear = AtmosphereRenderer.withAlpha(rgb, 0);
+        int core = AtmosphereRenderer.withAlpha(rgb, alpha);
+        if (mid > top) g.fillGradient(0, top, w, mid, clear, core);
+        g.fillGradient(0, mid, w, bottom, core, clear);
+    }
+
+    /**
+     * v0.358.0: el charco de luz de la lampara del gabinete.
+     *
+     * Las hojas del diario se apoyaban en un velo plano y se perdian contra el
+     * fondo. Esto abre un centro tibio y deja los bordes oscuros: la hoja gana
+     * contraste sin subir el brillo general. Son cinco rellenos fijos.
+     */
+    public static void renderDeskGlow(GuiGraphics g, int w, int h) {
+        if (g == null || w <= 0 || h <= 0) return;
+        int bands = 5;
+        for (int i = 0; i < bands; i++) {
+            int insetX = w * i / (bands * 3);
+            int insetY = h * i / (bands * 4);
+            int alpha = 10 - i;
+            if (alpha <= 0) continue;
+            g.fill(insetX, insetY, w - insetX, h - insetY,
+                AtmosphereRenderer.withAlpha(0x00322210, alpha));
+        }
+        // Filo frio arriba, para que el charco no parezca un rectangulo.
+        int topH = Math.max(6, h / 12);
+        g.fill(0, 0, w, topH, AtmosphereRenderer.withAlpha(0x00101A24, 14));
     }
 
     public static void renderStreetLevel(GuiGraphics g, int w, int h) {
@@ -537,9 +622,24 @@ public class LivingAtmosphere {
         renderLightningForks(g, w, h);
     }
 
+    // v0.214.0: la hora del reloj real se consultaba en cada cuadro -dos veces
+    // por pantalla, con su objeto de fecha y su zona horaria-, y solo sirve para
+    // decidir si es de noche. Basta con refrescarla una vez por minuto.
+    private static int realHourCached = -1;
+    private static long realHourCachedAtMs = Long.MIN_VALUE;
+
+    private static int realHour() {
+        long now = nowMs();
+        if (realHourCached < 0 || now - realHourCachedAtMs > 60000L) {
+            realHourCached = java.time.LocalTime.now().getHour();
+            realHourCachedAtMs = now;
+        }
+        return realHourCached;
+    }
+
     public static void renderVignette(GuiGraphics g, int w, int h) {
         // Real system hour: if between 20-06, add extra dark overlay
-        int realHour = java.time.LocalTime.now().getHour();
+        int realHour = realHour();
         boolean isNightIRL = realHour >= 20 || realHour < 6;
         if (isNightIRL) {
             int nightOverlayAlpha = 32;
@@ -566,7 +666,37 @@ public class LivingAtmosphere {
         g.fill(w - margin, h - margin, w, h, AtmosphereRenderer.withAlpha(0x00000000, cornerAlpha));
     }
 
-    public static void renderStreet(GuiGraphics g, int w, int h) {
+    // v0.207.0: la calle se armaba en cada cuadro -cuantas hileras, cuantas
+    // columnas por hilera, donde cae cada junta y donde late el reflejo-. Nada
+    // de eso depende del tiempo: solo del tamano de la pantalla. Se resuelve una
+    // vez por resolucion y dibujar es recorrer lo ya decidido.
+    private static int streetLayoutW = -1;
+    private static int streetLayoutH = -1;
+    private static int stTop;
+    private static int stBottom;
+    private static int stHeight;
+    private static int stCurbLightEnd;
+    private static int stCurbShadowEnd;
+    private static int stUpperBandTop;
+    private static int stUpperBandBot;
+    private static int stSheenTop;
+    private static int stSheenBottom;
+    private static int stSheenInset;
+    private static int stSheenAlpha;
+    private static int stSeamAlpha;
+    private static int stReflTop;
+    private static int stGutterW;
+    private static int stBottomBandTop;
+    private static int[] stRowY1 = new int[0];
+    private static int[] stRowY2 = new int[0];
+    private static int[] stRowOffset = new int[0];
+    private static int[] stRowStep = new int[0];
+
+    private static void ensureStreetLayout(int w, int h) {
+        if (streetLayoutW == w && streetLayoutH == h) return;
+        streetLayoutW = w;
+        streetLayoutH = h;
+
         int streetTop;
         int rowCount;
         int topCols;
@@ -616,33 +746,42 @@ public class LivingAtmosphere {
 
         int streetBottom = h;
         int streetH = streetBottom - streetTop;
-        if (streetH <= 0) return;
+        stTop = streetTop;
+        stBottom = streetBottom;
+        stHeight = streetH;
+        stSheenAlpha = sheenAlpha;
+        stSeamAlpha = seamAlpha;
+        if (streetH <= 0) {
+            stRowY1 = new int[0];
+            stRowY2 = new int[0];
+            stRowOffset = new int[0];
+            stRowStep = new int[0];
+            return;
+        }
 
-        // Masa principal de calle mojada
-        g.fill(0, streetTop, w, streetBottom, 0xFF25180F);
-
-        // Acera lejana / borde de encuentro con el skyline
         int curbLightEnd = Math.min(streetBottom, streetTop + curbHighlightH);
         int curbShadowEnd = Math.min(streetBottom, curbLightEnd + curbShadowH);
-        g.fill(0, streetTop, w, curbLightEnd, 0xFF725739);
-        g.fill(0, curbLightEnd, w, curbShadowEnd, 0xFF433020);
+        stCurbLightEnd = curbLightEnd;
+        stCurbShadowEnd = curbShadowEnd;
 
-        // Banda superior para que la calle no lea como bloque plano
         int upperBandTop = streetTop + Math.max(2, streetH / 8);
         int upperBandBot = Math.min(streetBottom, upperBandTop + Math.max(2, streetH / 12));
-        g.fill(0, upperBandTop, w, upperBandBot,
-            AtmosphereRenderer.withAlpha(0x00523A25, 96));
+        stUpperBandTop = upperBandTop;
+        stUpperBandBot = upperBandBot;
 
-        // Filas de adoquines en perspectiva
+        if (stRowY1.length != rowCount) {
+            stRowY1 = new int[rowCount];
+            stRowY2 = new int[rowCount];
+            stRowOffset = new int[rowCount];
+            stRowStep = new int[rowCount];
+        }
         for (int row = 0; row < rowCount; row++) {
-            int y1 = streetTop + row * streetH / rowCount;
-            int y2 = streetTop + (row + 1) * streetH / rowCount;
-            if (y2 <= y1) continue;
-
-            if (row > 0) {
-                g.fill(0, y1, w, y1 + 1, 0xFF342116);
-            }
-
+            // Quadratic depth: compressed distant rows, larger nearby stones.
+            int y1 = streetTop + streetH * row * row / (rowCount * rowCount);
+            int next = row + 1;
+            int y2 = streetTop + streetH * next * next / (rowCount * rowCount);
+            stRowY1[row] = y1;
+            stRowY2[row] = y2;
             int cols;
             if (rowCount <= 1) {
                 cols = bottomCols;
@@ -650,48 +789,124 @@ public class LivingAtmosphere {
                 cols = topCols - ((topCols - bottomCols) * row / (rowCount - 1));
             }
             cols = Math.max(6, cols);
-
             int blockW = Math.max(8, w / cols);
-            int offset = (row % 2 == 0) ? 0 : blockW / 2;
+            stRowOffset[row] = (row % 2 == 0) ? 0 : blockW / 2;
+            // v0.194.0: en las hileras del medio una junta de cada dos; la
+            // ultima -la mas cercana, la que se mira- las lleva todas.
+            stRowStep[row] = (row == rowCount - 1) ? blockW : blockW * 2;
+        }
 
-            for (int x = -offset; x < w; x += blockW) {
-                g.fill(x, y1 + 1, x + 1, y2,
-                    AtmosphereRenderer.withAlpha(0x0024140B, seamAlpha));
+        int sheenTop = streetTop + streetH / 3;
+        int sheenBottom = Math.min(streetBottom, sheenTop + Math.max(2, streetH / 9));
+        stSheenTop = sheenTop;
+        stSheenBottom = sheenBottom;
+        stSheenInset = Math.max(10, w / 9);
+        stReflTop = streetTop + Math.max(2, streetH / 5);
+        stGutterW = Math.max(4, w / 18);
+        stBottomBandTop = streetBottom - Math.max(4, streetH / 7);
+    }
+
+    public static void renderStreet(GuiGraphics g, int w, int h) {
+        if (g == null || w <= 0 || h <= 0) return;
+        ensureStreetLayout(w, h);
+        int streetTop = stTop;
+        int streetBottom = stBottom;
+        int streetH = stHeight;
+        if (streetH <= 0) return;
+
+        // Masa principal de calle mojada
+        g.fill(0, streetTop, w, streetBottom, 0xFF25180F);
+
+        // Acera lejana / borde de encuentro con el skyline
+        int curbLightEnd = stCurbLightEnd;
+        g.fill(0, streetTop, w, curbLightEnd, 0xFF725739);
+        g.fill(0, curbLightEnd, w, stCurbShadowEnd, 0xFF433020);
+
+        // Banda superior para que la calle no lea como bloque plano
+        g.fill(0, stUpperBandTop, w, stUpperBandBot,
+            AtmosphereRenderer.withAlpha(0x00523A25, 96));
+
+        // Filas de adoquines en perspectiva
+        int seamAlpha = stSeamAlpha;
+        for (int row = 0; row < stRowY1.length; row++) {
+            int y1 = stRowY1[row];
+            int y2 = stRowY2[row];
+            if (y2 - y1 < 2) continue;
+
+            if (row > 0) {
+                g.fill(0, y1, w, y1 + 1, 0xFF342116);
+                // v0.191.0: la fila mas lejana no lleva juntas -queda bajo la niebla y
+                // el cordon, y era la que mas columnas tiene-; en cambio cada fila
+                // recibe un filo de agua en el borde de arriba, que es lo que hace que
+                // la calle se lea mojada.
+                int step = stRowStep[row];
+                int offset = stRowOffset[row];
+                int seamColor = AtmosphereRenderer.withAlpha(0x0024140B, seamAlpha);
+                int first = offset == 0 ? 0 : step - offset;
+                for (int x = first; x < w; x += step) {
+                    g.fill(x, y1 + 1, x + 1, y2, seamColor);
+                }
             }
+            g.fill(0, y1 + 1, w, y1 + 2,
+                AtmosphereRenderer.withAlpha(0x007C6740, Math.max(10, seamAlpha / 4)));
         }
 
         // Reflejo humedo central
-        int sheenTop = streetTop + streetH / 3;
-        int sheenBottom = Math.min(streetBottom, sheenTop + Math.max(2, streetH / 9));
-        int sheenInset = Math.max(10, w / 9);
-        g.fill(sheenInset, sheenTop, w - sheenInset, sheenBottom,
-            AtmosphereRenderer.withAlpha(0x00927A55, sheenAlpha));
+        g.fill(stSheenInset, stSheenTop, w - stSheenInset, stSheenBottom,
+            AtmosphereRenderer.withAlpha(0x00927A55, stSheenAlpha));
+
+        // v0.190.0: el reflejo de la luna en el asfalto mojado. Un degradado
+        // vertical y tres destellos que respiran: cuatro rellenos y la calle
+        // deja de ser una losa pareja debajo del cielo.
+        int moonX = AtmosphereRenderer.moonCenterX(w);
+        int moonHalf = Math.max(14, w / 30);
+        int reflTop = stReflTop;
+        float moonLight = AtmosphereRenderer.moonIllumination();
+        if (reflTop < streetBottom - 3) {
+            AtmosphereRenderer.fillGradientV(g, moonX - moonHalf, reflTop,
+                moonX + moonHalf, streetBottom,
+                AtmosphereRenderer.withAlpha(0x00CFC49C, Math.round(26 * moonLight)),
+                AtmosphereRenderer.withAlpha(0x00CFC49C, 0));
+            for (int i = 0; i < 3; i++) {
+                float wob = (float) Math.sin(time * 0.9f + i * 2.1f);
+                int shimW = (int) (moonHalf * (0.45f + 0.25f * wob));
+                int shimY = reflTop + (streetBottom - reflTop) * (i + 1) / 4;
+                int shimA = Math.max(1, Math.round((20 - i * 5) * moonLight));
+                g.fill(moonX - shimW, shimY, moonX + shimW, shimY + 1,
+                    AtmosphereRenderer.withAlpha(0x00E6DDBA, shimA));
+            }
+        }
 
         // Cunetas laterales mas oscuras
-        int gutterW = Math.max(4, w / 18);
+        int gutterW = stGutterW;
         g.fill(0, curbLightEnd, gutterW, streetBottom,
             AtmosphereRenderer.withAlpha(0x00000000, 28));
         g.fill(w - gutterW, curbLightEnd, w, streetBottom,
             AtmosphereRenderer.withAlpha(0x00000000, 28));
 
         // Peso visual en la base para rematar el plano
-        int bottomBandTop = streetBottom - Math.max(4, streetH / 7);
-        g.fill(0, bottomBandTop, w, streetBottom,
+        g.fill(0, stBottomBandTop, w, streetBottom,
             AtmosphereRenderer.withAlpha(0x00130C07, 52));
     }
 
     private static void renderPuddleRipples(GuiGraphics g, int w, int h) {
-        if (h < 260) return;
+        if (g == null || w <= 0 || h < 260) return;
         for (int i = 0; i < RIPPLE_COUNT; i++) {
             float age = ripples[i][2];
+            if (age <= 0f || age >= 1f) continue;
             int x = (int)(ripples[i][0] * w);
             int y = (int)(ripples[i][1] * h);
-            int rx = 3 + (int)(age * 18f);
-            int alpha = (int)((1f - age) * 34f);
+            float depth = Math.max(0f, Math.min(1f, (ripples[i][1] - 0.84f) / 0.12f));
+            int rx = 2 + (int)(age * (8f + depth * 12f));
+            int ry = 1 + (int)(age * (1f + depth * 2f));
+            int alpha = (int)(Math.min(1f, age * 8f) * (1f - age) * 34f);
             if (alpha <= 2) continue;
             int col = AtmosphereRenderer.withAlpha(0x00B8B0A0, alpha);
-            g.fill(x - rx, y, x + rx, y + 1, col);
-            g.fill(x - rx / 2, y - 1, x + rx / 2, y, AtmosphereRenderer.withAlpha(0x00E0D8C8, alpha / 2));
+            // A flattened broken ellipse, rather than two horizontal bars.
+            rainSplashFill(g, x - rx / 2, y - ry, x + rx / 2 + 1, y - ry + 1, col, w, h);
+            rainSplashFill(g, x - rx / 2, y + ry, x + rx / 2 + 1, y + ry + 1, col, w, h);
+            rainSplashFill(g, x - rx, y, x - rx + 2, y + 1, col, w, h);
+            rainSplashFill(g, x + rx - 1, y, x + rx + 1, y + 1, col, w, h);
         }
     }
 
@@ -732,18 +947,15 @@ public class LivingAtmosphere {
 
     private static void renderGroundFog(GuiGraphics g, int w, int h) {
         int fogY = (int)(h * 0.78f);
-        // Optimized: 3 layers, 1.6x width instead of 3x, gradient for softness
+        // Soft banks with visible vertical movement, no oversized flat strips.
         for (int layer = 0; layer < 3; layer++) {
             int yBase = fogY + layer * (int)(h * 0.025f);
             float alphaF = 0.28f + layer * 0.09f;
             float pulse = (float)(Math.sin(time * 0.52f + layer * 0.9f) * 0.08f + alphaF);
             int alpha = Math.max(0, Math.min(120, (int)(pulse * 110)));
-            int offset = (int)(FOG_OFFSETS[layer % FOG_OFFSETS.length] * 0.45f);
-            int fogColor = AtmosphereRenderer.withAlpha(0x003D2E1A, alpha);
             int bandH = Math.max(3, (int)(h * 0.035f));
-            int startX = offset - w / 3;
-            // Use gradient edges for softness instead of huge flat rect
-            g.fill(startX, yBase, startX + (int)(w * 1.7f), yBase + bandH, fogColor);
+            int drift = (int)(Math.sin(time * 0.16f + layer * 1.3f) * Math.max(1, h / 180f));
+            drawFogBand(g, w, yBase + drift, yBase + drift + bandH, 0x003D2E1A, alpha);
         }
     }
 
@@ -753,12 +965,6 @@ public class LivingAtmosphere {
      */
     private static void renderGasLantern(GuiGraphics g, int lx, int ly, int index, int w, int h) {
         int postH = (int)(h * 0.13f);
-
-        // Base ornamental
-        g.fill(lx - 3, ly - 2,     lx + 4, ly,        0xFF1A1108);
-        g.fill(lx - 4, ly,         lx + 5, ly + 2,    0xFF0A0503);
-        g.fill(lx - 1, ly - postH, lx + 2, ly - 2,    0xFF2A1810);
-        g.fill(lx - 2, ly - postH/2, lx + 3, ly - postH/2 + 3, 0xFF3D2E1A);
 
         float flicker = (float)(
             Math.sin(time * 3.7f + index * 1.3f) * 0.25f +
@@ -775,6 +981,23 @@ public class LivingAtmosphere {
         float hover = (lanternHover != null && index < lanternHover.length) ? lanternHover[index] : 0f;
         if (hover < 0f) hover = 0f;
 
+        GaslightBeam.draw(g, lx, lanternY, ly, w, h, flicker, hover, time);
+
+        // Base ornamental
+        g.fill(lx - 3, ly - 2,     lx + 4, ly,        0xFF1A1108);
+        g.fill(lx - 4, ly,         lx + 5, ly + 2,    0xFF0A0503);
+        g.fill(lx - 1, ly - postH, lx + 2, ly - 2,    0xFF2A1810);
+        g.fill(lx - 2, ly - postH/2, lx + 3, ly - postH/2 + 3, 0xFF3D2E1A);
+
+        // The head illuminates the air behind it, not an opaque rectangle on
+        // top of the fixture. Keep native GUI gradients and a bounded 2-quad halo.
+        int haloR = Math.max(2, (int)(28 * flicker * (1f + 0.5f * hover)));
+        int haloAlpha = Math.min(255, (int)(flicker * 32 + hover * 34));
+        int haloColor = AtmosphereRenderer.withAlpha(0x00FFAA33, haloAlpha);
+        int haloClear = AtmosphereRenderer.withAlpha(0x00FFAA33, 0);
+        g.fillGradient(lx - haloR, lanternY - haloR / 2, lx + haloR, lanternY, haloClear, haloColor);
+        g.fillGradient(lx - haloR, lanternY, lx + haloR, lanternY + haloR / 2, haloColor, haloClear);
+
         // Sombrero
         g.fill(lx - 6, lanternY - 8, lx + 7, lanternY - 6, 0xFF1A1108);
         g.fill(lx - 5, lanternY - 6, lx + 6, lanternY - 5, 0xFF2A1810);
@@ -789,20 +1012,29 @@ public class LivingAtmosphere {
         int coreAlpha = Math.min(255, (int)(flicker * 235));
         g.fill(lx - 2, lanternY, lx + 3, lanternY + 3,
             AtmosphereRenderer.withAlpha(0x00FFEE88, coreAlpha));
+        // Narrow glass catches the flame without painting over the iron mullions.
+        g.fill(lx - 4, lanternY - 2, lx - 3, lanternY + 1,
+            AtmosphereRenderer.withAlpha(0x00FFF0C0, 75));
+        g.fill(lx + 3, lanternY + 2, lx + 4, lanternY + 4,
+            AtmosphereRenderer.withAlpha(0x00FFE2A0, 50));
         g.fill(lx, lanternY - 3, lx + 1, lanternY + boxSize, 0xFF2A1810);
         g.fill(lx - boxSize, lanternY + 1, lx + boxSize, lanternY + 2, 0xFF2A1810);
         g.fill(lx - boxSize - 1, lanternY + boxSize + 1, lx + boxSize + 1, lanternY + boxSize + 3, 0xFF1A1108);
 
-        // Optimized halos: 2 gradients instead of 12+ fills
-        // v0.26.0: el halo respira mas amplio bajo la mano del lector.
-        int haloR = (int)(28 * flicker * (1f + 0.5f * hover));
-        int haloAlpha = Math.min(255, (int)(flicker * 32 + hover * 34));
-        g.fill(lx - haloR, ly - haloR / 4, lx + haloR, ly + haloR / 4,
-            AtmosphereRenderer.withAlpha(0x00FFAA33, haloAlpha));
-        int floorR = (int)(48 * flicker * (1f + 0.35f * hover));
-        int floorA = Math.min(255, (int)(flicker * 16 + hover * 14));
-        g.fill(lx - floorR, ly - 1, lx + floorR, ly + 6,
-            AtmosphereRenderer.withAlpha(0x00D4941E, floorA));
+        // Broken, widening reflection on the existing wet street, fading out
+        // toward the viewer instead of a solid horizontal slab.
+        int floorR = Math.max(2, (int)(32 * flicker * (1f + 0.35f * hover)));
+        int floorA = Math.min(255, (int)(flicker * 20 + hover * 14));
+        int floorH = Math.max(3, h / 60);
+        for (int band = 0; band < 3; band++) {
+            int half = floorR * (band + 2) / 4;
+            int top = ly + band * floorH / 3;
+            int bottom = ly + (band + 1) * floorH / 3;
+            int alpha = floorA * (3 - band) / 3;
+            g.fillGradient(lx - half, top, lx + half, bottom,
+                AtmosphereRenderer.withAlpha(0x00D4941E, alpha),
+                AtmosphereRenderer.withAlpha(0x00D4941E, 0));
+        }
     }
 
     private static void renderBranchShadows(GuiGraphics g, int w, int h) {
@@ -971,21 +1203,45 @@ public class LivingAtmosphere {
         }
     }
 
-    private static void renderRain(GuiGraphics g, int w, int h) {
-        // v0.24.0: noche de tormenta - segunda pasada de gotas, inclinacion y brillo.
+    private static void tickRain(float deltaTime) {
+        if (!Float.isFinite(deltaTime) || deltaTime <= 0f) return;
+        float dt = Math.min(deltaTime, 0.1f);
         boolean storm = com.eternalcraft.gripeverde.client.audio.MenuAmbience.isStormNight();
-        int passes = storm ? 2 : 1;
-        int color = storm ? 0x36B8A88C : DiaryTheme.RAIN_LINE;
+        for (int i = 0; i < SPLASH_COUNT; i++) {
+            splashes[i][2] = Math.min(1f, splashes[i][2] + dt * 2.4f);
+        }
+        for (int i = 0; i < RAIN_COUNT; i++) {
+            rain[i][1] += rain[i][2] * dt * 60f;
+            float ground = ProceduralRain.impactY(i);
+            if (rain[i][1] >= ground) {
+                for (int pass = 0; pass < (storm ? 2 : 1); pass++) {
+                    float[] splash = splashes[nextSplash];
+                    nextSplash = (nextSplash + 1) % SPLASH_COUNT;
+                    splash[0] = ProceduralRain.position(rain[i][0], pass);
+                    splash[1] = ground;
+                    splash[2] = 0f;
+                }
+                rain[i][0] = RND.nextFloat();
+                rain[i][1] = -0.05f;
+            }
+        }
+    }
+
+    private static void renderRain(GuiGraphics g, int w, int h) {
+        if (g == null || w <= 0 || h <= 0) return;
+        boolean storm = com.eternalcraft.gripeverde.client.audio.MenuAmbience.isStormNight();
+        int baseColor = storm ? 0x36B8A88C : DiaryTheme.RAIN_LINE;
+        int baseAlpha = baseColor >>> 24;
         float gust = Math.max(windGustIntensity, storm ? 0.45f : 0f);
-        int slant = 1 + (int)(gust * 5f);
-        for (int pass = 0; pass < passes; pass++) {
+        for (int pass = 0; pass < (storm ? 2 : 1); pass++) {
             for (int i = 0; i < RAIN_COUNT; i++) {
-                int idx = (i + pass * 17) % RAIN_COUNT;
-                float ox = pass == 0 ? 0f : 0.011f;
-                int rx = (int)((rain[idx][0] + ox) * w);
-                int ry = (int)(rain[idx][1] * h);
-                g.fill(rx, ry, rx + 1, ry + 4, color);
-                g.fill(rx + slant, ry + 4, rx + slant + 1, ry + 8, color);
+                int rx = ProceduralRain.x(rain[i][0], pass, w);
+                int ry = (int)(rain[i][1] * h);
+                int floor = (int)(ProceduralRain.impactY(i) * h);
+                // Dim short drops behind the longer, brighter foreground rain.
+                int alpha = baseAlpha * (6 + (i % 3) * 2) / 10;
+                if (pass == 1) alpha = alpha * 3 / 4;
+                ProceduralRain.draw(g, rx, ry, i, gust, baseColor, alpha, w, floor);
             }
         }
         renderRainSplashes(g, w, h);
@@ -998,19 +1254,30 @@ public class LivingAtmosphere {
     }
 
     private static void renderRainSplashes(GuiGraphics g, int w, int h) {
-        if (h < 260) return;
+        if (g == null || w <= 0 || h < 260) return;
         for (int i = 0; i < SPLASH_COUNT; i++) {
             float age = splashes[i][2];
-            if (age < 0.15f || age > 0.92f) continue;
+            if (age <= 0f || age >= 1f) continue;
             int sx = (int)(splashes[i][0] * w);
             int sy = (int)(splashes[i][1] * h);
-            int half = 1 + (int)(age * 4f);
-            int alpha = (int)((1f - age) * (70f + windGustIntensity * 25f));
+            float depth = Math.max(0f, Math.min(1f, (splashes[i][1] - 0.85f) / 0.11f));
+            int half = 1 + (int)(age * (3f + depth * 4f));
+            int lift = (int)(Math.sin(age * Math.PI) * (1f + depth * 3f));
+            int alpha = (int)(Math.sin(age * Math.PI) * (65f + windGustIntensity * 25f));
+            if (alpha < 3) continue;
             int color = AtmosphereRenderer.withAlpha(0x00A0A8B0, alpha);
-            g.fill(sx - half, sy, sx + half, sy + 1, color);
-            if (age > 0.45f) {
-                g.fill(sx - half / 2, sy - 1, sx + half / 2, sy, AtmosphereRenderer.withAlpha(0x00D0D8D8, alpha / 2));
-            }
+            // Two raised droplets and a low, spreading footprint on the street.
+            rainSplashFill(g, sx - half, sy - lift, sx - half + 1, sy - lift + 1, color, w, h);
+            rainSplashFill(g, sx + half, sy - lift, sx + half + 1, sy - lift + 1, color, w, h);
+            if (age > 0.3f) rainSplashFill(g, sx - half, sy + 1, sx + half, sy + 2,
+                AtmosphereRenderer.withAlpha(0x00D0D8D8, alpha / 2), w, h);
         }
+    }
+
+    private static void rainSplashFill(GuiGraphics g, int x, int y, int right, int bottom,
+                                       int color, int w, int h) {
+        x = Math.max(0, x); right = Math.min(w, right);
+        y = Math.max(0, y); bottom = Math.min(h, bottom);
+        if (right > x && bottom > y) g.fill(x, y, right, bottom, color);
     }
 }

@@ -1,29 +1,1273 @@
 # Eternal Craft: Gripe Verde - Contexto maestro
 
-## Addendum operativo actual
+## Addendum operativo actual (2026-11-13)
 
-- Rama fija de Arena de esta sesion: `arena/01a02f45-gripeverde`.
-- La PR 14 (`arena/01a02cee-gripeverde`) ya esta mergeada en main; HEAD base
-  de esta sesion: `4ca038d`. Las menciones de "rama fija
-  arena/01a02cee-gripeverde" que sobreviven en el historico son instantaneas
-  archivadas, no instrucciones.
-- Base respaldada: v0.22.0, commit `4ca038ddab972ca59435353330c9ccda4a86d581`.
-- Implementacion vigente: v0.30.0 en esta rama (ver DECISIONES 2026-08-24
-  decimotercera vuelta, mas abajo).
-- Restricciones funcionales absolutas: escena completa, faroles permanentes,
-  sin kiosco/Heraldo, sin modo automatico por FPS, sin gameplay y sin
-  resourcepacks.
-- Tag/release: deliberadamente ausentes hasta cerrar KI-53 en cliente real.
-- Repositorio local vigente del owner:
-  `C:\Users\santi\Desktop\GripeVerde`.
-- Deploy vigente del owner al destino
-  `C:\Users\santi\AppData\Roaming\.sklauncher\instances\test-1\mods`:
-  comandos PowerShell INLINE (fetch origin + `reset --hard FETCH_HEAD` +
-  `gradlew clean build` + copia del jar por glob), SIN archivos .ps1 nuevos;
-  `tools\deploy.ps1` queda corregido como alternativa equivalente.
-- Regla permanente del owner (2026-08-23): tras CADA modificacion, la
-  entrega termina SIEMPRE con el bloque PowerShell inline completo
-  (actualizar + compilar + desplegar), listo para pegar en su consola.
+- **Entrega directa autorizada:** prerelease candidate-87f1d97 publicada con
+  el mismo JAR de CI 46315703190 (sin recompilar), asset 810128038, 157429092 bytes,
+  SHA-256 822d700e500184e51c3a9304b67a35b681ace706885c5a2771e5f8c997092672.
+  Entrega 46317917401 / job 141519049946 aprobada, digest del asset contrastado.
+  Versión interna 0.401.0 y release estable intactas; no despliegue al servidor.
+  Workflow de entrega exige opt-in manual o marcador explícito en esta rama,
+  CI/origen/tamaño/hash correctos, destino prerelease y no sobrescribe assets.
+  Dispatch de integración sin permiso (403); activación por push autorizado.
+  URL: https://github.com/Santi-PdR/GripeVerde/releases/download/candidate-87f1d97/gripeverde-0.401.0.jar .
+
+- **Pedido de retirar reloj + diez mejoras:** retirados clase/overlay/config
+  del reloj y controles Reloj/Esquina. Se mantienen los coleccionables de portada.
+  La casa compacta, tres volúmenes en alturas bajas, Portada propia, etiquetas
+  accesibles claras, reset solo de audio sin tocar accesibilidad/integración,
+  tooltips completos, ayuda por foco, previews persistidos en transiciones y
+  porcentajes no finitos saneados. Avisos sin hueco de reloj y registro de capas
+  independientes. CI 46315703190 (87f1d97) aprobó Java/Forge, 66 tamaños,
+  PowerShell y motor Windows. Helper: artefacto 15331953056, JAR 157429092 bytes,
+  SHA-256 822d700e500184e51c3a9304b67a35b681ace706885c5a2771e5f8c997092672.
+  Candidata para jugadores (cliente), no desplegada en servidor. Sin bump ni
+  sobrescritura de release; publicación y revisión nativa aún pendientes.
+
+- **Navegación de despachos e idiomas:** Tab sin trampa de campos, Enter
+  numérico y rueda acotada; captura de tecla sin contaminar texto y cancelada
+  al editar/desasignar/reconstruir. Resize preserva ranura, foco, borrador,
+  cursor y selección. Hoja adaptada a ventanas compactas. Idiomas usa búsqueda
+  monotónica/acotada, Backspace coherente con selección/expiración y filas
+  sintéticas seguras; doble clic requiere un primer clic válido. Nuevas
+  regresiones de métodos reales/dobles (60 combinaciones) aprobadas en CI
+  46310733860 (b42efb4), junto a Forge, PowerShell y motor Windows integrado.
+  Helper fijado a artefacto 15329663471, JAR 157434546 bytes, SHA-256
+  73da813e70577a36999a585f7734f2b1b0701415fcd870739dac9b7d27e29db1.
+  Sin bump/release; sesión nativa visual/escucha/servidor pendiente.
+
+- **Auditoría transversal de controles y sesión:** toggles sincronizan estado
+  externo/narración y ajustan valores largos; barras validan geometría/progreso,
+  etiqueta y marca final. HUD/avisos usan reloj monotónico (hora civil real
+  conservada); caché del reloj sensible al idioma y día negativo coherente.
+  LoggingOut limpia solo presentación de sesión, nunca descubrimientos durables.
+  Sonidos UI validan ganancia/pitch y no consumen cooldowns estando silenciados.
+  Despachos validan ranura/comando y contienen errores al desconectar; límite
+  defensivo UTF-16 seguro. Regresiones Java de widgets, reloj, avisos, sonido y
+  envío aprobadas en CI 46309145500 (74a411e), junto a Forge, PowerShell y
+  motor Windows real. Helper fijado a artefacto 15329730050, JAR 157433620 bytes,
+  SHA-256 cc48eefe10f7480c319cea45c5b66690f1be000e251cfb6cb3cbf856de003cb5.
+  Sin bump/release; píxeles/escucha/servidor del modpack real siguen pendientes.
+
+- **Recuperación no destructiva de música:** inicio deja de borrar Ogg sin
+  registrar. Índice perdido/vacío/incompleto/dañado conserva audio; Más ofrece
+  recuperar candidatos UUID/Ogg sin enlaces, hasta 40, manteniendo metadatos
+  existentes y sin cambiar modo. Backups de bytes antes de sustituir el índice:
+  previous normal y damaged para daño, acotados a 64 KiB; fallo de backup aborta
+  la edición/recuperación. Salidas importadas vacías/truncadas rechazadas igual
+  que en carga; metadatos con lectura acotada. Guía MUSICA_LOCAL actualizada.
+  CI 46303960873 (45b9cb9) aprobó Java/Forge, GUI en 80 tamaños, PowerShell y
+  runtime Windows real. Helper fijado a artefacto 15327092182 / JAR 157431683 bytes,
+  SHA-256 94890f91470db3bbb263cc266dd6baac21239dea197ae06f8a76ff9dc39bbcd7.
+  Sin bump/release; escucha/proveedores/píxeles con el modpack siguen pendientes.
+
+- **Herramientas reactivas y consultas de cola:** Más refresca etiquetas y
+  disponibilidad sin recrear widgets, y comprueba la condición al clicar. Rueda,
+  Page Up/Down/Home/End y tooltips completos; editor sin doble guardado, cursor
+  preservado y Guardar vacío desactivado. Confirmaciones obsoletas no interrumpen
+  la pista durante otra operación; localizar pista comprueba que siga presente.
+  Caché de cola inmutable invalidada por biblioteca/modo/aleatorio/ciclo y maestro
+  no finito tratado como silencio. Regresiones ampliadas en 80 tamaños.
+  CI 46296833259 (4612809) aprobó Forge/Java, 80 tamaños GUI, PowerShell y
+  runtime Windows real. Helper fijado a artefacto 15324547760, JAR 157429628 bytes,
+  SHA-256 92238c78dbb4090d730b3b01cb34872e75105efbc89b65c6e5d76fe14f118678.
+  Sin bump ni release, escucha/proveedores/píxeles del modpack pendientes.
+
+- **Tanda solicitada de 20 correcciones + 20 mejoras:** registro completo en
+  docs/TANDA_20_20.md. Búsqueda/orden, favoritos, rename transaccional, preferencias
+  de aleatorio/repetición en Local/Mezcla, cabecera origen/título/reloj, consumo
+  cacheado, exportar títulos, reintento, atajos y diagnósticos sanitizados. Hoja
+  Más paginada y editor mantienen geometría compacta. Guardas de filesystem,
+  manifiestos/DLLs, interrupción, progreso final, cancelación, ganancias y motion.
+  CI 46291038769 (21867e7) aprobó Forge/Java, 80 tamaños, PowerShell y runtime
+  Windows real. Helper fijado a artefacto 15322470685 / JAR 157428091 bytes,
+  SHA-256 cf5127c8c866f45c7423a7821b6a1f1acce24ea05e7f5791033f5ee005a822b6.
+  Audio/proveedores/píxeles en el modpack pendientes; release pública intacta.
+
+- **Auditoría de continuidad — estabilidad de biblioteca y cola:** corregidos
+  canales todavía activos tras fallar el decoder y retirada de pistas eliminadas
+  incluso con el volumen a cero. Índices con modo inválido conservan canciones
+  y recurren a enabled sin reescritura; fallo de limpieza de huérfano no oculta
+  las pistas válidas. Enter repetido no cancela una importación en marcha; botón
+  Cancelar conserva su función explícita. Regresiones ejecutables ampliadas.
+  CI 46289700041 (7ce58a0) aprobó Forge, Java, 80 tamaños GUI, PowerShell y
+  runtime real Windows. Helper fijado a artefacto 15321756319, JAR 157410559 bytes,
+  SHA-256 337b37f2c522bdf7bf3f85acec98f8fab19ee42516ffc3c177ac3adc64483979.
+  Prueba de escucha/proveedores en Minecraft pendiente; release pública intacta.
+
+- **Petición actual: progreso y tres modos musicales:** cabecera con porcentaje
+  real del extractor y barra, fases preparando/conectando/convirtiendo/guardando
+  sin porcentaje ficticio. Cola de reproducción Mod / Local / Mezcla persistida
+  en library.properties (migración de enabled anterior); mezcla distribuye las
+  cuatro piezas originales entre las locales, una reproducción a la vez. Local
+  vacío queda en silencio; Mezcla vacía vuelve a la lista nativa. CI 46288335157,
+  código d5911d3, aprobó biblioteca, parser incremental de progreso, persistencia,
+  ambos propietarios reales coordinados, 80 tamaños GUI y Windows nativo. Helper
+  de candidata fijado al artefacto 15320858630 y SHA-256 del JAR comprobado en CI.
+  Falta importar/escuchar con el modpack real. Sin bump ni release.
+
+- **Corrección de la captura: tipografía y solapamientos:** párrafos de confirmación
+  dibujados una sola vez y sin sombra, descripciones de packs con NoShadow/texto
+  plano. Separados título/registro/cuerpo/nota/botones; la nota del gabinete no
+  invade decisiones y se omite si no cabe. Texto largo con recorte, barra y
+  desplazamiento sin aceptar/cancelar. Añadir/Enter importa música directamente,
+  sin modal Sí/No adicional; se conserva la confirmación de borrado. CI 46288335157
+  (d5911d3) aprobada: 100 combinaciones de diálogo, 80 tamaños de biblioteca,
+  Forge/Java, PowerShell y ejecutables Windows del JAR. Guía FUENTES_Y_DIALOGOS;
+  validación visual con la fuente/escala del modpack todavía pendiente.
+
+- **Biblioteca y transporte revisados:** rueda sobre la lista y teclas de página
+  fuera del campo de enlace, límites sin reconstrucción innecesaria ni saltos de
+  foco. Clics rápidos de transporte acumulados, selección pendiente conservada
+  al parar, reintento explícito tras fallar todas las pistas y clics obsoletos
+  ignorados durante guardado. Avisos de reproducción visibles tras importar y
+  limpiados cuando se confirma una pista sana, sin tapar errores de almacenamiento.
+  CI 46288335157 (código d5911d3) aprobada: 80 tamaños de GUI, transporte con tres
+  pistas, Forge/Java, 28 escenarios PowerShell y ejecutables Windows del JAR.
+  Helper de candidata fijado al artefacto 15320858630 y al SHA del recibo Windows;
+  `docs/MUSICA_LOCAL.md` y `docs/CANDIDATA_PUBLICA.md` actualizados. Sin release.
+
+- **Corrección de alcance: motor imbuido + botón opcional de Darkest Hours:**
+  El jugador ya NO instala herramientas. El JAR contiene yt-dlp 2026.10.26,
+  FFmpeg/ffprobe LGPL shared y Deno 2.9.8 para Windows 10/11 x64. Extracción
+  offline en worker desde recursos, SHA-256 de archivos/EXE/DLL, caché versionada,
+  staging y rutas explícitas (sin PATH ni descargas de código desde el cliente).
+  Lock y licencias/fuentes en `tools/music-runtime.lock.json` y
+  `docs/THIRD_PARTY_MUSIC.md`; binarios grandes solo bajo build/caché, no en Git.
+  Otras plataformas conservan el mod, pero el importador embebido avisa que esta
+  build no les incluye runtime. JAR aproximado 150 MiB, no confundir ZIP con JAR.
+  Darkest Hours NO se incrusta ni se declara dependencia/version: se inspeccionó
+  el JAR deps-v1.0.0 (SHA 1fa02dda...aec44d), modId darkesthours, hook privado
+  EternalVolumeHooks.button (dibujo Post y clic Pre manuales). Se recoloca ese
+  mismo objeto y se registra solo input/narración, sin clon ni segundo render.
+  Fila reservada, viewport de lista reducido y rebind al resize; ausente no hay
+  botón ni hueco. Adaptador tolerante si cambia el contrato privado; no garantiza
+  nombres/clases arbitrariamente cambiados en futuras actualizaciones.
+  Suites Java: importador/GUI/propiedad, 35 layouts del puente opcional, packaging
+  y extracción offline/hash/ZIP/caché con fixtures; local 169 tests, 38 skips sin
+  JDK/PowerShell. Código d5911d3 / CI 46288335157 success: Forge + Windows nativo con
+  PATH recortado, EXE/DLL extraídos, Vorbis y eval JS aprobados; también
+  instalador PowerShell 5.1/7 con 14 casos por host (fixtures sin red). Artefacto
+  GripeVerde-jar 15320858630 (ZIP 157291540 bytes), JAR 157410481 bytes, SHA256
+  fdc3fb4c43e46c1cdbe17ce8be2716c31ab4ae2021914586c8e775626cf93ecf.
+  Release v0.401.0 reconsultada intacta (asset 778229607, digest dd37...ee88).
+  La primera smoke falló por un comando de test inexistente `deno license`,
+  después de pasar versiones y conversión Vorbis; sustituido por eval JS real.
+  Sin bump/release. Falta Minecraft real con/sin el mod, descarga de proveedores,
+  escucha y revisión de avisos/fuentes antes de publicar. Guías MUSICA_LOCAL y
+  COMPAT_MUSICA actualizadas; la candidata anterior sin runtime queda histórica.
+
+- **Biblioteca de música local por enlaces (optativa):** La casa → Biblioteca,
+  YouTube/YouTube Music, SoundCloud y Bandcamp mediante yt-dlp + FFmpeg/ffprobe
+  (inicialmente externos; reemplazados por el runtime embebido descrito arriba).
+  Spotify se reconoce pero NO descarga: no se elude
+  DRM ni se sustituye por búsquedas encubiertas. Importación directa en worker al pulsar Añadir/Enter, sin modal extra;
+  cancelación de proceso/hijos, límites 40 pistas/20min/32MiB/512MiB, staging e
+  índice transaccional. UUID seguros, títulos acotados, sin shell ni cookies ni
+  configuración/plugins del extractor. Audio Ogg local por hook Forge sobre
+  mezclador Minecraft; ofrece Mod/Local/Mezcla sin duplicar, respeta maestro,
+  volumen/interruptor del mod y entrada al mundo. Parar/repetir reinicia la pista,
+  no hay seek/pausa temporal. UI paginada y acceso desde el pie de La casa; sin
+  credenciales ni URLs en índice. Documentación: `docs/MUSICA_LOCAL.md`.
+  Suites de proceso/propiedad con dobles y 80 tamaños GUI, más regresiones del
+  reproductor original. Falta descarga real de proveedores, escucha nativa y
+  Windows con herramientas instaladas. Código bc00339 / CI 46221503899 aprobada:
+  suites Java/GUI y build Forge; artefacto GripeVerde-jar 15293644292 (ZIP 10746457
+  bytes, no tamaño JAR). Local 159 tests, 35 skips sin JDK; lint 77 sin avisos y
+  8/8 espejos. Sin bump ni publicación; la release anterior sigue intacta.
+
+- **Cierre de navegación/controles (posterior a `dad3c03`):**
+  Diario/Versiones vuelven al padre real y conservan posiciones independientes;
+  resize conserva la lectura sin repetir efectos de apertura. Barra con agarre
+  sin salto, botones de arrastre correctos, clamp/overflow seguro y captura
+  limpia al salir/reiniciar. Índice modal: clic/rueda/teclas no actúan sobre el
+  fondo; la lupa por ratón conserva/restaura el punto de lectura. Pie separado
+  de controles apilados, textos/contadores sin duplicación, título y cabecera
+  ajustados, cachés por fuente y flush/finally del cuerpo. La marca de final no
+  se escribe encima del último renglón. Streams cerrados también ante error;
+  lectura atómica impide mezclar idioma parcial con fallback. Versiones/Índice
+  accesibles también en 240px de ancho con la botonera apilada.
+  Defunción solo decora DeathScreen vanilla si cabe: restaura texto al encoger,
+  ignora subclases ajenas, identifica causa sin confundir puntajes traducidos
+  y respeta el primer control visible. Botones de papel con alta transaccional,
+  rollback si falla input/narración, estado/texto antes del render, valores
+  débiles para evitar retener pantallas y transferencia del foco de teclado.
+  Ocultar no-botones no oculta DiaryButton. Ctrl+0 de depuración sigue apagado
+  por defecto y no desconecta escribiendo, sin foco, con overlay ni al volver
+  con teclas mantenidas. `1313669`/CI 46201353526 aprobado para diario/defunción;
+  `236fdf4`/CI 46201667445 aprobado para alta/estado de botones; ampliación
+  foco/atajo `3a913e0` aprobada por CI 46201961771. Último seguimiento de
+  recursos/controles estrechos `b5d5546` aprobado por CI 46202266245: todas
+  las suites Java, regresiones anteriores y build Forge. Artefacto final
+  `GripeVerde-jar` ID 15286581389, ZIP 10719103 bytes. La release v0.401.0
+  reconsultada sigue intacta (asset 778229607, digest dd37...ee88). Sin SHA nuevo
+  del JAR: el host de descarga de artefactos está bloqueado aquí. No confundir
+  tamaño ZIP con JAR. Instalar desde ese run, no desde la release anterior. Suites nuevas: 84 tamaños
+  de diario/versiones + 120 geometrías de scrollbar, 42 tamaños de defunción,
+  registro/estado/foco de botones y guardas del atajo. Dobles, no Minecraft.
+  Local: 153 tests, 33 skips sin JDK; mirrors 8/8, lint 73, gate/installer 7+7.
+  Sin bump/publicación; falta validación nativa con el modpack del servidor.
+
+- **Auditoría de candidata pública (posterior a `dd89228`):**
+  Créditos con cuerpo desplazable/recortado y pie fijo; filas de mods sin límite
+  de 160 y recorte fail-closed/flush/finally; reloj/avisos respetan F1, texto al
+  ancho real y separación cuando coinciden abajo a la derecha; caché de reloj
+  invalidada por identidad débil del mundo; contador de gabinete una vez por
+  apertura y causa de muerte conservada al redimensionar. Metadata limitada al
+  objetivo compilado Minecraft 1.20.1 / Forge 47.x. Instalador de artefactos no
+  retira versiones anteriores hasta verificar copia temporal y destino; exige
+  coherencia de nombre, mods.toml y manifiesto. Sin bump/publicación.
+  Primera pasada `04aa894` aprobada por CI 46178261490, incluida nueva suite
+  Java y build Forge. Seguimiento `408761e` (avisos/defunción/instalador) aprobado por CI
+  46178597880. Última ampliación: La casa no superpone toggles/Esquina/ayuda
+  en altura compacta; suite con clase completa en 66 tamaños. `eac5bba` detectó
+  un doble de slider con Consumer<Double> en vez del DoubleConsumer real;
+  corregido en `bb344ae`. CI final 46178980558 aprobó suites Java, regresiones
+  anteriores y build Forge. Artefacto `GripeVerde-jar` ID 15277130199, ZIP
+  10716925 bytes, para test-1. No se calculó SHA del JAR en este entorno:
+  descargar artefactos redirige a un host bloqueado (EOF); no confundir tamaño
+  del ZIP con tamaño del JAR. Release v0.401.0 reconsultada intacta (asset
+  778229607). No se ejecutó Minecraft/PowerShell. Falta smoke test del modpack. Local: 144 tests, 30 skips sin JDK, mirrors 8/8, lint 73,
+  release gate 7, instalador de release 7. Dobles/guardas, no Minecraft nativo
+  ni PowerShell ejecutado. Alcance y checklist: `docs/CANDIDATA_PUBLICA.md`.
+
+- **Mundos: arrastre real y filas parciales estables, posterior a `9a6229d`:**
+  La aguja de scroll del canto derecho comparte geometría con su hitbox de
+  arrastre; antes se dibujaba lejos del carril nativo y el clic se consumía.
+  Agarrar el tirador no salta por redondeo, pulsar el carril lo centra, arrastrar
+  fuera del panel se limita a extremos y soltar termina el gesto. Init/removed
+  y un nuevo clic primario limpian capturas viejas. No selecciona ni abre mundos.
+  Se retira la franja opaca que aún cubría el antiguo carril en mitad del papel.
+  Altura/posición del tirador comparten helpers y usan aritmética long para
+  maxScroll grande. Sin división por cero en viewport mínimo o lista sin scroll.
+  Mundos y servidores anclan nombre, detalles, fecha e icono al tope real de
+  la fila, no al borde visible: una fila parcial se recorta sin encoger/recolocar
+  la foto. El espacio de cuatro píxeles entre filas no recibe tinta. LAN también
+  conserva el anclaje. Ambas pasadas adquieren clip antes de pintar y hacen
+  flush + liberación en finally; si falla la adquisición no siguen sin recorte.
+  `test_list_interaction.py`: añade 105 geometrías del tirador (incluido MAX_INT)
+  y secuencias grab/drag/clamp/release/removal. `test_list_row_clipping.py` extrae
+  ambos métodos reales con texto diferido: 144 casos viewport/scroll, iconos,
+  LAN y fallos de adquisición/datos. Dobles, no píxeles, input SO ni red/IO real.
+  Local: 134 tests OK, 28 skips sin JDK; mirrors 8/8, lint 73, release gate 7,
+  installer 7 y diff limpio. Métodos Java, suites anteriores, regresiones
+  Gradle y compilación real del mod aprobados en `cd47257` por
+  [CI 46169596518](https://github.com/Santi-PdR/GripeVerde/actions/runs/46169596518).
+  Seguimiento `fbc366c`: el favicon se dibujaba 5 px a la izquierda del clip,
+  perdiendo parte de la imagen, y la marca oficial quedaba fuera. Ambos pasan
+  al interior; la anchura completa tras recorte queda cubierta por la suite.
+  Ajuste de LAN al ancho real disponible. Todo aprobado por
+  [CI 46170286210](https://github.com/Santi-PdR/GripeVerde/actions/runs/46170286210).
+  Artefacto GripeVerde-jar ID `15273228588` para test-1. Se conserva la segunda
+  línea de MOTD que cabe en una fila estándar; números de mundo y lacre del
+  puesto oficial tampoco saltan al borde del viewport. Pendiente comprobación
+  visual/input dentro de Minecraft. Release v0.401.0 reconsultada intacta:
+  asset 778229607, 10855632 bytes, SHA-256
+  dd37d443b7307c1b3d0d09fc5befdaee6d1dd887bfca002d6e7bc3670ef0ee88.
+  Sin bump ni nueva publicación.
+
+- **Packs: pie separado y recorte de iconos, posterior a `4fb3041`:**
+  Las listas y botones vanilla se recolocan antes de vestir los controles:
+  columnas adaptadas al ancho, cabecera mínima con poca altura, pie exclusivo
+  bajo la botonera y cajones que terminan antes de sus hitboxes. Se elimina
+  la nota de folio duplicada y el recuento ya no se pinta detrás de Abrir/Aceptar.
+  El pase nativo solo dibuja iconos/flechas dentro de su recorte; nombres y
+  descripciones se pintan una vez en tinta con ancho real, también en estrecho.
+  Se vacían los buffers antes de soltar cada recorte para que letras de filas
+  parciales no reaparezcan encima de cabecera/pie. Barra propia sobre el mismo
+  carril de seis píxeles que usa TransferableSelectionList para arrastrar.
+  También se desactiva el marco negro/blanco de selección vanilla: el foco
+  de teclado lleva una sombra de papel propia. El recuento lee las columnas
+  actuales, no los IDs del repositorio que solo cambian al pulsar Aceptar;
+  refleja activar/quitar sin aplicar ni recargar recursos por su cuenta.
+  No se reemplaza el despacho de ratón/teclado ni el modelo de packs. Aviso de
+  incompatibilidad y descripción extendida conservados con guardas anteriores.
+  `test_pack_screen.py` compila la clase completa con dobles GUI/modelo/wrappers:
+  5.334 tamaños/idiomas con render inicial, scroll fraccionario y resize, callbacks
+  de carpeta/Aceptar, fallo de una lista y balance de recortes. Texto diferido
+  simulado; sin píxeles, input SO ni aplicación/recarga real de recursos.
+  Local: 130 tests OK, 27 skips sin JDK; mirrors 8/8, lint 73, release gate 7,
+  installer 7 y diff limpio. Clase completa con dobles, suites anteriores,
+  regresiones Gradle y compilación real del mod aprobados en `ca2a5cd` por
+  [CI 45825551700](https://github.com/Santi-PdR/GripeVerde/actions/runs/45825551700).
+  Artefacto GripeVerde-jar ID `15119957685` para test-1. CI 45825097475 había
+  detectado que la mutación de la guarda de incompatibilidad tenía dos blancos
+  tras añadir el foco propio; se separaron ambas condiciones sin retirar guardas.
+  Pendiente validación visual dentro de Minecraft. Release v0.401.0 reconsultada
+  intacta: asset 778229607, 10855632 bytes, SHA-256
+  dd37d443b7307c1b3d0d09fc5befdaee6d1dd887bfca002d6e7bc3670ef0ee88.
+  Sin bump ni nueva publicación.
+
+- **Listas sin segunda capa visible, posterior a `bb5d018`:**
+  A partir de las capturas del usuario se elimina la franja transparente del
+  registro de mundos que exponía el fondo/selección vanilla. El pase nativo
+  se ejecuta con clip vacío (mantiene carga asíncrona/pings), con flush antes
+  de liberar el clip incluso si falla. Solo se ve la capa de papel propia.
+  Forge experimental se indica con ! y tooltip propio, sin dejar un hueco.
+  Mundos comparte hitbox de hover/clic a todo el ancho visible de la fila,
+  excluye huecos, márgenes y carril; hover usa sombra/línea sin seleccionar.
+  El clic llama setSelected, nunca WorldListEntry.mouseClicked: ni la foto ni
+  repetir clic pueden abrir un mundo. Respeta mundos deshabilitados y conserva
+  botones/Enter. Multijugador deja de dibujar el contorno nativo sobre la imagen
+  y muestra Consultando/Sin conexión/Incompatible/En línea con latencia; el
+  recuento no sustituye al estado ni se conserva cuando el ping falla.
+  `test_list_interaction.py` ejecuta métodos reales con dobles: clip anidado
+  y fallos, papel sin ranura, hover/huecos, 1.560 posiciones de puntero más
+  casos de botones/mundos deshabilitados y 60 estados/idiomas de servidor.
+  Guardas lint adaptadas al nuevo modelo con mutaciones negativas. Sin píxeles,
+  input SO, pings reales ni carga de mundos. El borde inferior inclusivo de
+  vanilla también se consume sin seleccionar una fila invisible.
+  CI 45683907743 detectó una aserción vieja del temporizador eliminado en el
+  arnés de navegación; se retiró esa aserción, no las pruebas de foco/teclado.
+  Java, suites anteriores, regresiones Gradle y compilación real aprobados en
+  `454ab68` por [CI 45684306918](https://github.com/Santi-PdR/GripeVerde/actions/runs/45684306918).
+  Artefacto GripeVerde-jar ID `15055204588` para instalar en test-1; no confundir
+  con el release anterior. Local: 127 tests OK, 26 skips sin JDK; mirrors 8/8,
+  lint 73, release gate 7, installer 7 y diff limpio. Pendiente prueba visual
+  del usuario en Minecraft. Avisos nuevos: Forge marca isLifecycleExperimental
+  como deprecated; se usa para mantener el aviso que antes pintaba vanilla.
+  Sin bump ni nueva release: v0.401.0 reconsultada intacta (asset 778229607,
+  10855632 bytes, SHA-256 dd37d443b7307c1b3d0d09fc5befdaee6d1dd887bfca002d6e7bc3670ef0ee88).
+
+- **Pausa compacta y salida ligada a sesión, posterior a `4eb96fd`:**
+  La pausa usa separadores/rejilla compartidos y cabecera mínima en ventanas
+  bajas, conserva los 55 px inferiores y ajusta título/ornamentos al ancho.
+  La fecha se oculta en modo compacto; la caché distingue cabecera mínima.
+  Con mundo activo, los clics pasan a los widgets sin activar decoraciones
+  que el renderer seguro no dibuja. Vela/cuervo ocultos en compacto tampoco
+  reciben clics; se elimina la copia de semilla desde una línea ya retirada.
+  Salir rechaza confirmaciones duplicadas y reentrada de desconexión; una
+  respuesta tardía no puede desconectar otro ClientLevel ni reabrir la pausa.
+  `test_pause_safety.py` extrae métodos reales con dobles GUI/sesión: 19 casos
+  de input/ciclo de vida y barrido de 5.334 geometrías init/header/render seguro/
+  resize más transiciones de caché. No ejecuta clase/render decorativo completo,
+  Minecraft, teclado nativo, red, portapapeles o guardado reales. Ambos workflows
+  exigen JDK; local: 123 tests OK, 25 skips sin JDK, mirrors 8/8, lint 73,
+  release gate 7, installer 7, diff limpio. Métodos Java, suites anteriores,
+  regresiones Gradle y compilación real del mod aprobados en `72092f7` por
+  [CI 45629730516](https://github.com/Santi-PdR/GripeVerde/actions/runs/45629730516).
+  Artefacto GripeVerde-jar ID `15029509867`. Release v0.401.0 reconsultada
+  intacta: asset 778229607, 10855632 bytes, SHA-256
+  dd37d443b7307c1b3d0d09fc5befdaee6d1dd887bfca002d6e7bc3670ef0ee88.
+  Sin bump ni publicación; esta prueba no demuestra resolver clics fantasma.
+
+- **Rejillas compactas y shell local, posterior a `1636030`:** Controles y
+  Aspecto ya no fuerzan columnas de 96/110 px fuera de una ventana estrecha.
+  Recuperan margen vertical, reducen controles y decoración en paneles bajos y
+  separan rejilla, divisores y regreso a 160x120. El badge de atajos oculto no
+  intercepta clics. En Aspecto, recuento/modelo/aviso de prendas solo se dibujan
+  si caben fuera de la rejilla y del botón; el mapa de botones se vacía al init.
+  DiaryToggle tiene texto compacto para ancho menor de 150 o alto menor de 18:
+  prioriza el valor ajustado y usa el espacio restante para la etiqueta, sin
+  placa mecánica fija de 66 px sobresaliendo; narración completa sin cambios.
+  `test_grid_option_screens.py`: dos clases completas con dobles, 16.856 casos
+  de init/render/resize, handlers de prendas/mano y labels/guardado, navegación
+  de controles/regreso/badge oculto; helper real de texto en 1.620 casos.
+  No ejecuta el render completo de DiaryToggle ni Minecraft; fuente/GUI/options/
+  lore dobles, sin píxeles, input SO ni E/S real. Ambos workflows exigen Java.
+  `tools/check-local.sh` ofrece comprobaciones desde cualquier cwd, fail-fast,
+  advertencia de ejecución parcial sin JDK, --require-java y --build opcionales.
+  No instala, cambia ramas ni publica. Runner probado con 10 tests de shell y
+  ejecutables dobles; ejecución local real: 120 tests OK (24 skips por JDK),
+  mirrors 8/8, lint 73 archivos, release gate 7, installer 7 y diff limpios.
+  Java, suites anteriores, regresiones Gradle y build aprobados en `c9e326b`
+  por [CI 45501891485](https://github.com/Santi-PdR/GripeVerde/actions/runs/45501891485).
+  Artefacto GripeVerde-jar ID `14972145652`. Modo --require-java comprobado en
+  local: rechaza JDK ausente con exit 1 antes de pruebas. Release v0.401.0
+  reconsultada intacta: asset 778229607, 10855632 bytes,
+  SHA-256 dd37d443b7307c1b3d0d09fc5befdaee6d1dd887bfca002d6e7bc3670ef0ee88.
+  Sin bump/release ni afirmación sobre clics fantasma en Minecraft nativo.
+
+- **Chat/En línea compactos y salto musical seguro, posterior a `0716360`:**
+  Chat y En línea reservan una fila vanilla de al menos 25 px sin invadir el
+  botón Volver a 160x120; comprimen cabecera y omiten decoración en paneles
+  bajos, ajustan el botón al ancho real y ponen el divisor encima de la lista
+  también a tamaño normal. Antes Chat forzaba un mínimo que pisaba el pie y
+  En línea podía invertir el viewport. Se conservan coordenadas horizontales
+  vanilla, opciones, retorno al padre y persistencia al retirar la pantalla.
+  El Done vanilla de En línea se reconoce por CommonComponents.GUI_DONE, no
+  por una lista cerrada de etiquetas ES/EN, evitando botones extra en otros
+  idiomas. Sonido calcula el estado de Siguiente pista con un único helper:
+  el segundo setter del render ya no anula la protección de partida activa.
+  MenuMusic.skipToNext también rechaza llamadas con mundo activo o sin cliente
+  antes de avanzar contadores, iniciar crossfade o disparar la pieza fantasma,
+  cubriendo el intervalo anterior al tick que detiene la música al entrar.
+  Nueva `test_simple_option_screens.py`: Chat/En línea completos con dobles,
+  8.428 casos init/render/resize (7 anchos, alturas 120..420, ES/EN), 12 casos
+  de footer traducido, 2 retornos/persistencia y 8 estados del helper de salto.
+  Orden de dibujo y posición de divisores comprobados con captura de llamadas,
+  no píxeles. Uso del helper de salto en init/render protegido por guarda de
+  fuente. Suite MenuMusic completa ampliada de 16 a 18 escenarios de motor
+  doble, incluidos salto ordinario/fantasma con mundo antes del siguiente tick.
+  Sin audio/render nativo, input SO, Realms ni E/S real de opciones.
+  Ambos workflows exigen Java. CI 45496055765 detectó un constructor faltante
+  en el doble de SmoothScroll, antes de compilar el mod; corregido en `cda0372`.
+  Suite nueva, anteriores, regresiones Gradle y build aprobados por
+  [CI 45496159527](https://github.com/Santi-PdR/GripeVerde/actions/runs/45496159527).
+  Artefacto GripeVerde-jar ID `14970025223`. Local: 107 tests OK (23 skips sin
+  JDK), mirrors 8/8, lint 73 archivos, release gate 7, installer 7 y diff limpios.
+  Release v0.401.0 reconsultada intacta: asset 778229607, 10855632 bytes,
+  SHA-256 dd37d443b7307c1b3d0d09fc5befdaee6d1dd887bfca002d6e7bc3670ef0ee88.
+  Sin bump/release ni afirmación sobre clics fantasma nativos.
+
+- **Accesibilidad mínima y secretos de Sonido, posterior a `b79671d`:**
+  Accesibilidad recupera margen vertical en ventanas muy bajas y usa cabecera
+  mínima, toggles de 18 px y botón de regreso ajustado al panel. A 160x120
+  queda un viewport de al menos 25 px para opciones vanilla, sin invadir los
+  tres controles del pie. Subtítulo/sello/ojo decorativo ceden sitio; el ojo
+  oculto tampoco intercepta clics. El tamaño normal conserva su composición.
+  El diapasón calcula su hitbox desde el slider actual, también antes de
+  renderizar y tras resize; no guarda una zona de clic del frame anterior.
+  No se dibuja ni produce sonidos/descubrimientos en una partida activa ni
+  con slider oculto/inactivo. Cooldown de 700 ms monotónico, sellado antes de
+  efectos opcionales: clics repetidos/reentrantes no repiten ni extienden el tono.
+  El secreto de silencio usa Util.getMillis y un estado de espera explícito,
+  válido también desde tiempo cero o negativo. Recuperar volumen o entrar a
+  una partida cancela la espera; volver exige tres segundos completos nuevos.
+  Nueva `test_option_screen_safety.py`: 22 escenarios de ciclo/clic/config y
+  4.494 casos de init/render/resize de Accesibilidad (clase completa), 7 anchos,
+  alturas 120..440, ES/EN. Métodos reales extraídos de Sonido; GUI/config/audio/
+  lore/fuente dobles. No prueba audio audible, píxeles nativos ni E/S Forge.
+  Ambos workflows exigen Java. Suite nueva, anteriores, regresiones Gradle y
+  build aprobados en `7c87e63` por
+  [CI 45487663213](https://github.com/Santi-PdR/GripeVerde/actions/runs/45487663213).
+  Artefacto GripeVerde-jar ID `14964508868`. Local: 104 tests OK (22 skips por
+  ausencia de JDK), mirrors 8/8, lint 73 archivos, release gate 7, installer 7,
+  diff limpio. Release v0.401.0 reconsultada intacta tras CI: asset 778229607,
+  10855632 bytes, SHA-256 dd37d443b7307c1b3d0d09fc5befdaee6d1dd887bfca002d6e7bc3670ef0ee88.
+  Sin bump/release ni afirmación sobre clics fantasma nativos.
+
+- **Navegación y archivos largos en Mundos, posterior a `82dbd86`:**
+  Enter/KP Enter respeta el botón del pie enfocado (también los no vestidos),
+  sin reemplazar Crear/Editar/Cancelar por Entrar. Supr con foco en un botón
+  tampoco dispara la acción global de borrar otro control; controles ocultos
+  o inactivos consumen esas teclas sin caer al atajo. Se conserva la prioridad
+  del buscador y los atajos de lista cuando no hay un botón enfocado.
+  Mostrar una selección por encima del viewport ahora reduce el scroll; antes
+  lo aumentaba y alejaba la fila. Filas más altas que el viewport se alinean
+  arriba sin oscilar. Mantiene fracción, clamp y coordenadas medidas/cabecera.
+  entryAt busca por binaria entre todas las filas medidas, sin el corte de 128
+  ni el fallback erróneo sobre huecos/cabecera. Decoración y cinta seleccionada
+  ya no desaparecen después de la fila 64: los tres recorridos de dibujo parten
+  de la primera fila visible y terminan al salir del viewport; la tinta tampoco
+  consulta summaries de cada mundo fuera de pantalla en cada frame.
+  Nueva suite `test_world_navigation.py`: 45 escenarios de métodos extraídos,
+  72.000 comparaciones de hit test contra oráculo lineal y 360 rangos visibles,
+  incluidos scroll fraccionario, cabeceras, huecos y 10.000 entradas. Dobles de
+  GUI/lista/sonidos; no carga ni borra mundos, no verifica píxeles ni eventos SO.
+  Los helpers y teclado se ejecutan; el uso de los helpers en render tiene
+  guardas de código, no ejecución del render completo. Ambos workflows exigen
+  Java. Comprobado en `1799987` por
+  [CI 45485076143](https://github.com/Santi-PdR/GripeVerde/actions/runs/45485076143):
+  suite nueva, anteriores, regresiones Gradle y build aprobados; artefacto
+  GripeVerde-jar ID `14963642159`. Local: 101 tests OK (21 skips sin JDK),
+  mirrors 8/8, lint 73 archivos, release gate 7, installer 7 y diff limpios.
+  Release v0.401.0 reconsultada intacta tras CI (asset 778229607, 10855632 bytes,
+  SHA-256 dd37d443b7307c1b3d0d09fc5befdaee6d1dd887bfca002d6e7bc3670ef0ee88).
+  Sin bump/release ni afirmación sobre clics fantasma en Minecraft real.
+
+- **Layout de formularios a altura mínima, posterior a `009c22b`:**
+  el editor superponía el campo IP (88..106) con botones (90..108) en una hoja
+  de 120 px. Por debajo de 144 px de panel usa campos a 32/64, conserva ambos
+  rótulos y título, y omite subtítulo/divisor/sello decorativo; controles y
+  textos mantienen espacios sin invadir el pie. El aviso de dirección especial
+  de conexión directa reemplaza temporalmente el subtítulo, con el mismo fade,
+  en vez de dibujarse encima del campo o de la lectura anfitrión/puerto.
+  Nueva `test_server_form_layout.py` compila las dos clases completas contra
+  dobles y barre 50.652 casos de geometría init/render: 7 anchos, alturas
+  120..320 inclusivas, ES/EN, vacío/válido/inválido, aviso activo/resize/fade/
+  vencimiento. Fuente doble 6x9; no son píxeles ni input reales de Minecraft.
+  Java/build aprobados en `ed7f4dd` por
+  [CI 45477354914](https://github.com/Santi-PdR/GripeVerde/actions/runs/45477354914),
+  incluidas las suites anteriores y las tareas Gradle. Artefacto GripeVerde-jar
+  ID `14960347974`. Local: 97 tests OK (20 skips por JDK ausente), mirrors 8/8,
+  lint 73 archivos y diff limpios; Java ejecutado obligatoriamente en CI.
+  Release v0.401.0 reconsultada intacta tras el build: asset 778229607,
+  10855632 bytes, SHA-256 dd37d443b7307c1b3d0d09fc5befdaee6d1dd887bfca002d6e7bc3670ef0ee88.
+  La tanda anterior ya pasó
+  [CI 45476286647](https://github.com/Santi-PdR/GripeVerde/actions/runs/45476286647)
+  en `009c22b` (57 escenarios de formularios + 70 de campos, suites y build).
+  Sin bump ni publicación nueva.
+
+- **Conexión directa y editor de servidores, posterior a `9c06a33`:**
+  los handlers finales vuelven a validar y cierran la decisión antes de mutar
+  ServerData, guardar recientes/options o entregar callbacks. Un envío válido
+  no puede cancelarse después ni repetirse desde callbacks reentrantes;
+  cancelar tampoco permite un envío tardío. Botones permanecen inactivos tras
+  responders o resize de una decisión ya terminada. Resize conserva el foco
+  de Aceptar/Cancelar además de borrador, cursor y selección de los campos.
+  Los chips recientes solo aceptan clic si el campo sigue vacío, visible y
+  activo; se invalidan también en init, sin esperar al render tras un resize.
+  La dirección especial conserva su easter egg sin conectar/guardar y usa
+  cooldown de 6 s con Util.getMillis; mantener Enter no repite audio/lore ni
+  prolonga el aviso. La siguiente advertencia se permite al vencer el plazo.
+  Nueva suite `test_server_forms.py`: 57 escenarios de métodos extraídos con
+  dobles de Screen/widgets/parser/clock/lore/historial/options; no comprueba
+  conexión real, render ni E/S. Suite text_fields ampliada de 62 a 70 escenarios
+  official/SRG, con foco de ambos botones tras varios resize. CI requerido en
+  ambos workflows. Java/build aprobados en CI 45476286647 para `009c22b`.
+  Sin bump, release ni afirmación sobre clics fantasma en Minecraft nativo.
+
+- **Recarga de idioma y foco de Unicode, posterior a `f9a43a9`:** Enter/KP
+  Enter sobre el botón Unicode accionan ese control (si activo/visible), sin
+  aplicar otro idioma ni cerrar. El resto conserva Enter para aplicar.
+  La recarga usa whenComplete y el executor del cliente tanto en éxito como
+  en error. También se maneja fallo síncrono al solicitarla. Se retira el overlay
+  al fallar, se muestra aviso ajustado al ancho y Listo puede reintentar aunque
+  LanguageManager ya contenga el código solicitado; no queda un bloqueo mudo.
+  No es rollback transaccional: se conserva la preferencia ya seleccionada y
+  guardada, y se reintenta recargar. Esc posterior al fallo permite salir.
+  Una finalización tardía no cambia otra pantalla ni reinicia audio fuera de
+  la hoja de idioma. Fallar la recuperación opcional de un canal de audio no
+  impide intentar el otro ni cerrar una aplicación de idioma exitosa.
+  Nueva `test_language_reload.py`: 23 escenarios de métodos reales extraídos,
+  futuros/executor/config/pantalla/audio/render dobles, sin sleeps: éxito/error,
+  finalización inmediata, reintentos, navegación ajena, Unicode y aviso ES/EN.
+  No ejecuta recarga de packs, fallback de Minecraft, fuentes ni E/S reales.
+  CI 45471176983 se detuvo compilando el harness: onClose usa UiSounds
+  plenamente cualificado y faltaba el doble de ese paquete (no error del mod).
+  Corregido en `c3790ce`: 23 escenarios, 29 de confirmación, regresión real y
+  suites anteriores/build aprobados en [CI 45471532731](https://github.com/Santi-PdR/GripeVerde/actions/runs/45471532731).
+  Artefacto `GripeVerde-jar` ID `14956687966`. Guardas locales sin JDK.
+  La ronda añade 52 escenarios con dobles y 14 checks nuevos con clases reales.
+  Release v0.401.0 reconsultada intacta (asset 778229607, 10855632 bytes,
+  SHA-256 dd37d443b7307c1b3d0d09fc5befdaee6d1dd887bfca002d6e7bc3670ef0ee88).
+  Sin bump/release ni prueba nativa de Minecraft o de clics fantasma.
+
+- **Seguridad de confirmaciones, posterior a `519b08c`:** DiaryConfirmScreen
+  usa el hook protegido addButtons del padre, sin botones vanilla ocultos ni
+  reflexión sobre una lista privada. Enter/KP Enter activan la decisión enfocada
+  por identidad, incluso si ambas etiquetas coinciden; sin foco se conserva Sí
+  como valor histórico. Un No oculto/deshabilitado no cae sobre Sí. Resize
+  restaura el foco de la decisión y vuelve a envolver el mensaje al nuevo ancho.
+  setDelay controla los dos botones propios antes/después de init, sobrevive a
+  resize y permite cancelación por Esc durante la espera, como vanilla.
+  Un latch se fija antes de efectos/callbacks: solo una decisión por instancia,
+  incluso con reentrada, callback fallido, botones antiguos o reconstrucción.
+  Esc/onClose notifican false una vez; el fallback al padre solo se usa si el
+  callback dejó esta pantalla activa. No se pisa un destino elegido por él.
+  El aviso de apertura no se repite al reconstruir; geometría de botones usa
+  el panel real, evitando salir por debajo de ventanas compactas de 160x120.
+  Nueva suite `test_confirm_screen.py`: clase completa, 29 escenarios con
+  pantalla/widgets/motor de lore y render dobles; sin borrar ni desconectar.
+  Nueva tarea obligatoria `verifyConfirmationRegression`: 14 comprobaciones
+  de hook, retraso y cancelación con ConfirmScreen/DiaryButton reales, sin
+  init/render/cliente, y sin ejecutar efectos de aceptación o E/S de memoria.
+  El candidato `f9a43a9` pasó los 29 escenarios, la regresión real de 14
+  checks y las suites anteriores/build en [CI 45470056873](https://github.com/Santi-PdR/GripeVerde/actions/runs/45470056873).
+  Artefacto `GripeVerde-jar` ID `14956557440`. Guardas locales sin JDK.
+  Sin bump/release ni prueba nativa de Minecraft; no resuelve clics fantasma.
+
+- **Scroll accesible y animación de botones, posterior a `accb83e`:**
+  SmoothScroll consulta MotionPolicy: la preferencia de movimiento reducido
+  aplica también a las listas, y al activarla se completa el objetivo pendiente
+  sin interpolación. Se conserva scroll inmediato en mundo, límites, arrastre
+  externo y easing normal cuando no se reduce movimiento. Su suite compila
+  también MotionPolicy real con config doble: 15→21 escenarios (toggle durante
+  animación, target explícito, cliente nulo y configuración aún no cargada).
+  DiaryButton y GreenFluButton solo arman pulsación/sello si isValidClickButton
+  acepta el botón recibido; antes animaban clic derecho/central rechazado por
+  el padre. Se respeta una eventual política de botón remapeada, no un 0 fijo.
+  Nueva `test_button_input.py`: 20 escenarios de métodos reales extraídos,
+  padre/política dobles, para aceptación, remapeo, límites, hidden/disabled y
+  movimiento reducido. SliderPointerRegression añade 16 checks de rechazo y
+  estado de animación en botones reales con padre vanilla, sin cliente/render.
+  El candidato `d25457b` pasó 20 escenarios de botones, 21 de scroll, 62 de
+  texto/formularios, las regresiones reales y las suites anteriores/build en
+  [CI 45446875578](https://github.com/Santi-PdR/GripeVerde/actions/runs/45446875578).
+  Artefacto `GripeVerde-jar` ID `14945779099`. Guardas locales sin JDK.
+  La ronda añade 88 escenarios con dobles (62+20+6) y extiende pruebas con
+  clases reales. Release v0.401.0 reconsultada intacta (asset 778229607,
+  10855632 bytes, SHA-256 dd37d443b7307c1b3d0d09fc5befdaee6d1dd887bfca002d6e7bc3670ef0ee88).
+  Esto evita una falsa animación, no confirma la causa global de clics fantasma.
+  Sin bump/release ni prueba gráfica, nativa o de accesibilidad con usuario.
+
+- **Campos de texto y formularios de servidor, posterior a `4ffac3c`:** se
+  corrigen seis bindings SRG de EditBox 1.20.1 que no correspondían a los campos
+  esperados (o apuntaban a miembros inexistentes): highlightPos=f_94102_,
+  frame=f_94095_, displayPos=f_94100_, isEditable=f_94098_, hint=f_256828_,
+  formatter=f_94091_. Se mantienen nombre oficial primero y validación de tipo;
+  no se adivinan campos por tipo ni se añade dependencia de mappings en runtime.
+  Se elimina la caché de resultados del formateador: como vanilla, se consulta
+  el actual en cada petición, incluso si su estado externo cambió. Null o error
+  devuelven texto plano sin bloquear la recuperación del siguiente intento.
+  EditingState conserva texto/cursor/selección orientada al reconstruir campos.
+  Conexión directa y editor lo restauran tras resize; el editor mantiene foco IP
+  si estaba ahí. La API normal limita longitud y extremos y notifica validación.
+  Tab/Shift+Tab del editor vuelven a Screen para alcanzar los botones; Enter
+  conserva avance nombre→IP y confirmación solo si el formulario es válido.
+  Nueva suite `test_text_fields.py`: 62 escenarios con clase completa, nombres
+  oficiales y fixture SRG (MCPConfig blob 4434b02cbbed8dd360b320d20b1298045cd4deaa),
+  render capturado con dobles y métodos reales de formularios extraídos. No es
+  una ejecución del JAR reobfuscado ni del recorrido real de foco de Screen.
+  `verifyTextFieldGeometryRegression` amplía 12 a 33 comprobaciones con EditBox
+  real (selección, bindings oficiales y formatters), sin rendering/cliente.
+  El candidato `accb83e` pasó la suite de 62 escenarios, las 33 comprobaciones
+  reales y las suites anteriores/build en [CI 45445809024](https://github.com/Santi-PdR/GripeVerde/actions/runs/45445809024).
+  Artefacto `GripeVerde-jar` ID `14945179790`. Guardas locales sin JDK.
+  Sin bump/release y sin prueba nativa de Minecraft o causa de clics fantasma.
+
+- **Sonidos de interfaz, posterior a `b8f1739`:** hover y volver ya no
+  mezclan reloj de pared con cooldowns monotónicos. Volver reutiliza el límite
+  de 140 ms de su familia; hover conserva su puerta global de 55 ms y las
+  capas individuales. El primer sonido no presupone un nanoTime positivo.
+  La reproducción es best-effort: un fallo del motor no interrumpe la acción
+  que pidió feedback; faltar cliente/motor o fallar play no consume el cooldown
+  de familia y permite reintento inmediato. Raw/custom conservan su API sin
+  cooldown, con volumen UI y guardas ante evento/cliente/motor nulos.
+  Nueva suite `tools/test_ui_sounds.py`, clase completa con dobles, 22 escenarios:
+  límites exactos y origen negativo, familias independientes, volver/hover,
+  fallos/reintentos y supervivencia del callback, volumen, configuración no
+  cargada y API raw/custom. Deadlines inyectados, sin sleeps ni cambiar el SO.
+  El candidato `361da96` pasó los 22 escenarios nuevos, las suites anteriores
+  y build en [CI 45443207870](https://github.com/Santi-PdR/GripeVerde/actions/runs/45443207870).
+  Artefacto `GripeVerde-jar` ID `14943469810`. Guardas locales sin JDK.
+  La ronda completa añade 61 escenarios: 87 entre UI, ambiente, música y casa.
+  Release `v0.401.0` reconsultada intacta: asset `778229607`, 10855632 bytes,
+  SHA-256 `dd37d443b7307c1b3d0d09fc5befdaee6d1dd887bfca002d6e7bc3670ef0ee88`.
+  No prueba salida de sonido, callback de un widget real ni recarga nativa.
+  Sin bump ni release; no confirma la causa global de clics fantasma.
+
+- **Ronda de ciclo de vida del audio, posterior a `36d3e51`:** La casa
+  sincroniza sus interruptores con los gestores en ejecución: apagar música
+  detiene, encender arranca; ambiente usa setMuted y arranca si corresponde.
+  El reset restaura ganancias antes de reactivar y persiste cada interruptor
+  una vez, incluso si la caché de mute ya coincidía con el valor por defecto.
+  Ambos gestores rechazan start dentro de un mundo. Ambiente limpia estado
+  al entrar a un mundo también con volumen cero; cero retira los bucles y
+  subirlo permite reconstruirlos. No crea bucles en un arranque a cero.
+  El reloj y la respuesta al susurro respetan mute, volumen, actividad y mundo;
+  no se premia un susurro inaudible/obsoleto. Stop cancela ventanas transitorias.
+  La recuperación tras recursos retira bucles propios antes de reemplazarlos;
+  ambas clases marcan instancias terminadas aunque falte cliente o falle stop
+  del motor, y siguen limpiando las otras instancias. Música cancela timers.
+  Nueva suite `tools/test_menu_ambience.py`: clase completa y 31 escenarios.
+  Música amplía 11 a 16 y La casa 15 a 18: 39 escenarios nuevos, 65 en esas
+  tres suites. Motor, registros, configuración e instancias de sonido son
+  dobles; deadlines se inyectan por reflexión, sin esperas. La casa usa métodos
+  extraídos y gestores de ciclo de vida dobles.
+  El candidato `b8f1739` pasó esas tres suites, las anteriores y build en
+  [CI 45442151263](https://github.com/Santi-PdR/GripeVerde/actions/runs/45442151263),
+  artefacto `GripeVerde-jar` ID `14945091139`. Guardas locales sin JDK.
+  No prueba audio audible, recarga real, E/S TOML ni GUI. Sin bump/release.
+
+- **Teclas en extremos de volumen, posterior a `a9ec068`:** los tres
+  deslizadores consumen Inicio/Fin/flechas/RePág/AvPág sin repetir callbacks,
+  guardados o sonidos si el valor ya está en el extremo pedido. La base
+  compartida normaliza el valor y cancela el gesto de ratón antes de aplicar.
+  Si había una pulsación propia pendiente, sí se confirma una vez, incluso
+  con valor igual, para no perder una edición con applyOnDrag=false.
+  La suite de entrada añade diez escenarios (155 totales), incluidos teclas
+  mantenidas, extremos y ratón diferido seguido de Inicio al mismo valor.
+  La tarea Java con padre real comprueba también extremos y edición diferida.
+  El candidato `a37fac0` pasó las suites de entrada, la regresión Java con
+  clases reales y la compilación en [CI 45438029950](https://github.com/Santi-PdR/GripeVerde/actions/runs/45438029950).
+  Artefacto `GripeVerde-jar` ID `14941729162`. Guardas locales sin JDK.
+  Release `v0.401.0` verificada intacta por metadatos de API (asset `778229607`,
+  10855632 bytes, SHA-256 `dd37d443b7307c1b3d0d09fc5befdaee6d1dd887bfca002d6e7bc3670ef0ee88`).
+  Sin medición de latencia/disco ni prueba GUI; sin bump ni release.
+
+- **Volumen de La casa, posterior a `fc85ac8`:** los mandos de música y
+  ambiente usan ahora los getters/setters live de sus gestores de audio,
+  no escrituras directas al TOML que dejaban intacta la caché de volumen.
+  Se previsualiza sin E/S durante el movimiento y el callback final persiste
+  mediante setUserVolume; al reconstruir se muestra el estado live actual.
+  Restaurar valores también actualiza caché y configuración de ambos canales,
+  conservando el reset de interfaz, interruptores y esquina del reloj.
+  Nueva suite `tools/test_house_audio.py` obligatoria en ambos workflows:
+  fábricas/reset y getters/setters reales extraídos, con slider/config dobles.
+  Quince escenarios cubren caché ya cargada, preview sin guardado, commit,
+  reconstrucción, extremos, reset tras preview y etiquetas de reset.
+  El candidato `a9ec068` compiló y pasó los 15 escenarios nuevos y todas las
+  suites anteriores en [CI 45437221199](https://github.com/Santi-PdR/GripeVerde/actions/runs/45437221199).
+  Artefacto `GripeVerde-jar` ID `14941972949`. Guardas locales sin JDK.
+  No prueba audio audible ni E/S TOML real. Sin bump, formato nuevo ni release.
+
+- **Deslizadores de hasta 8 píxeles, posterior a `2546bd7`:** se usa
+  todo el ancho del control para mapear el puntero solo cuando width<=8.
+  Vanilla divide por width-8, lo que producía NaN al pulsar el centro de
+  un mando de 8px e invertía la dirección al arrastrar uno más estrecho.
+  Los tamaños normales siguen usando el método vanilla. Se conserva el
+  callback diferido y el commit por gesto propio, sin nuevo guardado al mover.
+  La suite Python añade 15 escenarios (145 totales) con anchos 1/4/8/9/12,
+  centro y extremos; la regresión Java con padre real cubre los mismos anchos.
+  El candidato `e5a7694` compiló y pasó los 145 escenarios, la tarea Java
+  con padre/contenedor reales y todas las suites anteriores en
+  [CI 45416748767](https://github.com/Santi-PdR/GripeVerde/actions/runs/45416748767).
+  Artefacto `GripeVerde-jar` ID `14930979375`. Guardas locales sin JDK.
+  No se ha validado el aspecto visual de controles tan estrechos en Minecraft.
+  Sin bump ni release; asset/tamaño/digest de v0.401.0 reconsultados intactos.
+
+- **Liberación fuera del deslizador, posterior a `873b650`:** Sonido,
+  Opciones y La casa encaminan primero la liberación al DiaryPointerSlider
+  enfocado que conserve una pulsación propia. Así el commit final también
+  se ejecuta al soltar fuera de su rectángulo o encima de otro control.
+  Se limpia el dragging del contenedor antes del callback. Si el deslizador
+  se ocultó/desactivó, el gesto se cancela sin caer sobre otro widget; los
+  eventos sin dueño o de botón secundario conservan la ruta vanilla.
+  La suite Python extrae también los tres métodos de pantalla y añade 75
+  escenarios (130 totales), con guardas que detectan nuevas pantallas con
+  deslizadores sin captura. La tarea Java real añade ContainerEventHandler
+  real y su hit-test, sin cliente: captura, fallback, cancelación y secundario.
+  No reproduce foco nativo ni Screen/rendering reales; no confirma la causa
+  global de clics fantasma. Los 130 escenarios Python/Java pasaron en
+  [CI 45416014268](https://github.com/Santi-PdR/GripeVerde/actions/runs/45416014268),
+  pero Gradle falló configurando Forge antes de compilar: `Invalid patcher
+  dependency, could not resolve universal: null`. No hubo JAR del candidato
+  `2546bd7`; el reintento del run no estuvo habilitado. El siguiente
+  candidato `e5a7694` sí compiló y pasó también la tarea Java real de
+  contenedor en CI 45416748767 (enlace arriba); el fallo de resolución de
+  Forge no se repitió. Guardas locales sin JDK. Sin bump/formato/release.
+
+- **Teclado de deslizadores, posterior a `3242de8`:** los tres mandos
+  rechazan teclas si no están activos, visibles y enfocados, antes de ejecutar
+  su código propio o delegar en AbstractSliderButton. Esto evita ajustes de
+  controles ocultos y el fallback vanilla que aún podía editar un control
+  desactivado si retenía canChangeValue. El evento rechazado también cancela
+  cualquier gesto de ratón pendiente; al reactivar se puede editar normalmente.
+  La suite Python añade nueve escenarios (55 totales) y modela el estado de
+  edición retenido del padre. La regresión Java real amplía los casos con
+  campos de foco/edición preparados por reflexión, sin cliente ni foco nativo.
+  El candidato `cc2dca6` compiló y pasó los 55 escenarios de entrada,
+  la regresión con padre vanilla real ampliada y las suites previas en
+  [CI 45411620584](https://github.com/Santi-PdR/GripeVerde/actions/runs/45411620584).
+  Artefacto `GripeVerde-jar` ID `14927831766`. Guardas locales sin JDK.
+  Sin bump ni release; asset/tamaño/digest de v0.401.0 siguen intactos.
+  Sin afirmación de clics fantasma resueltos en Minecraft; sigue pendiente
+  probar dispatch de Screen y liberación fuera del widget en el cliente.
+
+- **Gestos de deslizadores, posterior a `9e8b10e`:** base compartida
+  DiaryPointerSlider para los tres mandos. Solo una pulsación propia habilita
+  arrastre y commit; liberaciones ajenas/repetidas o botones secundarios no
+  guardan ni suenan. Se cancela al perder foco real, desactivar/ocultar al
+  recibir el siguiente evento, o cambiar por teclado. Se conserva el handoff
+  false -> true que vanilla hace tras hacer clic incluso en el mismo control.
+  Se elimina el clic vanilla duplicado al soltar y la doble previsualización
+  durante arrastre de música/ambiente. `applyOnDrag=false` ahora difiere también
+  la pulsación inicial, no solo los movimientos posteriores.
+  Nueva suite Python obligatoria: 46 escenarios con la base compartida y
+  métodos reales de entrada, padres/audio dobles. Nueva tarea obligatoria
+  `verifySliderPointerRegression`: DiarySlider y padre vanilla reales, sin
+  cliente/rendering/entrada nativa. Baseline pasa a 73 Java principales.
+  El candidato `3242de8` compiló y pasó los 46 escenarios nuevos, la tarea
+  Java con padre real y todas las suites previas en
+  [CI 45410770641](https://github.com/Santi-PdR/GripeVerde/actions/runs/45410770641).
+  Artefacto `GripeVerde-jar` ID `14927334748`. Guardas locales sin JDK.
+  No prueba dispatch completo de pantalla, foco del SO ni causa de clics
+  fantasma en Minecraft. Sin bump ni release.
+
+- **Aperturas de portada, posterior a `46d48a6`:** el contador TOML
+  `openCount` satura en su máximo declarado de 999999 en vez de intentar
+  guardar 1000000 fuera del rango de Forge. Config y pantalla comparten
+  `MAX_OPEN_COUNT`; en el máximo no se solicita un guardado inútil, pero
+  siguen evaluándose los hitos de 50/100 aperturas. Se mantiene la guarda
+  estática para no contar otra vez al redimensionar o reconstruir portada.
+  Nueva suite `tools/test_title_open_count.py` obligatoria en CI: método real
+  de registro con config/premios dobles y rango extraído de ClientConfig.
+  Diez escenarios cubren umbrales, máximo, reinit y config aún no disponible.
+  No simula fallos de disco tras un set exitoso ni prueba el TOML real.
+  El candidato `c013800` compiló y pasó los diez escenarios nuevos y todas
+  las suites anteriores en
+  [CI 45406889147](https://github.com/Santi-PdR/GripeVerde/actions/runs/45406889147).
+  Artefacto `GripeVerde-jar` ID `14925562874`. Guardas locales aprobadas sin
+  JDK. Sin bump, cambio de formato ni publicación; asset/tamaño/digest de
+  v0.401.0 reconsultados sin cambios. Los tres bloques actuales añaden 36
+  escenarios Java (10 portada + 11 música + 15 descubrimientos/avisos),
+  sin prueba de GUI ni reproducción de audio real.
+
+- **Música: salto durante una pausa, posterior a `ff7b8c4`:** al iniciar
+  una pista correctamente se cancela la espera anterior y su temporizador.
+  Antes, un salto manual durante el silencio normal o el de la pieza fantasma
+  dejaba esa espera armada y podía arrancar otra pista encima, perdiendo la
+  referencia de la que ya sonaba. Si el motor o registro falla se conserva
+  el reintento con pausa. No cambia la mezcla, duraciones ni premios.
+  Nueva suite `tools/test_menu_music.py` obligatoria en ambos workflows:
+  MenuMusic completo contra motor/registro/config/instancias dobles, con
+  plazos forzados sin sleeps. Once escenarios cubren salto en pausa, fin
+  natural de pausa, fallos y reintento, pieza fantasma, crossfade, inactivo,
+  stop, entrada al mundo, desactivación y arranque idempotente.
+  El candidato `46d48a6` compiló y pasó los 11 escenarios nuevos y todas las
+  suites previas en [CI 45406093930](https://github.com/Santi-PdR/GripeVerde/actions/runs/45406093930).
+  Artefacto `GripeVerde-jar` ID `14926660347`. Localmente solo guardas sin JDK.
+  Sin prueba auditiva ni motor OpenAL real, ni bump/esquema/release.
+
+- **Descubrimientos y avisos, posterior a `74d263d`:** `discover` rechaza
+  IDs nulos/blancos antes de memoria, audio y notificaciones. `nameFor(null)`
+  y `hintFor(null)` usan el mismo fallback `???` que un ID desconocido, sin
+  consultar el cliente. Los IDs desconocidos no blancos siguen admitidos.
+  La caché del sello incluye el texto de cabecera completo (con el recuento),
+  para no reutilizar cifras antiguas si cambia el total sin cambiar el nombre.
+  La cola de avisos en partida rechaza nombres solo blancos; mantiene su
+  política existente de cuatro pendientes y descarte del más antiguo.
+  Nueva suite `tools/test_discoveries.py` obligatoria en ambos workflows:
+  clase Discoveries completa con cliente/fuente/memoria/audio dobles, método
+  real de acortado, 15 escenarios de APIs, caché, límites, idiomas y colas.
+  La suite real `verifyMemoryDataRegression` también cubre IDs inválidos sin
+  inicialización ni E/S. El candidato `ff7b8c4` compiló y pasó los 15
+  escenarios nuevos y las suites previas en
+  [CI 45405235156](https://github.com/Santi-PdR/GripeVerde/actions/runs/45405235156).
+  Artefacto `GripeVerde-jar` ID `14924144815`. Localmente solo guardas sin JDK.
+  Sin prueba gráfica/GPU/audio real ni cambio de versión/esquema/release.
+
+- **Sesiones: contadores y fechas, posterior a `36092e6`:** las visitas
+  saturan en Long.MAX_VALUE y la racha consecutiva en Integer.MAX_VALUE,
+  evitando negativos y pérdida de progreso al volver a cargar. Una última
+  visita ausente no genera una falsa ausencia de miles de días; una fecha
+  futura tampoco expone días negativos. En ambos casos se informa ausencia
+  cero, se conserva la racha y se actualiza la última visita al día actual.
+  No se corrige ni borra una primera visita futura. El aniversario sigue
+  siendo exacto a los 365 días y el polvo requiere al menos siete días reales.
+  `verifyMemoryDataRegression` añade 12 escenarios de fechas fijas usando
+  la lógica y archivos reales: primera visita, máximos, mismo día, huecos,
+  aniversario, fechas ausentes/futuras y persistencia/consumo de recordatorios.
+  Los premios de racha ya están registrados en las fixtures, sin activar
+  toasts, audio ni cliente. El candidato `aa0a154` compiló y pasó la suite
+  ampliada y todas las previas en
+  [CI 45399491030](https://github.com/Santi-PdR/GripeVerde/actions/runs/45399491030).
+  Artefacto `GripeVerde-jar` ID `14922627282`. Guardas locales aprobadas sin
+  JDK; sin prueba gráfica ni reloj del sistema alterado. Sin bump, esquema
+  nuevo ni release; v0.401.0 mantiene asset, tamaño y digest publicados.
+
+- **Cola de notas en ejecución, posterior a `70af1da`:** `queue` y
+  `queueOnce` ignoran IDs nulos/vacíos/blancos antes de inicializar memoria.
+  La inserción respeta el mismo límite de 256 notas que la carga, sin expulsar
+  pendientes ni encolar guardados por duplicados o rechazos. `queueOnce`
+  marca la nota solo si se aceptó o ya estaba pendiente (también con cola
+  llena); un rechazo por falta de espacio permite reintentar más adelante.
+  Se conservan IDs desconocidos no blancos sin trim; no se añade whitelist.
+  Ampliada `verifyMemoryDataRegression` con las APIs reales y CONFIGDIR
+  temporal: inválidos sin E/S, deduplicación, marcador once, cola llena,
+  reintento y persistencia/recarga del orden y marcadores. El candidato
+  `52acca0` compiló y pasó la suite ampliada y todas las previas en
+  [CI 45063868391](https://github.com/Santi-PdR/GripeVerde/actions/runs/45063868391).
+  Artefacto `GripeVerde-jar` ID `14769954904`. Localmente se ejecutaron solo
+  comprobaciones estructurales, sin JDK. El reintento requiere otra llamada;
+  no se añadió una cola secundaria ni recuperación automática de rechazos.
+  Sin cambio de versión/esquema ni release, ni prueba de Minecraft gráfico.
+
+- **Marginalia: distribución y caché, posterior a `c51733d`:** la caché
+  incluye la identidad de fuente, texto y límites; nunca rescata líneas de
+  otra nota cuando la nueva no cabe. Cada línea se ajusta al ancho, también
+  las palabras largas, sin puntos suspensivos. Si no cabe ningún texto, la
+  nota activa se difiere en vez de consumir tiempo invisible.
+  Nueva suite `tools/test_marginalia_layout.py`: métodos reales de distribución
+  y acortado con fuente doble, 16 escenarios más guardas de integración.
+  El candidato `14a1727` compiló y pasó los 16 escenarios nuevos y las suites
+  previas en [CI 45062755763](https://github.com/Santi-PdR/GripeVerde/actions/runs/45062755763).
+  Artefacto `GripeVerde-jar` ID `14770596108`. Localmente solo se ejecutaron
+  guardas estructurales (sin JDK). No prueba rendering, recarga de recursos
+  sobre la misma instancia de fuente ni temporización real.
+  Sin cambio de versión, esquema de memoria ni publicación.
+
+- **Datos nulos y límites de memoria, posterior a `b48903e`:** se retiran
+  IDs nulos/vacíos de descubrimientos, objetos y notas; entradas nulas del
+  libro de firmas, y claves vacías/valores nulos de contadores. La limpieza
+  precede los límites de 256 notas/4096 firmas, para que los huecos no expulsen
+  entradas válidas posteriores. Se conservan IDs desconocidos no vacíos y el
+  texto de firmas sin trim. Las APIs de memoria ignoran IDs/claves inválidos
+  sin crear memoria ni encolar guardados; no se aplica una whitelist nueva.
+  `bump` satura en Integer.MAX_VALUE en vez de volver negativo, manteniendo
+  valores genéricos con signo; en el máximo no encola un guardado inútil.
+  Esquemas <=0 parten de 1 antes del pipeline, evitando recorridos arbitrarios
+  desde un entero negativo extremo. No cambia el esquema ni se mide tiempo.
+  Nueva tarea obligatoria `verifyMemoryDataRegression`, con biblioteca/Gson/
+  archivos reales: limpieza antes de límites, APIs, saturación y migración.
+  El candidato `2fb0c67` compiló y pasó las pruebas nuevas de datos y
+  todas las suites previas en
+  [CI 45061875430](https://github.com/Santi-PdR/GripeVerde/actions/runs/45061875430).
+  Artefacto actual `GripeVerde-jar` ID `14770075729`. Sin JDK local ni prueba
+  Minecraft/red ni bump/release. La protección de esquemas futuros sigue
+  aplicándose antes de interpretar estos campos y sus regresiones pasan.
+  Asset v0.401.0 reconsultado tras publish: mismo ID/tamaño/digest.
+
+- **Memoria de esquema futuro, posterior a `0705ed6`:** migrate solo
+  evitaba bajar el número de esquema, pero los guardados posteriores podían
+  reescribir el JSON con Data y borrar campos desconocidos. Ahora se inspecciona
+  version antes de deserializar campos. Si principal, temporal o respaldo usa
+  un esquema mayor que 3, se activa solo lectura durante toda la sesión: los
+  cambios quedan únicamente en memoria de sesión y se avisa en el log. No se
+  interpreta el contenido futuro, migra, renombra como corrupto ni se guarda
+  encima. La comprobación se repite antes de escribir para detectar archivos
+  nuevos aparecidos tras cargar. Se conservan las migraciones 1/2 -> 3 y la
+  recuperación de copias conocidas. Para volver a persistir hace falta
+  reiniciar con archivos/mod compatibles; no borrar copias automáticamente.
+  Nueva tarea obligatoria check/build `verifyMemorySchemaRegression` con
+  biblioteca/Gson/archivos reales: versiones numéricas, en cadena, enormes,
+  campos con tipos futuros, las tres copias, guardados y recuperación normal.
+  El candidato `f46025a` compiló y pasó las pruebas nuevas de preservación,
+  migración y recuperación, junto a todas las suites previas, en
+  [CI 45061015824](https://github.com/Santi-PdR/GripeVerde/actions/runs/45061015824).
+  Artefacto actual `GripeVerde-jar` ID `14769198919`. Sin JDK local ni prueba
+  Minecraft/red. Sin bump/release ni cambio de esquema. Asset v0.401.0
+  reconsultado tras publish: mismo ID/tamaño/digest.
+  Alcance: metadatos version legibles; no sincroniza ediciones externas
+  concurrentes con el reemplazo del archivo ni interpreta formatos futuros
+  sin ese metadato.
+
+- **Espera del writer de memoria al cerrar, posterior a `53ba411`:**
+  `flushForShutdown` era synchronized y esperaba al executor mientras retenía
+  el monitor que `writeNow` necesita. Si había trabajo esperando el monitor,
+  el worker no podía terminar hasta agotar los 3 s de espera, y podía quedar
+  una escritura redundante. La espera sale del monitor; la comprobación de
+  savePending y el intento final siguen sincronizados con el writer. Se
+  conserva el presupuesto de espera y el tratamiento de interrupciones.
+  Nuevas pruebas: 8 escenarios de métodos reales extraídos, executor real
+  vigilado y E/S simulada (incluye ownership del monitor, fallo, timeout,
+  interrupción y rechazo), más 3 guardas; ambos workflows exigen JDK 17.
+  `verifyMemoryShutdownRegression` añade 12 comprobaciones de la biblioteca,
+  executor y JSON reales en CONFIGDIR temporal, requerida por check/build.
+  El candidato `02b2b3b` compiló y pasó los 8 escenarios, 3 guardas y
+  12 comprobaciones de persistencia real, junto con todas las suites previas,
+  en [CI 45059924937](https://github.com/Santi-PdR/GripeVerde/actions/runs/45059924937).
+  Artefacto actual `GripeVerde-jar` ID `14769047321`. Sin JDK local. No mide
+  tiempos de cierre ni ejecuta Minecraft; no es una garantía de persistencia
+  ante corte eléctrico. Asset v0.401.0 reconsultado tras publish: mismo
+  ID/tamaño/digest.
+  Sin bump/release ni cambios de esquema de memoria.
+
+- **Centro de cabecera Multijugador, posterior a `1874d7f`:** en ventanas
+  de hasta 284 px lógicos el recorte mantiene su mínimo de 64 px, pero el
+  centro sigue cambiando. La caché de título/subtítulo no tenía ese centro en
+  la clave, dejando posiciones viejas al redimensionar. Se incluye el centro
+  sin alterar el recorte ni el tamaño de la lista. La suite de cabecera añade
+  6 escenarios (centro con recorte fijo, cache hit, fuente, título, subtítulo y
+  ancho), total 16 escenarios Java y 3 guardas. El candidato `16b3a9c`
+  compiló y pasó las pruebas nuevas y todas las suites anteriores en
+  [CI 45059302545](https://github.com/Santi-PdR/GripeVerde/actions/runs/45059302545).
+  Artefacto actual `GripeVerde-jar` ID `14768558762`. Son pruebas de métodos
+  reales con fuente simulada, no rendering; falta revisar en Minecraft. Sin
+  JDK local ni bump/release. Asset v0.401.0 reconsultado tras publish:
+  mismo ID/tamaño/digest.
+
+- **Contador de conocidas en Multijugador, posterior a `8c8c2b8`:** la
+  caché de cabecera omitía el tamaño del historial reciente. Al volver de una
+  conexión directa podía conservar el valor antiguo mientras no cambiaran
+  servidores guardados, idioma, fuente o ancho. Se incluye conocidas en la
+  clave y se consulta el tamaño de la lista en memoria antes de refrescar.
+  La composición y ajuste del texto se extraen a `refreshServerCountCache`
+  sin cambiar textos, reglas de espacio ni la lista vanilla. Nueva suite
+  `tools/test_server_count.py`: 10 escenarios de método Java real con fuente
+  simulada y 3 guardas estructurales; ambos workflows exigen JDK 17.
+  El candidato `1874d7f` compiló y pasó los 10 escenarios y suites previas
+  en [CI 45059028352](https://github.com/Santi-PdR/GripeVerde/actions/runs/45059028352).
+  Sin JDK local ni prueba de render, cliente o red. Sin bump/release ni cambios
+  en servers.dat.
+
+- **Historial de servidores recientes, posterior a `f4c89b4`:** devuelve
+  instantáneas inmutables (sin exponer la caché mutable), y lee en streaming
+  hasta tres entradas únicas, en vez de cargar todo el archivo. `push` rechaza
+  controles internos y UTF-16 mal formado para no romper el formato de una
+  dirección por línea; conserva Unicode válido e IPv6 sin hacer DNS ni validar
+  conexiones. Usa CONFIGDIR de Forge y el mismo nombre/formato de archivo.
+  Escribe en temporal vecino y reemplaza atómicamente si el sistema lo admite,
+  con fallback no atómico; no trunca el destino antes de escribir. Si falla,
+  conserva la visita en memoria y otro push (incluso de la misma dirección)
+  vuelve a intentar guardar. Los fallos se registran en vez de silenciarse.
+  Nueva tarea `verifyRecentAddressesRegression` obligatoria en check/build:
+  biblioteca y archivos reales, orden/límite/duplicados, inmutabilidad,
+  Unicode, cola sin leer y fallo/reintento. El candidato `82117d5` compiló
+  y pasó las pruebas nuevas y suites previas en
+  [CI 45053023880](https://github.com/Santi-PdR/GripeVerde/actions/runs/45053023880),
+  artefacto actual `GripeVerde-jar` ID `14765514124`. Sin JDK local ni prueba
+  Minecraft/red. Asset v0.401.0 reconsultado tras publish: mismo ID/tamaño/digest.
+  No hay garantía de durabilidad ante corte eléctrico, reintento automático ni
+  persistencia de cambios pendientes al cerrar el proceso. Sin bump/release.
+
+- **Protección del original ilegible CEDA, posterior a `7884ead`:** si
+  falla la lectura del JSON propio, antes de cualquier reemplazo (importación
+  CopyL o guardado posterior) se copian sus bytes a un archivo vecino único
+  `gripeverde-dispatch.json.corrupt-*.bak`. No se pisan ni borran backups
+  anteriores. Si no se puede conservar el original, save devuelve false,
+  mantiene cambios en memoria pendientes y no reemplaza el destino. Sin CopyL
+  no se escribe nada solo por abrir; el backup se difiere al primer guardado.
+  Guardados normales posteriores no crean nuevas copias del mismo original.
+  La suite real `verifyDispatchLoadingRegression` añade JSON truncado,
+  raíces inválidas y UTF-8 inválido, con/sin CopyL, backups previos, bloqueo
+  de recuperación y reintento. Añade un escenario de permisos POSIX que se
+  omite explícitamente donde no se puedan aplicar (sin POSIX o proceso root).
+  El candidato `6c5fd5a` compiló y pasó las suites en
+  [CI 45051992150](https://github.com/Santi-PdR/GripeVerde/actions/runs/45051992150),
+  artefacto `GripeVerde-jar` ID `14765723276`. El primer run `45051605076`
+  compiló pero falló por timeout al resolver mappings en Maven Forge; no por
+  un fallo de compilación o aserción. Sin JDK local. Asset v0.401.0 reconsultado
+  tras publish: mismo ID/tamaño/digest. No recupera automáticamente el texto
+  del archivo roto; permite rescate manual. No hay
+  garantía frente a corte eléctrico ni ediciones externas concurrentes.
+  Sin bump/release ni prueba Minecraft.
+
+- **Foco y overlays en atajos CEDA, posterior a `01bea15`:** el sondeo de
+  atajos se suspende si la ventana no está activa o hay un overlay de carga.
+  Se reinicia el estado de flancos, también sin cliente/ventana, para no
+  interpretar una tecla/botón ya mantenido al regresar como pulsación nueva.
+  Debe soltarse y pulsarse otra vez. No cambia teclas, options.txt ni el envío
+  explícito desde la ficha. Nueva suite `tools/test_dispatch_hotkeys.py` con
+  17 escenarios que ejecutan métodos Java reales extraídos usando dobles de
+  cliente/GLFW, más 3 guardas estructurales. Se exige JDK 17 en ambos workflows.
+  El candidato `0cfc627` compiló y pasó los 17 escenarios, las guardas y
+  todas las suites previas en
+  [CI 45049746885](https://github.com/Santi-PdR/GripeVerde/actions/runs/45049746885).
+  Artefacto actual `GripeVerde-jar` ID `14764659379`. El primer run detectó
+  variables locales duplicadas en el switch del harness; corregido solo en
+  el test. No es prueba del foco del SO, input nativo, eventos Minecraft ni
+  red. Sin JDK local ni prueba en cliente. Sin bump/release: asset v0.401.0
+  reconsultado tras publish, mismo ID/tamaño/digest.
+
+- **Atajos duplicados al cargar CEDA, posterior a `042bcf6`:** se aplican
+  también al cargar/importar las invariantes del editor: una sola ranura por
+  tecla o botón, y la tecla de apertura reservada. En archivos con duplicados
+  conserva el atajo de la primera ranura y desasigna los posteriores, sin
+  borrar mensajes ni nombres. El archivo propio no se reescribe solo por
+  cargar; el siguiente guardado explícito usa los atajos normalizados. CopyL
+  sigue siendo de solo lectura. La suite de carga añade archivos propios y
+  CopyL con duplicados de teclado/ratón y apertura no predeterminada.
+  El candidato `5187caf` compiló y pasó todas las suites en
+  [CI 45048410532](https://github.com/Santi-PdR/GripeVerde/actions/runs/45048410532),
+  incluido `verifyDispatchLoadingRegression` y las pruebas anteriores de
+  persistencia, autoguardado, direcciones y geometría. Artefacto actual
+  `GripeVerde-jar` ID `14764642088`. Sin JDK local ni prueba en Minecraft.
+  Sin bump/release: asset v0.401.0 reconsultado tras publish con el mismo
+  ID/tamaño/digest. Pendiente probar carga/importación y atajos en cliente.
+
+- **Carga parcial de CEDA/CopyL, posterior a `c578e0e`:** valores nulos,
+  objetos o arrays donde se esperaba un campo escalar, y ranuras que no son
+  objetos, ya no abortan la lectura completa. Solo ese campo/ranura vuelve a
+  su valor predeterminado; se conservan los mensajes válidos posteriores y
+  un archivo propio legible no dispara reimportación de CopyL. Las teclas se
+  convierten de forma exacta: fracciones y enteros fuera de rango no pueden
+  convertirse por truncamiento/desbordamiento en un atajo válido. Se admiten
+  enteros numéricos o en cadena y se mantiene la compatibilidad wheelKey.
+  Nueva tarea `verifyDispatchLoadingRegression`, requerida por check/build,
+  usa Gson/biblioteca/archivos reales y carpetas config aisladas, sin cliente.
+  El candidato `042bcf6` compiló y pasó todas las suites en
+  [CI 45048141199](https://github.com/Santi-PdR/GripeVerde/actions/runs/45048141199),
+  artefacto `GripeVerde-jar` ID `14764696211`. Sin JDK local. El primer run
+  `45047902634` detectó una constante equivocada solo en el test (Right Alt
+  no es Right Shift); se corrigió usando la constante GLFW, no un número.
+  Alcance: JSON sintácticamente legible. Un documento totalmente ilegible
+  todavía sigue la recuperación histórica desde CopyL; no se afirma recuperar
+  archivos truncados ni se añade un sistema de backups. Sin bump/release.
+
+- **Cierre externo de CEDA, posterior a `5e6a5e5`:** `removed()` también
+  vacía la cola de guardado al sustituir la pantalla sin pasar por onClose,
+  por ejemplo al desconectarse. Respeta el backoff de un intento fallido
+  reciente para no duplicarlo. La suite de métodos de pantalla se amplía
+  a 14 escenarios (salida externa, cierre fallido seguido de removed y
+  salida limpia incluidos). El candidato final `1510bd8` compiló y pasó
+  [CI 45045888583](https://github.com/Santi-PdR/GripeVerde/actions/runs/45045888583):
+  14 escenarios de pantalla, 3 guardas estructurales y 89 comprobaciones de
+  persistencia/Unicode, más las suites anteriores. Artefacto `GripeVerde-jar`
+  ID `14763760675`. Sin pruebas Minecraft. Asset v0.401.0 reconsultado tras
+  publish, mismo ID/tamaño/digest; no hubo bump ni release nuevo.
+  Los cambios que no logren escribirse solo permanecen en memoria: no
+  sobreviven al cierre del proceso.
+
+- **Recorte Unicode de CEDA, posterior a `b8004f2`:** los límites de
+  256 unidades UTF-16 del mensaje y 24 del nombre podían separar un par
+  sustituto después de limpiarlo, dejando una mitad inválida. El recorte
+  respeta el límite existente pero retrocede una unidad si cortaría el par.
+  Se amplía `verifyDispatchPersistenceRegression` con límites exactos,
+  caracteres suplementarios, sustitutos aislados, valores nulos y round trip
+  JSON. No cambia los límites ni el EditBox vanilla; no garantiza soporte
+  visual de emojis por la fuente. El candidato `5e6a5e5` compiló y pasó
+  [CI 45045605899](https://github.com/Santi-PdR/GripeVerde/actions/runs/45045605899),
+  incluidas 89 comprobaciones de persistencia/normalización; artefacto
+  `GripeVerde-jar` ID `14763387599`. Release v0.401.0 reconsultado intacto.
+
+- **Guardado del Parte/CEDA, posterior a `551329f`:** la edición usa
+  `updateMessage` sin E/S y agrupa las pulsaciones durante 700 ms. Se conserva
+  la API inmediata `setMessage` y el guardado de atajos. Un fallo mantiene
+  los cambios pendientes en la biblioteca (también tras cerrar la pantalla),
+  muestra un error localizado y reintenta como máximo cada 3 s en tick;
+  cerrar fuerza un intento. Los atajos ya no afirman éxito tras un fallo.
+  JSON se escribe en un temporal vecino y luego se reemplaza, atómicamente
+  si el sistema lo admite, sin truncar previamente el destino. No equivale
+  a garantía de durabilidad ante corte eléctrico; el fallback no es atómico.
+  Pruebas añadidas: métodos reales de pantalla con reloj/almacén dobles
+  (11 escenarios, más 3 guardas estructurales) y persistencia JSON/archivos
+  reales en un directorio aislado de Forge mediante tarea Gradle requerida
+  por check/build. El candidato `b8004f2` compiló y pasó las suites en
+  [CI 45045285372](https://github.com/Santi-PdR/GripeVerde/actions/runs/45045285372),
+  artefacto `GripeVerde-jar` ID `14763590784`. Sin JDK local.
+  Son 192 claves en los 25 locales. Sin bump/release ni prueba en Minecraft.
+  Asset v0.401.0 reconsultado: ID/tamaño/digest sin cambios.
+
+- **Geometría de DiaryTextField, posterior a `f173ab8`:** el renderer usaba
+  un margen de 4 px pero EditBox tenía bordered=false, haciendo que el ancho
+  editable y la traducción clic/cursor no coincidieran con el dibujo. Se
+  conserva bordered=true como estado lógico (incluidos helpers cosméticos);
+  el renderer propio sigue evitando el fondo/borde vanilla. No cambia los
+  EditBox vanilla. Nueva tarea Gradle `verifyTextFieldGeometryRegression`,
+  requerida por check/build, comprueba 12 casos de ancho lógico reales sin
+  render ni eventos de mouse. Lint/espejos/guardas locales pasan. El candidato
+  `ae796c7` compiló y pasó las suites, incluidos los 12 casos geométricos y
+  los 38 de direcciones, en
+  [CI 45042852283](https://github.com/Santi-PdR/GripeVerde/actions/runs/45042852283).
+  Artefacto actual `GripeVerde-jar`, ID `14762691152`, incluye Idiomas,
+  direcciones, scroll compartido y Paquetes. Prueba visual/en cliente pendiente.
+  Asset v0.401.0 reconsultado tras publish: mismo ID/tamaño/digest; sin bump
+  ni release nuevo. No atribuir el desfase a los clics fantasma generales.
+
+- **Direcciones de servidor, posterior a `a1d58c7`:** validación y readout
+  delegan en ServerAddress de Minecraft, admitiendo IPv6 entre corchetes y
+  evitando confundir su último bloque numérico con un puerto. Se rechazan
+  espacios/controles internos; la validación vanilla comprueba puertos.
+  Editar servidor guarda la IP con trim, igual que Conexión directa y que la
+  validación. Nueva tarea Gradle `verifyServerAddressRegression`, requerida
+  por check/build, ejecuta 38 comprobaciones con el parser real sin red.
+  Chequeos locales pasan; `f173ab8` compiló y ejecutó las comprobaciones
+  Gradle en CI `45042533041` (sin JDK local). Sin bump/release ni prueba de
+  conexión en cliente.
+
+- **Idiomas, posterior a `d4109ba`:** al reconstruir la pantalla se conserva
+  el idioma pendiente y el scroll actual (incluido cero), en lugar de volver
+  al idioma aplicado/scroll de otra apertura. Primera apertura usa -1 como
+  sentinel y conserva el centrado inicial. Una selección eliminada por packs
+  vuelve al idioma aplicado. Se invalida la cabecera en init para recalcular
+  su centro aunque el panel conserve su ancho máximo. LanguageList.setSelected
+  sincroniza la edición pendiente para la navegación vanilla de teclado,
+  excluyendo la fila de Niebla, null y cambios durante aplicación. No aplica
+  al navegar: Listo confirma y Esc cancela como antes.
+  Test nuevo: 3 verificaciones estructurales locales pasan; 11 escenarios de
+  métodos Java reales extraídos pasaron en CI `45042270304` junto con la
+  compilación del candidato `a1d58c7` (sin JDK local). También pasan guardas
+  18/18, lint 72 Java, espejos 8/8, gate 7/7, instalador 7/7, py_compile y
+  diff. Sin bump/release ni prueba en cliente.
+
+- **Scroll compartido, posterior a `9f3f9a1`:** SmoothScroll ahora detecta
+  desplazamientos externos (barra, teclado/ensureVisible) y cambio de lista,
+  cancelando el destino inercial viejo. Conserva la acumulación de rueda y
+  la rama sin easing mientras hay mundo abierto; no añade animaciones.
+  `tools/test_smooth_scroll.py` compila el Java real con dobles mínimos de
+  Minecraft/lista y ejecuta 15 escenarios. Localmente se omitieron por falta
+  de JDK; CI los exige con `--require-java`. Pasan guardas estáticas 18/18,
+  lint 72 Java, espejos 8/8, gate 7/7, instalador 7/7, py_compile y diff.
+  El candidato `30d268f` compiló y ejecutó los 15 escenarios Java en
+  [CI 45041710607](https://github.com/Santi-PdR/GripeVerde/actions/runs/45041710607).
+  Artefacto `GripeVerde-jar`, ID `14762220269`. Prueba en Minecraft pendiente.
+  Sin bump ni release; asset v0.401.0 reconsultado tras publish, mismo
+  ID/tamaño/digest. No confirma resueltos los clics fantasma generales.
+
+- **Recorte de Paquetes, posterior a `9dbd0ef`:** se resuelven geometría y
+  entradas antes de adquirir el scissor. La banda opaca y las filas se dibujan
+  solo después de activarlo, dentro de un try/finally que siempre solicita
+  liberarlo; no se continúa pintando si la activación lanza una excepción.
+  Corrige una ruta defensiva, no demuestra un fallo observado en Minecraft.
+  Guardas estáticas 18/18, lint 72 Java, espejos 8/8, gate 7/7, instalador
+  7/7, py_compile y diff pasan. El candidato `f152571` compiló y pasó las
+  suites en [CI 45041210093](https://github.com/Santi-PdR/GripeVerde/actions/runs/45041210093).
+  Artefacto `GripeVerde-jar`, ID `14761956917`. Prueba en cliente pendiente.
+  No modifica entrada ni versión; asset v0.401.0 conserva ID/tamaño/digest
+  tras publish. No hay release nuevo.
+
+- **Continuación posterior a `64261bb`:** las descripciones normales de packs
+  recuperan las dos líneas de vanilla, igual que los avisos de incompatibilidad.
+  Se conserva el Component (incluidos saltos y estilos), sin convertirlo en
+  una cadena truncada. Título en `rowTop + 1`, descripción en `rowTop + 12`
+  con interlínea de 10 px: caben en los 32 px útiles de la fila vanilla.
+  Caché por identidad de fila, máximo 256 entradas; invalida por texto/estilo
+  o ancho y se limpia en init/removed. No cambia handlers ni confirmaciones.
+  Guardas estáticas 16/16, lint 72 Java, espejos 8/8, gate 7/7 e instalador
+  7/7 pasan. El candidato `e9e4896` compiló y pasó las suites en
+  [CI 45040439067](https://github.com/Santi-PdR/GripeVerde/actions/runs/45040439067).
+  Artefacto `GripeVerde-jar`, ID `14760938281`. Prueba en Minecraft pendiente.
+  Sin bump ni release; asset v0.401.0 reconsultado tras publish, mismo ID,
+  tamaño y digest. No confirma resueltos los clics fantasma.
+
+- **Continuación posterior a `d1d4e83`:** se repone el aviso de packs
+  incompatibles que la banda opaca borraba. Reproduce las condiciones de
+  `PackEntry.render` 1.20.1: pack incompatible y no simultáneamente fijo y obligatorio,
+  más hover real de fila, selección con foco o modo táctil. Título traducido y
+  descripción de compatibilidad en hasta dos líneas, ancladas a la fila.
+  No toca activación, reordenación ni confirmación vanilla. Guardas de listas
+  14/14 (once mutaciones nuevas), lint 72 Java, espejos 8/8, gate 7/7 e
+  instalador 7/7 pasan. CI `45039654130` detectó acceso a la clase protegida
+  `AbstractSelectionList.Entry`; se sustituyó por su interfaz pública
+  `GuiEventListener` y se añadió una guarda de regresión. El candidato
+  `8708784` compiló y pasó las suites en
+  [CI 45039859475](https://github.com/Santi-PdR/GripeVerde/actions/runs/45039859475).
+  Falta prueba en cliente. Sin bump ni release: el asset `778229607` conserva
+  ID, tamaño y digest tras el job publish. No acredita resueltos los clics
+  fantasma. Artefacto del candidato: `GripeVerde-jar`, ID `14760749545`.
+
+- **Candidato `4d37582`, posterior a `0aa6a25`:** el repintado de Paquetes
+  ancla texto y separador a `rowTop/rowBottom`, no al borde recortado del
+  viewport. Evita desplazar el texto y ocultar la descripción antes de tiempo
+  en filas parcialmente visibles; no cambia entrada ni geometría de clics.
+  Guardas de listas ampliadas: 12/12, con cinco mutaciones de recorte y el
+  modelo aritmético reproducible de 4.536 casos. Suite conectada al workflow
+  y su plantilla. Pasan también espejos 8/8, lint completo de 72 Java,
+  gate 7/7, instalador 7/7 y py_compile. Compilación y suite de listas verdes
+  en [CI 45034644163](https://github.com/Santi-PdR/GripeVerde/actions/runs/45034644163).
+  Falta prueba en Minecraft. Sin bump ni release: tras el job publish se
+  reconsultaron tag y asset de v0.401.0, que conservan commit, ID, tamaño y hash.
+  Se reconcilió HEAD local con `0aa6a25` en la misma rama: antes se verificó
+  que solo diferían los ocho archivos de esta continuación, sin cambios en
+  staging ni archivos faltantes/adicionales. Un reset mixed actualizó solo
+  rama/índice; se comprobó SHA-256 de los 222 archivos antes/después para
+  acreditar que el workspace se conservó byte por byte.
+
+- **Última publicación verificada: GripeVerde v0.401.0**, tag dirigido a
+  `e0f845007681e92e747e04127169f483e159456b`; JAR de 10.855.632 bytes, SHA-256
+  `dd37d443b7307c1b3d0d09fc5befdaee6d1dd887bfca002d6e7bc3670ef0ee88`. El CI
+  `44997077455` pasó en `build` y `publish`; [release v0.401.0](https://github.com/Santi-PdR/GripeVerde/releases/tag/v0.401.0).
+  Reconsultados el tag y el asset `778229607`: el tamaño y el digest SHA-256
+  informado por GitHub coinciden con lo anterior. No es una nueva descarga ni
+  inspección binaria: el host de descarga queda fuera de la red permitida.
+- v0.401.0 hace que el fallback de Mundos calcule el índice de fila con el
+  mismo orden de redondeo/truncado que vanilla cuando el scroll es fraccionario.
+  Es una corrección de respaldo acotada, no confirma resueltos los clics
+  fantasma generales ni cambia el aspecto de la pantalla.
+- **Pendiente de revisión en Minecraft:** Paquetes de recursos, los clics
+  fantasma generales y la interfaz de Un Jugador siguen abiertos. La revisión
+  estática de Paquetes encontró que la repintada opaca escondía los rótulos y
+  dejaba corta la zona de texto. La rama contiene un candidato que los restaura,
+  cubre la franja vanilla completa, conserva icono/flechas fuera de ella y
+  repinta filas visibles aunque haya más de 64 packs. No toca la entrada. Aún
+  requiere prueba en cliente y no está publicado. Esta ronda no modifica Un Jugador.
+  Se contrastaron las coordenadas con `TransferableSelectionList` y
+  `AbstractSelectionList` 1.20.1; los accesores de límites los agrega Forge.
+  Validación local: espejos 8/8, lint de 72 Java sin avisos, gate 7/7,
+  instalador 7/7, guardas de listas 9/9, py_compile y diff sin errores.
+  Las guardas son pruebas estáticas; no acreditan ejecución en cliente.
+  El commit `1532c19` pasó la compilación en CI
+  [44999893206](https://github.com/Santi-PdR/GripeVerde/actions/runs/44999893206).
+  Se reconsultó el asset después del job `publish`: digest, tamaño e ID sin
+  cambios. No hubo release nuevo. El modelo aritmético del viewport pasó
+  4.536 casos; no ejecuta Java ni reemplaza la prueba en Minecraft.
+- Las reglas de siempre siguen en pie: mod **solo de cliente**, sin bloques,
+  sin ítems, sin gameplay ni resourcepacks; la identidad visual se hace con
+  Java y los render/widgets propios.
+- Validar y publicar: `verify_mirrors.py` -> `lint_java.py` ->
+  `tools/ci/test_release_gate.py` -> `tools/ci/test_installer.py` -> commit +
+  push -> esperar el CI. Los PR nunca publican; en un push, el marcador debe
+  coincidir con `build.gradle`. **Nunca dos pushes seguidos** (el CI cancela
+  por concurrencia). No hay JDK en este entorno; la compilación semántica queda
+  a cargo del CI.
+- Baseline validada: 72 archivos Java, 25 locales x 191 claves, 35 eventos de
+  sonido, 42 refs/42 OGG, 4 piezas de música y 8/8 sellos espejo.
+- Destino de instalación del owner:
+  `D:\Minecraft\SKLauncher\sklauncher-data-v4\instances\test-1\mods`, con JAR
+  solamente y una sola versión del mod. El instalador verificado es
+  `tools/install-latest.ps1`; no se ejecuta en la PC del owner desde el sandbox.
+- La tabla de hojas, medidas, chapas `REG.` y paleta vive en
+  `docs/CONTEXTO_MODMENU.md`; el estado operativo, en `KNOWN_ISSUES.md`; la
+  guía para tocar el mod, en `CONTRIBUTING.md`.
+- **Lo que el CI no acredita**: cómo se ve la pantalla o cómo responden sus
+  clics. Compilación, recursos, localización y espejos sí; revisión visual e
+  interactiva en Minecraft, no.
+
+## Addendum operativo anterior (2026-10-27) - historico
+
+- Versiones en curso: GripeVerde v0.149.0 y CEDA Dispatch (repo Lclient) v3.4.0; los cambios remotos se trabajan por GitHub.
+- El botón opcional de CEDA Dispatch solo aparece cuando el mod ID `copyl` está cargado; no agrega dependencia obligatoria.
+- El código fuente de este trabajo se modifica remotamente por GitHub; no usar ni actualizar un checkout local del repositorio para esta tarea. El ZIP/JAR de CI se maneja temporalmente solo para instalar el artefacto y luego se limpia.
+- Destino de instalación indicado por el owner: `D:\\Minecraft\\SKLauncher\\sklauncher-data-v4\\instances\\test-1\\mods`. La carpeta queda con JAR solamente y una sola versión de GripeVerde y CEDA Dispatch; conservar los demás mods.
+- Idiomas principales: inglés y español, con sus variantes regionales disponibles en Minecraft 1.20.1 (incluido `es_uy`). Cada variante debe tener sus archivos de idioma y crónica para no caer al inglés.
+- Restricción funcional vigente: no añadir animaciones ni efectos de render al mundo activo ni al inventario. Las animaciones de menú respetan las opciones de movimiento reducido y destellos reducidos.
+- Ambos modmenus comparten papel y tinta sepia; el ID `copyl`, el formato JSON y las rutas de configuración se conservan. La CI no sustituye una revisión visual en Minecraft cuando el owner pueda hacerla.
+- Las decisiones y rutas bajo este addendum son históricas; si contradicen las instrucciones actuales del owner, prevalecen las instrucciones actuales.
+
+
 
 ### DECISION 2026-08-23: v0.23.0 - El gramófono guarda la palabra
 

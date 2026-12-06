@@ -5,7 +5,7 @@ plugins {
     id 'net.minecraftforge.gradle' version '[6.0.16,6.2)'
 }
 
-version = '0.103.0'
+version = '0.401.0'
 group = 'com.eternalcraft.gripeverde'
 base { archivesName = 'gripeverde' }
 
@@ -31,6 +31,29 @@ minecraft {
 
 sourceSets.main.resources { srcDir 'src/generated/resources' }
 
+// Executable payloads are fetched only by the developer/CI, hash-locked and
+// shipped inside the JAR. Players never install Python/FFmpeg/Deno separately.
+sourceSets.main.resources { srcDir layout.buildDirectory.dir('generated/musicRuntime') }
+tasks.register('prepareEmbeddedMusicRuntime', Exec) {
+    inputs.file('tools/music-runtime.lock.json')
+    inputs.file('tools/package_music_runtime.py')
+    inputs.dir('tools/vendor')
+    inputs.file('docs/THIRD_PARTY_MUSIC.md')
+    inputs.dir('docs/licenses/music')
+    outputs.dir(layout.buildDirectory.dir('generated/musicRuntime'))
+    commandLine 'python3', 'tools/package_music_runtime.py'
+}
+tasks.named('processResources').configure {
+    dependsOn tasks.named('prepareEmbeddedMusicRuntime')
+}
+
+
+repositories {
+    // Algunos artefactos auxiliares viven en Maven Central y no siempre estan
+    // reflejados en Forge Maven; Central debe ser la fuente canonica de respaldo.
+    mavenCentral()
+}
+
 dependencies {
     minecraft 'net.minecraftforge:forge:1.20.1-47.4.20'
 }
@@ -45,6 +68,34 @@ tasks.named('processResources', ProcessResources).configure {
     inputs.properties replaceProperties
     filesMatching(['META-INF/mods.toml', 'pack.mcmeta']) {
         expand replaceProperties + [project: project]
+    }
+}
+
+// Source locales stay complete for translation/resource-pack work. Only byte-identical
+// regional histories are omitted from the shipped JAR; runtime tries exact overrides
+// before es_es/en_us. Divergent translations remain packaged automatically.
+def duplicateChangelogNames = {
+    def root = file('src/main/resources/assets/gripeverde/changelog')
+    fileTree(root).matching { include '*.md' }.files.findAll { regional ->
+        def baseName = regional.name.startsWith('es_') ? 'es_es.md' :
+            regional.name.startsWith('en_') ? 'en_us.md' : null
+        def canonical = baseName == null ? null : new File(root, baseName)
+        canonical != null && canonical.isFile() && regional.name != baseName &&
+            java.util.Arrays.equals(regional.bytes, canonical.bytes)
+    }.collect { it.name } as Set
+}
+def compactChangelogNames = [] as Set
+tasks.named('processResources').configure {
+    inputs.property('compactChangelogFormat', 1)
+    doFirst { compactChangelogNames = duplicateChangelogNames() }
+    filesMatching('assets/gripeverde/changelog/*.md') { details ->
+        if (compactChangelogNames.contains(details.name)) details.exclude()
+    }
+    doLast {
+        // Copy tasks may retain formerly copied files in incremental output.
+        compactChangelogNames.each { name ->
+            project.delete(new File(destinationDir, "assets/gripeverde/changelog/${name}"))
+        }
     }
 }
 
@@ -74,7 +125,11 @@ tasks.register('verifyGripeVerdeLocalization') {
     doLast {
         def langDir = file('src/main/resources/assets/gripeverde/lang')
         def changelogDir = file('src/main/resources/assets/gripeverde/changelog')
-        def requiredLangs = ['en_us', 'es_es']
+        def requiredLangs = [
+            'en_us', 'en_au', 'en_ca', 'en_gb', 'en_nz',
+            'es_es', 'es_mx', 'es_ar', 'es_419', 'es_bo', 'es_cl', 'es_co', 'es_cr', 'es_do',
+            'es_ec', 'es_gt', 'es_hn', 'es_ni', 'es_pa', 'es_pe', 'es_pr', 'es_py', 'es_sv', 'es_uy', 'es_ve'
+        ]
         def requiredSet = requiredLangs as Set
         def availableLangs = fileTree(langDir) { include '*.json' }.files.collect {
             it.name - '.json'
@@ -105,8 +160,15 @@ tasks.register('verifyGripeVerdeLocalization') {
             throw new GradleException('en_us.json root must be a JSON object')
         }
         def baselineKeys = baseline.keySet() as Set
-        def expectedKeyCount = 157
+        def expectedKeyCount = 192
         def problems = []
+        def packMetadata = json.parse(new File('src/main/resources/pack.mcmeta'))
+        def declaredLanguages = (packMetadata.language ?: [:]).keySet() as Set
+        def requiredCustomLanguages = requiredSet
+        def missingLanguageMetadata = requiredCustomLanguages - declaredLanguages
+        if (!missingLanguageMetadata.isEmpty()) {
+            problems << 'pack.mcmeta: missing selectable language metadata ' + missingLanguageMetadata.sort().join(', ')
+        }
         if (baselineKeys.size() != expectedKeyCount) {
             problems << "en_us: expected ${expectedKeyCount} keys, found ${baselineKeys.size()}"
         }
@@ -371,11 +433,15 @@ tasks.named('processResources').configure {
 
 tasks.register('verifyGripeVerdeSubtitles') {
     group = 'verification'
-    description = 'Fails if a non-empty sounds.json subtitle key is missing or blank in any of the 25 lang files.'
+    description = 'Fails if a non-empty sounds.json subtitle key is missing or blank in every supported English and Spanish regional locale.'
     doLast {
         def soundsJson = file('src/main/resources/assets/gripeverde/sounds.json')
         def parsed = new groovy.json.JsonSlurper().parse(soundsJson)
-        def required = ['en_us', 'es_es']
+        def required = [
+            'en_us', 'en_au', 'en_ca', 'en_gb', 'en_nz',
+            'es_es', 'es_mx', 'es_ar', 'es_419', 'es_bo', 'es_cl', 'es_co', 'es_cr', 'es_do',
+            'es_ec', 'es_gt', 'es_hn', 'es_ni', 'es_pa', 'es_pe', 'es_pr', 'es_py', 'es_sv', 'es_uy', 'es_ve'
+        ]
         def json = new groovy.json.JsonSlurper()
         def langDir = file('src/main/resources/assets/gripeverde/lang')
         def langs = [:]
@@ -443,4 +509,155 @@ tasks.register('verifyGripeVerdeSoundUsage') {
 
 tasks.named('processResources').configure {
     dependsOn tasks.named('verifyGripeVerdeSoundUsage')
+}
+
+tasks.register('verifyGripeVerdeMenuFont') {
+    group = 'verification'
+    description = 'Verifies that diary text uses plain Minecraft string rendering and no missing custom provider.'
+    doLast {
+        def typographyFile = file('src/main/java/com/eternalcraft/gripeverde/client/render/DiaryTypography.java')
+        def typography = typographyFile.getText('UTF-8')
+        if (!typography.contains('graphics.drawString(font, text, x, y, color, shadow)') ||
+                !typography.contains('graphics.drawString(font, text.getString(), x, y, color, shadow)') ||
+                typography.contains('style.withFont(')) {
+            throw new GradleException('DiaryTypography must render plain strings without custom font styles')
+        }
+        def fontDir = file('src/main/resources/assets/gripeverde/font')
+        def customFonts = fileTree(fontDir) {
+            include '*.json'
+            include '*.ttf'
+        }.files
+        if (!customFonts.isEmpty()) {
+            throw new GradleException("Unexpected custom menu fonts remain: ${customFonts*.name.sort()}")
+        }
+    }
+}
+
+tasks.named('processResources').configure {
+    dependsOn tasks.named('verifyGripeVerdeMenuFont')
+}
+
+// Ejecuta los helpers del mod con el parser real de Minecraft, sin arrancar
+// el cliente ni usar DNS. JavaExec no necesita introducir una dependencia JUnit.
+tasks.register('verifyServerAddressRegression', JavaExec) {
+    group = 'verification'
+    description = 'Checks DNS/IDN, IPv4, IPv6 and ports using the actual Minecraft address parser.'
+    dependsOn tasks.named('testClasses')
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.eternalcraft.gripeverde.client.ServerAddressRegression'
+    javaLauncher = javaToolchains.launcherFor {
+        languageVersion = JavaLanguageVersion.of(17)
+    }
+}
+
+tasks.register('verifyTextFieldGeometryRegression', JavaExec) {
+    group = 'verification'
+    description = 'Checks DiaryTextField padding, reflection, selection state and formatters against the actual EditBox.'
+    dependsOn tasks.named('testClasses')
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.eternalcraft.gripeverde.client.TextFieldGeometryRegression'
+    javaLauncher = javaToolchains.launcherFor {
+        languageVersion = JavaLanguageVersion.of(17)
+    }
+}
+
+tasks.register('verifyDispatchPersistenceRegression', JavaExec) {
+    group = 'verification'
+    description = 'Checks dispatch JSON persistence, deferred edits and failed-write recovery without a client.'
+    dependsOn tasks.named('testClasses')
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.eternalcraft.gripeverde.client.DispatchPersistenceRegression'
+    javaLauncher = javaToolchains.launcherFor {
+        languageVersion = JavaLanguageVersion.of(17)
+    }
+}
+
+tasks.register('verifyDispatchLoadingRegression', JavaExec) {
+    group = 'verification'
+    description = 'Checks partially malformed dispatch/CopyL files and exact binding conversion without a client.'
+    dependsOn tasks.named('testClasses')
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.eternalcraft.gripeverde.client.DispatchLoadingRegression'
+    javaLauncher = javaToolchains.launcherFor {
+        languageVersion = JavaLanguageVersion.of(17)
+    }
+}
+
+tasks.register('verifyRecentAddressesRegression', JavaExec) {
+    group = 'verification'
+    description = 'Checks recent-server history snapshots, ordering, UTF-8 persistence and failed-write recovery without a client.'
+    dependsOn tasks.named('testClasses')
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.eternalcraft.gripeverde.client.RecentAddressesRegression'
+    javaLauncher = javaToolchains.launcherFor {
+        languageVersion = JavaLanguageVersion.of(17)
+    }
+}
+
+tasks.register('verifyMemoryShutdownRegression', JavaExec) {
+    group = 'verification'
+    description = 'Checks real chronicler memory persistence and executor shutdown without a client.'
+    dependsOn tasks.named('testClasses')
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.eternalcraft.gripeverde.client.MemoryShutdownRegression'
+    javaLauncher = javaToolchains.launcherFor {
+        languageVersion = JavaLanguageVersion.of(17)
+    }
+}
+
+tasks.register('verifyMemorySchemaRegression', JavaExec) {
+    group = 'verification'
+    description = 'Checks that newer chronicler memory schemas are preserved byte-for-byte without a client.'
+    dependsOn tasks.named('testClasses')
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.eternalcraft.gripeverde.client.MemorySchemaRegression'
+    javaLauncher = javaToolchains.launcherFor {
+        languageVersion = JavaLanguageVersion.of(17)
+    }
+}
+
+tasks.register('verifyMemoryDataRegression', JavaExec) {
+    group = 'verification'
+    description = 'Checks chronicler memory null entries, IDs, migration bounds and counter saturation without a client.'
+    dependsOn tasks.named('testClasses')
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.eternalcraft.gripeverde.client.MemoryDataRegression'
+    javaLauncher = javaToolchains.launcherFor {
+        languageVersion = JavaLanguageVersion.of(17)
+    }
+}
+
+tasks.register('verifySliderPointerRegression', JavaExec) {
+    group = 'verification'
+    description = 'Checks real generic slider pointer callbacks against the vanilla parent without a client.'
+    dependsOn tasks.named('testClasses')
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.eternalcraft.gripeverde.client.SliderPointerRegression'
+    javaLauncher = javaToolchains.launcherFor {
+        languageVersion = JavaLanguageVersion.of(17)
+    }
+}
+
+tasks.register('verifyConfirmationRegression', JavaExec) {
+    group = 'verification'
+    description = 'Checks real confirmation button hooks, delay and cancellation without a client.'
+    dependsOn tasks.named('testClasses')
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.eternalcraft.gripeverde.client.ConfirmationRegression'
+    javaLauncher = javaToolchains.launcherFor {
+        languageVersion = JavaLanguageVersion.of(17)
+    }
+}
+
+tasks.named('check').configure {
+    dependsOn tasks.named('verifyConfirmationRegression')
+    dependsOn tasks.named('verifySliderPointerRegression')
+    dependsOn tasks.named('verifyMemoryDataRegression')
+    dependsOn tasks.named('verifyMemorySchemaRegression')
+    dependsOn tasks.named('verifyMemoryShutdownRegression')
+    dependsOn tasks.named('verifyRecentAddressesRegression')
+    dependsOn tasks.named('verifyDispatchLoadingRegression')
+    dependsOn tasks.named('verifyDispatchPersistenceRegression')
+    dependsOn tasks.named('verifyServerAddressRegression')
+    dependsOn tasks.named('verifyTextFieldGeometryRegression')
 }

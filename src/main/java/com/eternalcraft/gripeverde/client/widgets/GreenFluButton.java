@@ -2,6 +2,7 @@ package com.eternalcraft.gripeverde.client.widgets;
 
 import com.eternalcraft.gripeverde.client.audio.UiSounds;
 import com.eternalcraft.gripeverde.client.render.DiaryTheme;
+import com.eternalcraft.gripeverde.client.render.DiaryTypography;
 import com.eternalcraft.gripeverde.client.util.EasedValue;
 import com.eternalcraft.gripeverde.client.util.MotionPolicy;
 import net.minecraft.client.Minecraft;
@@ -24,42 +25,71 @@ public class GreenFluButton extends AbstractButton {
     private final Runnable onClick;
     private boolean wasHovered = false;
     private final EasedValue hoverAnim = new EasedValue(5.5f);
-    private int pressTicks = 0;
+    // v0.244.0: sello de lacre al apretar.
+    private final com.eternalcraft.gripeverde.client.util.ButtonPressFeedback pressFeedback =
+        new com.eternalcraft.gripeverde.client.util.ButtonPressFeedback();
     private final int wearSeed;
     private final java.util.Random wearRng;
 
     public GreenFluButton(int x,int y,int w,int h, Component title, Component subtitle, ResourceLocation icon, Runnable onClick){
-        super(x,y,w,h,title);
-        this.title=title; this.subtitle=subtitle; this.iconTexture=icon; this.onClick=onClick;
-        this.wearSeed = (x*29 + y*19 + title.getString().hashCode()) & 0x7fffffff;
+        super(x,y,w,h,title == null ? Component.empty() : title);
+        this.title=title == null ? Component.empty() : title;
+        this.subtitle=subtitle == null ? Component.empty() : subtitle; this.iconTexture=icon; this.onClick=onClick;
+        this.wearSeed = (x*29 + y*19 + this.title.getString().hashCode()) & 0x7fffffff;
         this.wearRng = new java.util.Random(wearSeed);
     }
 
-    @Override public void onPress(){ UiSounds.playClick(); onClick.run(); }
+    @Override public void onPress(){
+        if (!active || !visible) return;
+        try { UiSounds.playClick(); } catch (RuntimeException unavailable) { /* Keep the action usable. */ }
+        if (onClick != null) onClick.run();
+    }
     @Override public void playDownSound(SoundManager sm){}
     @Override public boolean mouseClicked(double mx,double my,int btn){
-        if(!MotionPolicy.isReduced()&&active&&visible&&clicked(mx,my)) pressTicks=7;
+        if(isValidClickButton(btn)&&!MotionPolicy.isReduced()&&active&&visible&&clicked(mx,my)) { pressFeedback.start(); }
         return super.mouseClicked(mx,my,btn);
     }
 
     @Override
     protected void renderWidget(GuiGraphics g, int mouseX, int mouseY, float partialTick){
-        boolean hovered=isHovered();
-        if(hovered&&!wasHovered) UiSounds.playHover();
+        if (g == null || !visible || width <= 0 || height <= 0) {
+            wasHovered=false;
+            pressFeedback.reset();
+            hoverAnim.snapTo(false);
+            return;
+        }
+        boolean hovered=isHoveredOrFocused() && active && visible;
+        if(hovered&&!wasHovered) { try { UiSounds.playHover(); } catch (RuntimeException unavailable) { /* Keep rendering. */ } }
         wasHovered=hovered;
         boolean motionDisabled = MotionPolicy.isReduced();
         if (motionDisabled) hoverAnim.snapTo(hovered);
         else {
-            hoverAnim.setTarget(hovered);
-            hoverAnim.tick(partialTick/20f);
+            hoverAnim.animate(hovered, false);
         }
         float t=hoverAnim.getEased();
-        boolean pressed=!motionDisabled&&pressTicks>0&&active;
-        if (motionDisabled) pressTicks=0;
-        else if(pressTicks>0) pressTicks--;
+        if (motionDisabled || !active) pressFeedback.reset();
+        var feedback = pressFeedback.sample();
+        boolean pressed = feedback.pressed();
 
         int x=getX(), y=getY(), w=width, h=height;
         int yDraw=y+(pressed?1:0);
+
+        Minecraft mc=Minecraft.getInstance();
+        Font font=mc == null ? null : mc.font;
+        // The full ornamental card assumes an icon column and two text rows.
+        // Fall back before any fixed offsets/shadows can escape a tiny hitbox.
+        if (w < 120 || font == null || font.lineHeight <= 0
+                || h < Math.max(38, font.lineHeight * 2 + 16)) {
+            pressFeedback.reset();
+            renderCompact(g, font, x, y, w, h);
+            return;
+        }
+
+        // v0.244.0: el sello de la pulsacion, por fuera del marco.
+        if (feedback.sealProgress() >= 0) {
+            com.eternalcraft.gripeverde.client.render.PaperTexture.drawSealRing(
+                g, x, y, w, h, feedback.sealProgress());
+        }
 
         // Shadow
         if(active && !pressed){
@@ -124,7 +154,6 @@ public class GreenFluButton extends AbstractButton {
         g.fill(x+35,yDraw+h-8,x+38,yDraw+h-7,DiaryTheme.withAlpha(DiaryTheme.BRONZE_DARK, 60));
 
         // Icon with shadow + color lerped
-        Font font=Minecraft.getInstance().font;
         int iconX=x+13, iconY=yDraw+10;
         int iconCol = hoverAnim.lerpColor(DiaryTheme.SEPIA_LIGHT, DiaryTheme.AMBER_FLAME);
         int iconShadow = DiaryTheme.withAlpha(DiaryTheme.INK_BLACK, 150);
@@ -136,15 +165,14 @@ public class GreenFluButton extends AbstractButton {
         String tTitle=ellipsize(font,title.getString(),maxW);
         String tSub=ellipsize(font,subtitle.getString(),maxW);
         int titleCol = hoverAnim.lerpColor(DiaryTheme.BONE_WHITE, DiaryTheme.PAPER);
-        int subCol = hoverAnim.lerpColor(DiaryTheme.SEPIA_LIGHT, DiaryTheme.OCHRE);
+        int subCol = hoverAnim.lerpColor(DiaryTheme.SEPIA_LIGHT, DiaryTheme.FIELD_SUBTITLE);
         if(!active){ titleCol=DiaryTheme.withAlpha(DiaryTheme.SEPIA_MID,90); subCol=DiaryTheme.withAlpha(DiaryTheme.SEPIA_MID,70); }
-        // Shadow 1px for title
-        if(active) g.drawString(font,tTitle,textX+1,yDraw+9,DiaryTheme.withAlpha(DiaryTheme.INK_BLACK,70),false);
-        g.drawString(font,tTitle,textX,yDraw+8,titleCol,false);
-        g.drawString(font,tSub,textX,yDraw+22,subCol,false);
+        int textY=yDraw + (h - (font.lineHeight * 2 + 4)) / 2;
+        DiaryTypography.draw(g, font, tTitle, textX, textY, titleCol);
+        DiaryTypography.draw(g, font, tSub, textX, textY + font.lineHeight + 4, subCol);
 
         // Bottom micro line (steel wear)
-        g.fill(x+44,yDraw+h-7,x+w-18,yDraw+h-6,DiaryTheme.withAlpha(DiaryTheme.BRONZE_DARK, 54));
+        g.fill(x+44,yDraw+h-4,x+w-18,yDraw+h-3,DiaryTheme.withAlpha(DiaryTheme.BRONZE_DARK, 54));
         // Wear dots
         if(active){
             wearRng.setSeed(wearSeed);
@@ -161,16 +189,36 @@ public class GreenFluButton extends AbstractButton {
         // Focus ring
         if(isFocused() && !isMouseOver(mouseX,mouseY) && active){
             int gold=DiaryTheme.GOLD_TARNISHED;
-            g.fill(x-1,yDraw-1,x+w+1,yDraw,gold);
-            g.fill(x-1,yDraw+h,x+w+1,yDraw+h+1,gold);
-            g.fill(x-1,yDraw-1,x,yDraw+h+1,gold);
-            g.fill(x+w,yDraw-1,x+w+1,yDraw+h+1,gold);
+            g.fill(x,yDraw,x+w,yDraw+1,gold);
+            g.fill(x,yDraw+h-1,x+w,yDraw+h,gold);
+            g.fill(x,yDraw,x+1,yDraw+h,gold);
+            g.fill(x+w-1,yDraw,x+w,yDraw+h,gold);
         }
 
         // Disabled diagonal
         if(!active){
             int diag=DiaryTheme.withAlpha(DiaryTheme.SEPIA_MID,18);
             for(int dx=x+8;dx<x+w-8;dx+=12) g.fill(dx,yDraw+4,dx+1,yDraw+h-4,diag);
+        }
+    }
+
+    private void renderCompact(GuiGraphics g, Font font, int x, int y, int w, int h) {
+        g.fill(x, y, x+w, y+h, active ? 0xFF18100C : 0xFF1C1816);
+        int border=isFocused() && active ? DiaryTheme.GOLD_TARNISHED : DiaryTheme.BRONZE_DARK;
+        g.fill(x, y, x+w, y+1, border);
+        g.fill(x, y+h-1, x+w, y+h, border);
+        g.fill(x, y, x+1, y+h, border);
+        g.fill(x+w-1, y, x+w, y+h, border);
+        if (font == null || font.lineHeight <= 0 || h < font.lineHeight + 4 || w <= 12) return;
+        int room=w-12;
+        boolean twoLines=!subtitle.getString().isEmpty() && h >= font.lineHeight * 2 + 6;
+        int textHeight=twoLines ? font.lineHeight * 2 + 2 : font.lineHeight;
+        int textY=y+(h-textHeight)/2;
+        int color=active ? DiaryTheme.BONE_WHITE : DiaryTheme.SEPIA_MID;
+        DiaryTypography.draw(g, font, ellipsize(font,title.getString(),room), x+6, textY, color);
+        if (twoLines) {
+            DiaryTypography.draw(g, font, ellipsize(font,subtitle.getString(),room),
+                x+6, textY+font.lineHeight+2, active ? DiaryTheme.SEPIA_LIGHT : color);
         }
     }
 
@@ -198,9 +246,7 @@ public class GreenFluButton extends AbstractButton {
         g.fill(x+6,y,x+8,y+2,col); g.fill(x+10,y,x+12,y+2,col);
     }
     private static String ellipsize(Font f,String txt,int maxW){
-        if(f.width(txt)<=maxW) return txt;
-        String ell="..."; int room=Math.max(0,maxW-f.width(ell));
-        return f.plainSubstrByWidth(txt,room)+ell;
+        return DiaryTypography.fitString(f, txt, maxW);
     }
     @Override protected void updateWidgetNarration(NarrationElementOutput out){defaultButtonNarrationText(out);}
 }
